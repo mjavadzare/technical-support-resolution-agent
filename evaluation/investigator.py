@@ -1,12 +1,14 @@
 import copy
 import hashlib
+import json
 
 from django.conf import settings
 
 from evaluation.types import Recommendation
-from support.agent.context import LEGACY
+from support.agent.context import ENCODER_VERSION, LEGACY
 from support.agent.loop import INSTRUCTIONS, PROMPT_VERSION, investigate
 from support.agent.openai_provider import OpenAIProvider
+from support.agent.tools import definitions
 
 
 class OpenAIInvestigator:
@@ -30,6 +32,10 @@ class OpenAIInvestigator:
             "budget": self.budget,
             "proposal_tools_enabled": False,
             "context_profile": self.context_profile,
+            "context_encoder_version": ENCODER_VERSION,
+            "tools_sha256": hashlib.sha256(
+                json.dumps(definitions(), sort_keys=True).encode()
+            ).hexdigest(),
         }
 
     def close(self):

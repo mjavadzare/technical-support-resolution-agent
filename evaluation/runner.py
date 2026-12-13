@@ -172,9 +172,7 @@ def summarize(results, *, uses_models=None):
     }
 
 
-def evaluate(
-    candidate, *, dataset=None, splits=("dev", "validation"), max_calls=8, case_limit=None
-):
+def require_empty_evaluation_database():
     if not getattr(settings, "EVALUATION_MODE", False):
         raise RuntimeError(
             "Use support_agent.evaluation_settings for an isolated evaluation database."
@@ -183,6 +181,12 @@ def evaluate(
         raise RuntimeError(
             "Evaluation requires an empty business database; existing application data is never cleared."
         )
+
+
+def evaluate(
+    candidate, *, dataset=None, splits=("dev", "validation"), max_calls=8, case_limit=None
+):
+    require_empty_evaluation_database()
     if not 1 <= max_calls <= 20:
         raise ValueError("The evaluation tool budget must be between 1 and 20 calls.")
     dataset = dataset or load_dataset()

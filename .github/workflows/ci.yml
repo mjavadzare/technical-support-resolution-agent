@@ -61,11 +61,20 @@ jobs:
         run: |
           python manage.py migrate --noinput --settings=support_agent.evaluation_settings
           python manage.py evaluate_baseline --settings=support_agent.evaluation_settings --output artifacts/ci-baseline --fail-on-incorrect
+      - name: Compare context encoders without model requests or holdout
+        run: python manage.py evaluate_context --settings=support_agent.evaluation_settings --output artifacts/ci-context --fail-on-regression
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: rules-baseline-${{ github.sha }}
           path: artifacts/ci-baseline
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: context-study-${{ github.sha }}
+          path: artifacts/ci-context
           if-no-files-found: ignore
           retention-days: 14
 
@@ -94,6 +103,7 @@ jobs:
           docker compose exec -T web python manage.py evaluate_investigator --plan
           docker compose exec -T web python manage.py migrate --noinput --settings=support_agent.evaluation_settings
           docker compose exec -T web python manage.py evaluate_baseline --settings=support_agent.evaluation_settings --output artifacts/ci-baseline --fail-on-incorrect
+          docker compose exec -T web python manage.py evaluate_context --settings=support_agent.evaluation_settings --output artifacts/ci-context --fail-on-regression
       - name: Collect service logs
         if: failure()
         run: docker compose logs --no-color --tail 100
