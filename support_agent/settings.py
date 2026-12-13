@@ -75,6 +75,9 @@ ACTION_EXECUTION_SECONDS = env.int("ACTION_EXECUTION_SECONDS", default=120)
 ACTION_REDISPATCH_SECONDS = env.int("ACTION_REDISPATCH_SECONDS", default=5)
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
 OPENAI_MODEL = env("OPENAI_MODEL", default="")
+INVESTIGATION_CONTEXT_PROFILE = env("INVESTIGATION_CONTEXT_PROFILE", default="legacy-json-v1")
+if INVESTIGATION_CONTEXT_PROFILE not in {"legacy-json-v1", "compact-json-v1"}:
+    raise ImproperlyConfigured("Unknown INVESTIGATION_CONTEXT_PROFILE.")
 INVESTIGATION_BUDGET = {
     "max_tool_calls": 8,
     "max_model_calls": 10,

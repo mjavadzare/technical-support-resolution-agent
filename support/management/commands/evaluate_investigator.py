@@ -9,6 +9,7 @@ from django.utils import timezone
 from evaluation.dataset import load_dataset
 from evaluation.investigator import OpenAIInvestigator
 from evaluation.runner import evaluate, write_report
+from support.agent.context import LEGACY, PROFILES
 from support.agent.protocol import AgentStop
 
 
@@ -23,6 +24,7 @@ class Command(BaseCommand):
         parser.add_argument("--output", type=Path)
         parser.add_argument("--plan", action="store_true")
         parser.add_argument("--allow-paid-api", action="store_true")
+        parser.add_argument("--context-profile", choices=PROFILES, default=LEGACY)
 
     def handle(self, *args, **options):
         splits = (
@@ -46,6 +48,7 @@ class Command(BaseCommand):
                         ],
                         "cost_estimate_usd": None,
                         "network_calls": 0,
+                        "context_profile": options["context_profile"],
                     }
                 )
             )
@@ -69,7 +72,7 @@ class Command(BaseCommand):
             )
         candidate = None
         try:
-            candidate = OpenAIInvestigator()
+            candidate = OpenAIInvestigator(context_profile=options["context_profile"])
             report = evaluate(
                 candidate,
                 splits=splits,

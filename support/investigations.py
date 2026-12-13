@@ -10,6 +10,7 @@ from django.utils import timezone
 from support.access import ticket_for
 from support.actions import PolicyError, require_operator
 from support.agent.client import InvestigationClient
+from support.agent.context import ENCODER_VERSION, LEGACY
 from support.agent.loop import INSTRUCTIONS, PROMPT_VERSION, investigate
 from support.agent.openai_provider import OpenAIProvider
 from support.agent.protocol import AgentStop
@@ -31,6 +32,8 @@ def configuration():
         "execution_seconds": settings.ACTION_EXECUTION_SECONDS,
         "store": False,
         "automatic_retries": 0,
+        "context_profile": settings.INVESTIGATION_CONTEXT_PROFILE,
+        "context_encoder_version": ENCODER_VERSION,
     }
 
 
@@ -130,8 +133,16 @@ def run_investigation(run_id, *, provider=None):
             for key in ["instructions_sha256", "tools_sha256"]
         ):
             raise AgentStop("INVESTIGATION_CONFIGURATION_CHANGED")
+        if run.configuration.get("context_encoder_version", ENCODER_VERSION) != ENCODER_VERSION:
+            raise AgentStop("INVESTIGATION_CONFIGURATION_CHANGED")
         provider = provider or OpenAIProvider(model=run.model)
-        decision = investigate(InvestigationClient(run), provider, run.budget, on_call=record_call)
+        decision = investigate(
+            InvestigationClient(run),
+            provider,
+            run.budget,
+            on_call=record_call,
+            context_profile=run.configuration.get("context_profile", LEGACY),
+        )
         return finalize(run.pk, decision)
     except (AgentStop, PolicyError) as exc:
         return fail_run(run_id, exc.code if isinstance(exc, AgentStop) else exc.policy_code)

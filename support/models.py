@@ -281,6 +281,7 @@ class ModelCall(IdentifiedModel):
     input_tokens = models.PositiveIntegerField(null=True)
     output_tokens = models.PositiveIntegerField(null=True)
     cached_tokens = models.PositiveIntegerField(null=True)
+    context_bytes = models.PositiveIntegerField(null=True)
     latency_ms = models.PositiveIntegerField(default=0)
     error_code = models.CharField(max_length=64, blank=True)
 

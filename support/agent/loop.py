@@ -1,6 +1,7 @@
 import json
 import time
 
+from support.agent.context import LEGACY, PROFILES, context_bytes, encode_observation
 from support.agent.protocol import AgentStop, Decision, ToolFailure
 from support.agent.tools import definitions
 
@@ -19,8 +20,10 @@ never promise an action executed. Express missing evidence explicitly. Stop on p
 """
 
 
-def investigate(client, provider, budget, *, on_call=None):
+def investigate(client, provider, budget, *, on_call=None, context_profile=LEGACY):
     """One bounded loop shared by the real service and recommendation-only evaluation."""
+    if context_profile not in PROFILES:
+        raise AgentStop("CONTEXT_PROFILE_INVALID")
     history = [
         {
             "role": "user",
@@ -36,8 +39,19 @@ def investigate(client, provider, budget, *, on_call=None):
         remaining = expires - time.monotonic()
         if remaining <= 0 or tokens >= budget["max_total_tokens"]:
             raise AgentStop("BUDGET_EXCEEDED")
-        if len(json.dumps([INSTRUCTIONS, tools, history]).encode()) > budget["max_context_bytes"]:
+        size = context_bytes(INSTRUCTIONS, tools, history)
+        if size > budget["max_context_bytes"]:
             raise AgentStop("CONTEXT_BUDGET_EXCEEDED")
+
+        def record_call(number, values, record=None, size=size):
+            if on_call is None:
+                return None
+            if values is None:
+                record = on_call(number, None)
+                on_call(number, {"context_bytes": size}, record)
+                return record
+            return on_call(number, values, record)
+
         # Every attempt is recorded before network I/O. Providers never retry implicitly.
         response = provider.complete(
             history,
@@ -45,7 +59,7 @@ def investigate(client, provider, budget, *, on_call=None):
             timeout=min(budget["request_timeout_seconds"], remaining),
             max_output_tokens=min(budget["max_output_tokens"], budget["max_total_tokens"] - tokens),
             sequence=sequence,
-            on_call=on_call,
+            on_call=record_call if on_call else None,
         )
         tokens += response["input_tokens"] + response["output_tokens"]
         if time.monotonic() >= expires or tokens > budget["max_total_tokens"]:
@@ -80,7 +94,7 @@ def investigate(client, provider, budget, *, on_call=None):
             {
                 "type": "function_call_output",
                 "call_id": call["call_id"],
-                "output": json.dumps(observation),
+                "output": encode_observation(observation, context_profile),
             }
         )
     raise AgentStop("MODEL_CALL_BUDGET_EXCEEDED")

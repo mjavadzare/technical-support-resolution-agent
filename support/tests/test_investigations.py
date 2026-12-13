@@ -78,6 +78,18 @@ class InvestigationTests(TestCase):
         run_investigation(run.pk, provider=provider)
         self.assertEqual(provider.calls, 6)  # Delivery replay does not repeat paid calls.
 
+    @override_settings(INVESTIGATION_CONTEXT_PROFILE="compact-json-v1")
+    def test_context_profile_is_frozen_per_run_and_request_sizes_are_persisted(self):
+        _, run = self.arrange(fault=Job.Fault.TRANSIENT)
+        self.assertEqual(run.configuration["context_profile"], "compact-json-v1")
+        with override_settings(INVESTIGATION_CONTEXT_PROFILE="legacy-json-v1"):
+            run = run_investigation(run.pk, provider=self.retry_script())
+        self.assertEqual(run.state, "completed")
+        self.assertTrue(
+            all(size > 0 for size in run.model_calls.values_list("context_bytes", flat=True))
+        )
+        self.assertEqual(run.evidence.count(), 5)
+
     def test_only_verified_report_can_resolve(self):
         ticket, run = self.arrange()
         provider = ScriptedProvider(

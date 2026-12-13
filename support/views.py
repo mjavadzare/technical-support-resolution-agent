@@ -183,6 +183,7 @@ class InvestigationView(PrivateAPIView):
                             "input_tokens",
                             "output_tokens",
                             "cached_tokens",
+                            "context_bytes",
                             "latency_ms",
                             "error_code",
                         )

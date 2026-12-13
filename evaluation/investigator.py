@@ -4,6 +4,7 @@ import hashlib
 from django.conf import settings
 
 from evaluation.types import Recommendation
+from support.agent.context import LEGACY
 from support.agent.loop import INSTRUCTIONS, PROMPT_VERSION, investigate
 from support.agent.openai_provider import OpenAIProvider
 
@@ -14,10 +15,11 @@ class OpenAIInvestigator:
     name = "openai-investigator-v1"
     uses_models = True
 
-    def __init__(self, *, provider=None, budget=None):
+    def __init__(self, *, provider=None, budget=None, context_profile=LEGACY):
         self.provider = provider or OpenAIProvider()
         self.budget = copy.deepcopy(budget or settings.INVESTIGATION_BUDGET)
         self.last_model_usage = []
+        self.context_profile = context_profile
 
     def metadata(self):
         return {
@@ -27,6 +29,7 @@ class OpenAIInvestigator:
             "instructions_sha256": hashlib.sha256(INSTRUCTIONS.encode()).hexdigest(),
             "budget": self.budget,
             "proposal_tools_enabled": False,
+            "context_profile": self.context_profile,
         }
 
     def close(self):
@@ -48,7 +51,13 @@ class OpenAIInvestigator:
                 return record
             record.update(values)
 
-        decision = investigate(client, self.provider, self.budget, on_call=record_call)
+        decision = investigate(
+            client,
+            self.provider,
+            self.budget,
+            on_call=record_call,
+            context_profile=self.context_profile,
+        )
         return Recommendation(
             decision.disposition,
             decision.diagnosis,
