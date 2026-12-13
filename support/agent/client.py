@@ -7,25 +7,11 @@ from django.http import Http404
 from django.utils import timezone
 from rest_framework.exceptions import APIException, NotFound
 
-from support.actions import PolicyError, propose_retry, require_operator
+from support.actions import PolicyError, action_data, propose_retry, require_operator
 from support.agent.protocol import AgentStop, ToolFailure
 from support.models import Action, Evidence, InvestigationRun
 from support.observations import ObservationTools
 from support.serializers import AGENT_TOOL_SERIALIZERS
-
-
-def action_data(action):
-    return {
-        "action_id": str(action.pk),
-        "operation": action.operation,
-        "state": action.state,
-        "expected_job_version": action.expected_job_version,
-        "request_hash": action.request_hash,
-        "expires_at": action.expires_at.isoformat(),
-        "approval_required": True,
-        "evidence_ids": action.evidence_ids,
-        "reason": action.reason,
-    }
 
 
 class InvestigationClient:

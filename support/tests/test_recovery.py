@@ -7,6 +7,7 @@ from django.utils import timezone
 from support.actions import PolicyError
 from support.approvals import review_action
 from support.demo import ensure_principal
+from support.investigations import create_run
 from support.models import (
     ActionExecution,
     Approval,
@@ -239,3 +240,25 @@ class RecoveryTests(TestCase):
         reconcile_action(self.action.pk)
         self.action.refresh_from_db()
         self.assertEqual(self.action.state, "succeeded")
+
+    @override_settings(OPENAI_API_KEY="unit-test-never-sent", OPENAI_MODEL="unit-test")
+    def test_new_investigation_invalidates_unexecuted_approval(self):
+        self.approve()
+        create_run(self.user, self.ticket.pk)
+        self.action.refresh_from_db()
+        self.assertEqual(self.action.state, "invalidated")
+        with self.assertRaises(PolicyError):
+            self.execute()
+        self.assertEqual(self.ticket.job.attempts.count(), 1)
+
+    @override_settings(OPENAI_API_KEY="unit-test-never-sent", OPENAI_MODEL="unit-test")
+    def test_unknown_execution_blocks_new_investigation_until_reconciled(self):
+        self.approve()
+        self.execute()
+        ActionExecution.objects.filter(action=self.action).update(
+            deadline_at=timezone.now() - timedelta(seconds=1)
+        )
+        reconcile_action(self.action.pk)
+        with self.assertRaises(PolicyError) as error:
+            create_run(self.user, self.ticket.pk)
+        self.assertEqual(error.exception.policy_code, "EXECUTION_UNRESOLVED")

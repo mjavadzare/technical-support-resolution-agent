@@ -67,3 +67,13 @@ AGENT_TOOL_SERIALIZERS = TOOL_SERIALIZERS | {
     "propose_retry": ProposalToolSerializer,
     "get_action": ActionToolSerializer,
 }
+
+
+class ExecuteActionSerializer(StrictSerializer):
+    request_hash = serializers.RegexField(r"^[0-9a-f]{64}$")
+
+
+class ReviewActionSerializer(ExecuteActionSerializer):
+    decision = serializers.ChoiceField(choices=["approve", "reject"])
+    expected_job_version = serializers.IntegerField(min_value=1)
+    comment = serializers.CharField(max_length=1000, default="", allow_blank=True)

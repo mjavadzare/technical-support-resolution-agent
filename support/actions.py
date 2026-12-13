@@ -13,6 +13,7 @@ from rest_framework.exceptions import APIException, NotFound
 from support.access import job_for, membership_for, ticket_for
 from support.models import (
     Action,
+    ActionExecution,
     Evidence,
     InvestigationRun,
     Job,
@@ -35,6 +36,55 @@ class PolicyError(APIException):
 def require_operator(user):
     if membership_for(user).role != Membership.Role.OPERATOR:
         raise NotFound()
+
+
+def action_for(user, ticket_id, action_id):
+    require_operator(user)
+    ticket = ticket_for(user, ticket_id)
+    action = Action.objects.filter(pk=action_id, ticket=ticket, job_id=ticket.job_id).first()
+    if action is None:
+        raise NotFound()
+    return action
+
+
+def action_data(action):
+    execution = (
+        ActionExecution.objects.filter(action=action).select_related("attempt__dispatch").first()
+    )
+    return {
+        "action_id": str(action.pk),
+        "ticket_id": str(action.ticket_id),
+        "job_id": str(action.job_id),
+        "run_id": str(action.run_id),
+        "operation": action.operation,
+        "state": action.state,
+        "expected_job_version": action.expected_job_version,
+        "request_hash": action.request_hash,
+        "expires_at": action.expires_at.isoformat(),
+        "approval_required": action.state == Action.State.PENDING_APPROVAL,
+        "evidence_ids": action.evidence_ids,
+        "reason": action.reason,
+        "error_code": action.error_code or None,
+        "execution": None
+        if execution is None
+        else {
+            "execution_id": str(execution.pk),
+            "attempt_id": str(execution.attempt_id),
+            "deadline_at": execution.deadline_at.isoformat(),
+            "finished_at": execution.finished_at.isoformat() if execution.finished_at else None,
+            "last_reconciled_at": execution.last_reconciled_at.isoformat()
+            if execution.last_reconciled_at
+            else None,
+            "verification_id": str(execution.verification_id)
+            if execution.verification_id
+            else None,
+            "dispatch": {
+                "state": execution.attempt.dispatch.state,
+                "last_error": execution.attempt.dispatch.last_error or None,
+            },
+            "result": execution.result,
+        },
+    }
 
 
 def bound_evidence(run, evidence_ids):

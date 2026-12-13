@@ -11,5 +11,6 @@ def api_exception_handler(exc, context):
         403: "NOT_FOUND_OR_FORBIDDEN",
         404: "NOT_FOUND_OR_FORBIDDEN",
     }.get(response.status_code, "REQUEST_FAILED")
+    code = getattr(exc, "policy_code", code)
     response.data = {"error": {"code": code, "details": response.data}}
     return response

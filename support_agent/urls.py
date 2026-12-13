@@ -2,6 +2,9 @@ from django.urls import path
 
 from support.health import live, ready
 from support.views import (
+    ActionExecuteView,
+    ActionReviewView,
+    ActionView,
     InvestigationListView,
     InvestigationView,
     JobView,
@@ -23,4 +26,12 @@ urlpatterns = [
     path("api/tickets/<uuid:ticket_id>/tools/<str:tool_name>/", ToolView.as_view()),
     path("api/tickets/<uuid:ticket_id>/investigations/", InvestigationListView.as_view()),
     path("api/tickets/<uuid:ticket_id>/investigations/<uuid:run_id>/", InvestigationView.as_view()),
+    path("api/tickets/<uuid:ticket_id>/actions/<uuid:action_id>/", ActionView.as_view()),
+    path(
+        "api/tickets/<uuid:ticket_id>/actions/<uuid:action_id>/review/", ActionReviewView.as_view()
+    ),
+    path(
+        "api/tickets/<uuid:ticket_id>/actions/<uuid:action_id>/execute/",
+        ActionExecuteView.as_view(),
+    ),
 ]

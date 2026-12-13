@@ -79,6 +79,8 @@ jobs:
           python -c "import json, urllib.request; r=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health/ready/', timeout=10)); assert r['status']=='ok'; assert r['dependencies']['broker']=='ok'; print(r)"
       - name: Exercise a real Celery worker
         run: docker compose exec -T web python manage.py smoke_demo --broker --timeout 30
+      - name: Verify approved retry and response replay through the real worker
+        run: docker compose exec -T web python manage.py smoke_recovery --broker --timeout 30
       - name: Check evaluation inside the non-root container
         run: |
           docker compose exec -T web python manage.py evaluate_investigator --plan

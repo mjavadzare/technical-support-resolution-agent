@@ -6,11 +6,24 @@ from unittest.mock import patch
 from django.db import connection, connections
 from django.test import TransactionTestCase, override_settings
 
+from support.actions import PolicyError
 from support.agent.protocol import AgentStop
+from support.approvals import review_action
 from support.demo import VALID_INPUT, ensure_organization, ensure_principal
 from support.investigations import create_run, run_investigation
-from support.models import InvestigationRun, JobEvent, Membership, ReportArtifact
+from support.models import (
+    ActionExecution,
+    Approval,
+    InvestigationRun,
+    JobEvent,
+    Membership,
+    ReportArtifact,
+    Verification,
+)
 from support.processing import process_attempt, submit_upload
+from support.recovery import execute_retry
+from support.tasks import generate_report
+from support.tests.recovery_helpers import make_proposal
 
 
 @skipUnless(connection.vendor == "postgresql", "PostgreSQL row-lock behavior requires PostgreSQL.")
@@ -95,3 +108,76 @@ class ConcurrentInvestigationTests(TransactionTestCase):
                 future.result(timeout=20)
         self.assertEqual(provider.calls, 1)
         self.assertEqual(InvestigationRun.objects.get(pk=run_id).error_code, "TEST_STOP")
+
+
+@skipUnless(connection.vendor == "postgresql", "PostgreSQL row-lock behavior requires PostgreSQL.")
+@override_settings(SIMULATOR_ENABLED=True)
+class ConcurrentRecoveryTests(TransactionTestCase):
+    def setUp(self):
+        self.user, self.ticket, self.action = make_proposal()
+
+    def parallel(self, function):
+        barrier = Barrier(2)
+
+        def call(index):
+            try:
+                barrier.wait(timeout=10)
+                return function(index)
+            finally:
+                connections["default"].close()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            return [
+                future.result(timeout=30)
+                for future in [executor.submit(call, index) for index in range(2)]
+            ]
+
+    def review(self, decision="approve"):
+        return review_action(
+            self.user,
+            self.ticket.pk,
+            self.action.pk,
+            decision=decision,
+            request_hash=self.action.request_hash,
+            expected_job_version=self.action.expected_job_version,
+        )
+
+    def test_duplicate_reviews_create_one_immutable_approval(self):
+        results = self.parallel(lambda index: self.review()[1])
+        self.assertEqual(sorted(results), [False, True])
+        self.assertEqual(Approval.objects.count(), 1)
+
+    def test_conflicting_reviews_have_one_winner(self):
+        def vote(index):
+            try:
+                self.review("approve" if index == 0 else "reject")
+                return "accepted"
+            except PolicyError as exc:
+                return exc.policy_code
+
+        self.assertEqual(sorted(self.parallel(vote)), ["IDEMPOTENCY_CONFLICT", "accepted"])
+        self.assertEqual(Approval.objects.count(), 1)
+
+    def test_concurrent_execution_and_task_delivery_commit_one_retry_and_report(self):
+        self.review()
+        with patch("support.recovery.publish_dispatch") as publish:
+            self.parallel(
+                lambda index: (
+                    execute_retry(
+                        self.user,
+                        self.ticket.pk,
+                        self.action.pk,
+                        request_hash=self.action.request_hash,
+                    ).pk
+                )
+            )
+        publish.assert_called_once()
+        execution = ActionExecution.objects.get(action=self.action)
+        self.assertEqual(self.ticket.job.attempts.count(), 2)
+        self.assertEqual(ActionExecution.objects.count(), 1)
+        self.parallel(lambda index: generate_report.run(str(execution.attempt_id)))
+        self.action.refresh_from_db()
+        self.ticket.refresh_from_db()
+        self.assertEqual((self.action.state, self.ticket.state), ("succeeded", "resolved"))
+        self.assertEqual(ReportArtifact.objects.count(), 1)
+        self.assertEqual(Verification.objects.filter(ticket=self.ticket, passed=True).count(), 1)

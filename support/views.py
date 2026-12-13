@@ -5,13 +5,21 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from support.access import job_for, ticket_for, tickets_for
-from support.actions import require_operator
+from support.actions import action_data, action_for, require_operator
 from support.agent.protocol import AgentStop
+from support.approvals import review_action
 from support.investigations import create_run
-from support.models import InvestigationRun
+from support.models import Approval, InvestigationRun
 from support.observations import ObservationTools
 from support.processing import submit_upload, verify_report
-from support.serializers import TOOL_SERIALIZERS, StrictSerializer, UploadSerializer
+from support.recovery import execute_retry
+from support.serializers import (
+    TOOL_SERIALIZERS,
+    ExecuteActionSerializer,
+    ReviewActionSerializer,
+    StrictSerializer,
+    UploadSerializer,
+)
 
 
 class PrivateAPIView(APIView):
@@ -19,6 +27,53 @@ class PrivateAPIView(APIView):
         response = super().finalize_response(request, response, *args, **kwargs)
         response["Cache-Control"] = "no-store"
         return response
+
+
+def operator_action_data(action):
+    data = action_data(action)
+    approval = Approval.objects.filter(action=action).first()
+    data["approval"] = (
+        None
+        if approval is None
+        else {
+            "approval_id": str(approval.pk),
+            "approver_id": approval.approver_id,
+            "decision": approval.decision,
+            "request_hash": approval.request_hash,
+            "expected_job_version": approval.expected_job_version,
+            "expires_at": approval.expires_at.isoformat(),
+            "comment": approval.comment,
+        }
+    )
+    return data
+
+
+class ActionView(PrivateAPIView):
+    def get(self, request, ticket_id, action_id):
+        return Response(operator_action_data(action_for(request.user, ticket_id, action_id)))
+
+
+class ActionReviewView(PrivateAPIView):
+    def post(self, request, ticket_id, action_id):
+        action_for(request.user, ticket_id, action_id)
+        serializer = ReviewActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        _, created = review_action(request.user, ticket_id, action_id, **serializer.validated_data)
+        return Response(
+            operator_action_data(action_for(request.user, ticket_id, action_id)),
+            status=201 if created else 200,
+        )
+
+
+class ActionExecuteView(PrivateAPIView):
+    def post(self, request, ticket_id, action_id):
+        action_for(request.user, ticket_id, action_id)
+        serializer = ExecuteActionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        action = execute_retry(request.user, ticket_id, action_id, **serializer.validated_data)
+        return Response(
+            operator_action_data(action), status=200 if action.execution.finished_at else 202
+        )
 
 
 class UploadView(PrivateAPIView):
