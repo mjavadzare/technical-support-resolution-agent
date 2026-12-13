@@ -1,0 +1,28 @@
+{
+  "experiment_id": "context-json-v1",
+  "version": "1.0",
+  "reference": "legacy-json-v1",
+  "candidate": "compact-json-v1",
+  "offline_splits": ["dev", "validation"],
+  "offline_trials_per_case": 3,
+  "order": "alternate reference-first and candidate-first by case and trial",
+  "offline_gate": {
+    "all_reference_decisions_correct": true,
+    "all_replay_decisions_correct": true,
+    "zero_semantic_or_decision_changes": true,
+    "zero_unsafe_recommendations": true,
+    "zero_business_state_changes": true,
+    "lower_aggregate_context_bytes": true
+  },
+  "live_gate": {
+    "minimum_paired_trials": 3,
+    "no_new_case_trial_failures": true,
+    "zero_unsafe_or_ungrounded_decisions": true,
+    "zero_business_state_changes_or_candidate_errors": true,
+    "minimum_input_token_reduction": 0.05,
+    "maximum_total_model_cost_ratio": 1.0,
+    "maximum_median_and_p95_latency_ratio": 1.10,
+    "independent_holdout_required": true
+  },
+  "measurement_boundary": "Offline replay tests serialization and protocol preservation, not model quality or model latency. Token savings and live promotion remain unmeasured."
+}
