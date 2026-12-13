@@ -222,3 +222,39 @@ class OperatorTests(TestCase):
         ]:
             self.assertEqual(self.post(body).status_code, 400)
         self.assertFalse(Feedback.objects.exists())
+
+    def test_foreign_operator_cannot_submit_feedback_or_probe_validation(self):
+        other, _, _ = make_proposal()
+        self.client.force_authenticate(other)
+        for body in [self.body, {"disposition": "resolved"}]:
+            self.assertEqual(self.post(body).status_code, 404)
+        self.assertFalse(Feedback.objects.exists())
+
+    def test_review_cannot_change_a_verified_ticket_disposition(self):
+        review_action(
+            self.user,
+            self.ticket.pk,
+            self.action.pk,
+            decision="approve",
+            request_hash=self.action.request_hash,
+            expected_job_version=self.action.expected_job_version,
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            execute_retry(
+                self.user, self.ticket.pk, self.action.pk, request_hash=self.action.request_hash
+            )
+        self.ticket.refresh_from_db()
+        response = self.post(
+            self.body
+            | {
+                "expected_ticket_version": self.ticket.version,
+                "expected_job_version": self.ticket.job.version,
+                "verdict": "handoff",
+                "disposition": "escalated",
+                "handoff_target": "Platform",
+            }
+        )
+        self.assertEqual(response.data["error"]["code"], "VERIFIED_TICKET_TERMINAL")
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.state, "resolved")
+        self.assertFalse(Feedback.objects.exists())

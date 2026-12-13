@@ -9,7 +9,7 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 | 3 | Evaluation dataset and baseline | Complete | Fixtures, split, oracle, and rules-baseline report are reproducible |
 | 4 | Investigating agent | Implemented; live comparison pending | Bounded agent produces evidence-linked decisions and a measured baseline comparison |
 | 5 | Approved recovery and verification | Complete | Retry, approval, persistence, reconciliation, and final-state checks pass their acceptance cases |
-| 6 | Operator product | Not started | Operators can investigate, review, approve, correct, and hand off through the UI |
+| 6 | Operator product | Complete | Operators can investigate, review, approve, correct, and record an internal handoff through the UI |
 | 7 | Quality and cost optimization | Not started | Controlled experiments report quality, latency, and cost tradeoffs |
 | 8 | Deployment and operational readiness | Not started | Access, recovery, monitoring, release, and backup/restore checks pass |
 | 9 | Real-user pilot | Not started | Real usage and at least one feedback-to-release cycle are documented |
@@ -44,7 +44,19 @@ Phase 4 adds durable action proposals and `propose_retry` to the observation too
 
 ## Planned release points
 
-Phase 2 verification is recorded in [its validation record](phase-2-validation.md); Phase 3 results are in [the baseline validation record](phase-3-validation.md). Phase 4 implementation and limitations are recorded in [the agent validation record](phase-4-validation.md). The maintainer explicitly deferred paid API calls, so the measured live-model comparison remains an open Phase 4 gate. Phase 5 completed the independent approval/execution workflow; see [its validation record](phase-5-validation.md) and [recovery guide](recovery.md). Phase 6 adds the operator UI. A synthetic control-plane decision is not model-quality evidence.
+Phase 2 verification is recorded in [its validation record](phase-2-validation.md); Phase 3 results are in [the baseline validation record](phase-3-validation.md). Phase 4 implementation and limitations are recorded in [the agent validation record](phase-4-validation.md). The maintainer explicitly deferred paid API calls, so the measured live-model comparison remains an open Phase 4 gate. Phase 5 completed the independent approval/execution workflow; see [its validation record](phase-5-validation.md) and [recovery guide](recovery.md). Phase 6 completed the [operator workspace](operator-workspace.md), with its boundaries and checks in [the validation record](phase-6-validation.md). A synthetic control-plane decision is not model-quality evidence.
+
+## Phase 6 implementation record
+
+| ID | Task | Result |
+| --- | --- | --- |
+| P6-01 | Scoped queue and case projections | Bounded read-only APIs; polling does not manufacture audit evidence |
+| P6-02 | Operator interface | Responsive English workspace with evidence citations, separate approve/execute controls and verification proof |
+| P6-03 | Human review | Append-only corrections, saved reply drafts and internal handoff targets; version checks and execution locks |
+| P6-04 | Demo without model access | Four cases in one isolated organization, labeled synthetic proposal and zero model requests |
+| P6-05 | Verification | Browser interactions, PostgreSQL concurrency checks, real Redis/Celery recovery and Docker asset serving |
+
+The Phase 6 handoff is an internal saved record. External delivery and S03 corrected-upload linking remain explicit follow-up work; this completion does not claim the full replacement-upload lifecycle or a production deployment.
 
 - After Phase 4: investigation demo, with no recovery side effects.
 - After Phase 6: end-to-end operator workflow in the controlled environment.

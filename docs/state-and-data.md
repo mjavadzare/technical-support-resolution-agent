@@ -1,6 +1,6 @@
 # State and data model
 
-The simulator implements the business entities and verification. Phase 4 adds investigation runs, model-call records, run-bound evidence and actions; Phase 5 adds immutable approvals and one-to-one action executions. Feedback remains planned. See [the investigator guide](investigator.md) and [recovery guide](recovery.md) for implemented transitions and recovery limits.
+The simulator implements the business entities and verification. Phase 4 adds investigation runs, model-call records, run-bound evidence and actions; Phase 5 adds immutable approvals and one-to-one action executions. Phase 6 adds append-only operator feedback and a [workspace](operator-workspace.md) for evidence, review, execution and internal handoffs. See [the investigator guide](investigator.md) and [recovery guide](recovery.md) for implemented transitions and recovery limits.
 
 ## Core entities
 
@@ -17,7 +17,7 @@ The simulator implements the business entities and verification. Phase 4 adds in
 | Approval | Action, approver, decision, expiry, approved request hash and job version |
 | ActionExecution | One action/approval/attempt, copied idempotency key and hashes, reconciliation deadline, verification and final result |
 | Runbook | Scope, supported failure codes, instructions, owner, revision |
-| Feedback | Operator, investigation result, correction, reason, review status |
+| Feedback | Ticket, latest run (nullable for manual review), operator, idempotent request UUID, ticket/job versions, verdict, summary, reason, reply draft and handoff target |
 
 ## Ticket state machine
 

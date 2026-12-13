@@ -81,3 +81,7 @@ Apply migrations after updating the checkout. Model access is disabled until bot
 The [recovery guide](recovery.md) documents read/review/execute APIs, expiry, idempotent replay and unknown outcomes. With the simulator enabled, run `python manage.py smoke_recovery` in inline mode or `docker compose exec -T web python manage.py smoke_recovery --broker` with a real worker. Use `--prepare-only` to create a pending proposal and local credentials under ignored `artifacts/` for manual HTTP review. These commands use a labeled synthetic decision and never call a model.
 
 `python manage.py recover_actions --limit 100` expires old proposals, resumes valid authorizations, reconciles committed attempts and republishes the same attempt when appropriate. A default five-second redispatch interval and recorded execution deadline bound automatic recovery; uncertain timed-out work is escalated and its pending outbox is suspended. No scheduler is installed yet.
+
+## Operator workspace
+
+The dashboard is served at `/` by the same Django process. The [operator guide](operator-workspace.md) documents a four-case `prepare_operator_demo` command, token connection, evidence review, separate approve/execute buttons, corrections and internal handoff records. Model configuration can remain absent throughout the demo. Apply migrations after updating the checkout; no JavaScript build or frontend dependency install is required.

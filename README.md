@@ -6,9 +6,9 @@ The first workflow follows a CSV upload through a background report-generation j
 
 ## Project status
 
-**Phase 5 complete: approved recovery and verification.** Operators can review a version/hash-bound proposal, execute one durable retry, recover interrupted publication/processing, and resolve a ticket only with backend verification. PostgreSQL concurrency tests and real Redis/Celery recovery smoke passed in CI. A [prepared API demo](docs/recovery.md) requires no model account. The OpenAI investigator is implemented, but its live comparison remains pending; no paid model requests have been made. The rules reference remains 45/45 on development/validation cases. See [Phase 5 validation](docs/phase-5-validation.md), [the investigator guide](docs/investigator.md), and [the reference baseline](evaluation/reports/rules-v1-dev-validation.json). Operator UI, real model quality and production operation remain later milestones.
+**Phase 6 complete: operator workspace.** The English dashboard at `/` brings together a scoped case queue, investigations, inspectable evidence, separate approval/execution steps, verification proof, operator corrections, saved customer-reply drafts, and internal handoff records. A [four-case operator demo](docs/operator-workspace.md) runs without model access. The OpenAI investigator is implemented, but its live comparison remains pending; no paid model requests have been made. The rules reference remains 45/45 on development/validation cases. See [Phase 6 validation](docs/phase-6-validation.md), [the investigator guide](docs/investigator.md), and [the reference baseline](evaluation/reports/rules-v1-dev-validation.json). Deployment hardening, corrected-upload linking, external message delivery, real model measurements, and a real-user pilot remain open.
 
-Start with the [local development guide](docs/local-development.md) or the [API walkthrough](docs/api-walkthrough.md).
+Start with the [operator demo](docs/operator-workspace.md), [local development guide](docs/local-development.md), or [API walkthrough](docs/api-walkthrough.md).
 
 This project targets Applied AI Engineer and AI Software Engineer skills: tool use, evidence-grounded decisions, evaluation, backend integration, durable workflows, and production feedback.
 
@@ -26,6 +26,8 @@ This project targets Applied AI Engineer and AI Software Engineer skills: tool u
 | [Architecture decision](docs/adr/0001-product-boundary.md) | Initial stack and product boundaries |
 | [Investigator implementation decision](docs/adr/0002-bounded-investigator.md) | Model loop, persistence, replay, and orchestration tradeoff |
 | [Approved recovery](docs/recovery.md) | Operator APIs, durable execution, outcome reconciliation and a demo without model access |
+| [Operator workspace](docs/operator-workspace.md) | Browser workflow, free demo, human review and internal handoffs |
+| [Operator interface decision](docs/adr/0003-operator-workspace.md) | Same-origin buildless UI, authentication boundary and append-only feedback |
 
 ## Machine-readable decision contract
 

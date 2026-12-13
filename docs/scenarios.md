@@ -1,6 +1,6 @@
 # Scenario specifications
 
-All identifiers and observations below are authored examples. The simulator and S01 approved recovery are implemented. S03 replacement-job linking and the operator UI remain later work; the current implementation can diagnose invalid input and wait for customer correction.
+All identifiers and observations below are authored examples. The simulator, S01 approved recovery and operator workspace are implemented. S03 replacement-job linking remains later work; the current implementation can diagnose invalid input, record operator corrections and a reply draft, and wait for a corrected upload.
 
 ## S01: transient processing failure
 
