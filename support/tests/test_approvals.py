@@ -77,6 +77,24 @@ class ApprovalTests(TestCase):
         self.assertEqual(self.action.state, "pending_approval")
         self.assertFalse(Approval.objects.exists())
 
+    def test_an_existing_approval_cannot_be_replayed_against_a_modified_request(self):
+        from support.actions import request_hash
+
+        original, _ = self.review()
+        self.action.reason = "A replacement request"
+        self.action.request_hash = request_hash(
+            self.action.job_id,
+            self.action.expected_job_version,
+            self.action.reason,
+            self.action.evidence_ids,
+        )
+        self.action.save(update_fields=["reason", "request_hash"])
+        with self.assertRaises(PolicyError) as error:
+            self.review()
+        self.assertEqual(error.exception.policy_code, "IDEMPOTENCY_CONFLICT")
+        original.refresh_from_db()
+        self.assertNotEqual(original.request_hash, self.action.request_hash)
+
     def test_modified_request_and_revoked_runbook_cannot_be_approved(self):
         self.action.reason = "A changed action"
         self.action.save(update_fields=["reason"])

@@ -38,7 +38,12 @@ def review_action(
             raise PolicyError("INVALID_ARGUMENT")
         approval = Approval.objects.filter(action=action).first()
         if approval:
-            if approval.decision != decision or approval.comment != comment:
+            if (
+                approval.decision != decision
+                or approval.comment != comment
+                or approval.request_hash != request_hash
+                or approval.expected_job_version != expected_job_version
+            ):
                 raise PolicyError("IDEMPOTENCY_CONFLICT")
             return approval, False
         if not finalized_proposal(action):
