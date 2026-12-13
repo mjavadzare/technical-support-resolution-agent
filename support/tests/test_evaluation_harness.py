@@ -83,7 +83,10 @@ class EvaluationHarnessTests(TestCase):
         )
         before = business_state_digest()
         job = client.call("get_job", job_id=str(arranged.ticket.job_id))
-        client.call("inspect_report", job_id=str(arranged.ticket.job_id))
+        wrong_content = arranged.ticket.job.artifacts.get().payload["content"]
+        with patch("support.processing.independently_expected_content", return_value=wrong_content):
+            proof = client.call("inspect_report", job_id=str(arranged.ticket.job_id))
+        self.assertTrue(proof["data"]["passed"])
         decision = Recommendation(
             "report_verified",
             "processing_completed",
