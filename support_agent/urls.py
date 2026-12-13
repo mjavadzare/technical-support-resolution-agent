@@ -1,5 +1,6 @@
 from django.urls import path
 
+from support.dashboard import dashboard
 from support.health import live, ready
 from support.operator_views import (
     OperatorFeedbackView,
@@ -22,6 +23,7 @@ from support.views import (
 )
 
 urlpatterns = [
+    path("", dashboard, name="workspace"),
     path("api/operator/me/", OperatorIdentityView.as_view()),
     path("api/operator/tickets/", OperatorQueueView.as_view()),
     path("api/operator/tickets/<uuid:ticket_id>/", OperatorTicketView.as_view()),

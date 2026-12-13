@@ -89,6 +89,7 @@ class QueueSerializer(StrictSerializer):
 class EvidencePageSerializer(StrictSerializer):
     offset = serializers.IntegerField(default=0, min_value=0, max_value=100_000)
     limit = serializers.IntegerField(default=20, min_value=1, max_value=50)
+    focus = serializers.UUIDField(required=False)
 
 
 class FeedbackSerializer(StrictSerializer):

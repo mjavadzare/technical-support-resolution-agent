@@ -1,0 +1,84 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Resolve · Operator workspace</title>
+  <link rel="stylesheet" href="{% static 'support/workspace.css' %}">
+  <script src="{% static 'support/workspace.js' %}" defer></script>
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to workspace</a>
+  <header class="app-header">
+    <a class="brand" href="/" aria-label="Resolve home"><span class="brand-mark" aria-hidden="true">r.</span><span>resolve<span class="brand-subtitle">SUPPORT OPERATIONS</span></span></a>
+    <div class="header-right"><span id="environment" class="chip" hidden></span><span id="identity"></span><button id="disconnect" class="quiet" hidden>Disconnect</button></div>
+  </header>
+  <main id="main">
+    <section id="access" class="access-card" aria-labelledby="access-title">
+      <p class="eyebrow">OPERATOR WORKSPACE</p>
+      <h1 id="access-title">From evidence to resolution.</h1>
+      <p class="intro">Investigate report failures, review proposed actions, and follow every recovery through verification.</p>
+      <form id="connect-form">
+        <label for="token">Operator API token</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" required aria-describedby="token-help">
+        <p id="token-help" class="muted">Use your locally provisioned operator token. It stays in this tab’s memory and is cleared on disconnect or reload.</p>
+        <button class="primary" id="connect" type="submit">Open workspace</button>
+      </form>
+      <p class="access-foot">Human approval before recovery. Backend verification before resolution.</p>
+    </section>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <div id="workspace" hidden>
+      <div class="workspace-heading"><div><p class="eyebrow">OPERATIONS</p><h1>Resolution desk</h1><p class="muted">The evidence, the decision, and what happened next.</p></div><p id="model-status" class="model-status"></p></div>
+      <div id="metrics" class="metrics" aria-label="Organization ticket counts"></div>
+      <div class="workspace-grid">
+        <aside class="queue panel" aria-labelledby="queue-heading">
+          <div class="panel-heading"><h2 id="queue-heading">Case queue</h2><button id="refresh-queue" class="quiet">Refresh</button></div>
+          <form id="filter-form" class="filters">
+            <label for="search">Search customer message</label><input id="search" type="search" maxlength="120" placeholder="Find a case…">
+            <label for="state-filter">Ticket state</label><select id="state-filter"><option value="all">All states</option></select>
+            <button class="secondary" type="submit">Apply filters</button>
+          </form>
+          <p id="queue-summary" class="muted small"></p>
+          <div id="queue-list"></div>
+          <nav class="pagination" aria-label="Case queue pages"><button id="queue-prev" class="quiet">Previous</button><button id="queue-next" class="quiet">Next</button></nav>
+        </aside>
+        <section id="case-region" aria-label="Selected case" aria-live="off">
+          <div id="empty-case" class="panel empty-state"><h2>Choose a case</h2><p class="muted">Open a ticket to review the evidence and decide what comes next.</p></div>
+          <div id="case-detail" hidden>
+            <div class="case-heading"><div><p id="ticket-reference" class="eyebrow mono"></p><h2 id="case-title" tabindex="-1"></h2><p id="case-meta" class="muted small"></p></div><span id="ticket-state"></span></div>
+            <nav class="case-nav" aria-label="Case sections"><a href="#investigation">Investigation</a><a href="#evidence-section">Evidence</a><a href="#review-section">Human review</a></nav>
+            <section id="investigation" class="panel section-panel" aria-labelledby="investigation-heading">
+              <div class="panel-heading"><h3 id="investigation-heading">Investigation</h3><button id="investigate" class="secondary">Start AI investigation</button></div>
+              <div id="finding"></div>
+              <div id="job-facts" class="facts"></div>
+              <div id="validation-errors"></div>
+              <div class="panel-actions"><button id="observe" class="secondary">Collect current evidence</button><button id="verify" class="quiet">Verify report</button><button id="refresh-case" class="quiet">Refresh case</button></div>
+              <p class="muted small">Collect evidence and verify reports without a model call.</p>
+            </section>
+            <section class="panel section-panel" aria-labelledby="recovery-heading"><div class="panel-heading"><h3 id="recovery-heading">Recovery</h3><span class="muted small">Approval and execution are separate steps</span></div><div id="actions"></div><div id="verification"></div></section>
+            <section id="evidence-section" class="panel section-panel" aria-labelledby="evidence-heading"><div class="panel-heading"><h3 id="evidence-heading">Evidence library</h3><span id="evidence-summary" class="muted small"></span></div><p class="muted small">Inspect stored observations and compare their job version with the current case.</p><div id="evidence-list"></div><nav class="pagination" aria-label="Evidence pages"><button id="evidence-prev" class="quiet">Newer</button><button id="evidence-next" class="quiet">Older</button></nav></section>
+            <section id="review-section" class="panel section-panel" aria-labelledby="review-heading">
+              <div class="panel-heading"><h3 id="review-heading">Human review</h3><button id="reset-review" class="quiet">Load current context</button></div>
+              <p class="muted small">Keep or correct the finding, prepare a customer reply, or record a handoff. Replies and handoffs are saved here; external delivery is a separate step.</p>
+              <p id="review-context" class="context-note"></p>
+              <form id="review-form">
+                <div class="form-row"><div><label for="verdict">Review decision</label><select id="verdict"><option value="accept">Accept finding</option><option value="correct">Correct finding</option><option value="handoff">Hand off</option></select></div><div><label for="disposition">Ticket disposition</label><select id="disposition"><option value="keep">Keep current state</option><option value="waiting_on_customer">Wait for corrected CSV</option><option value="escalated">Escalate</option></select></div></div>
+                <div id="target-field" hidden><label for="handoff-target">Handoff target</label><input id="handoff-target" maxlength="120" placeholder="e.g. Platform on-call"></div>
+                <label for="review-summary">Reviewed summary</label><textarea id="review-summary" rows="3" maxlength="2000" required></textarea>
+                <label for="review-reason">Reason for this review</label><textarea id="review-reason" rows="2" maxlength="1000" required placeholder="What did you confirm or change, and why?"></textarea>
+                <label for="reply-draft">Customer reply draft</label><textarea id="reply-draft" rows="3" maxlength="4000"></textarea>
+                <div class="panel-actions"><button id="save-review" class="primary" type="submit">Save review</button><span class="muted small">Does not send a customer message</span></div>
+              </form>
+            </section>
+            <section class="panel section-panel" aria-labelledby="history-heading"><div class="panel-heading"><h3 id="history-heading">Case history</h3></div><div id="review-history"></div><div id="attempt-history"></div><details><summary>Investigation history</summary><div id="run-history"></div></details></section>
+            <p id="updated" class="muted small update-note"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="app-footer">Resolve <span>Evidence-led support. Operator-owned decisions.</span></footer>
+</body>
+</html>

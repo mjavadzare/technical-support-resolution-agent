@@ -106,6 +106,22 @@ class OperatorTests(TestCase):
         self.assertEqual(self.ticket.state, original_state)
         self.assertFalse(Feedback.objects.exists())
 
+    def test_citation_focus_is_scoped_and_targets_its_actual_page(self):
+        original = self.ticket.evidence.order_by("created_at").first()
+        for _ in range(23):
+            Evidence.objects.create(
+                ticket=self.ticket,
+                principal=self.user,
+                tool_name="get_job",
+                job_version=self.ticket.job.version,
+                observation={"test": True},
+            )
+        response = self.client.get(self.root + f"?focus={original.pk}&limit=2")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["evidence"]["results"][0]["id"], original.pk)
+        self.assertGreater(response.data["evidence"]["offset"], 20)
+        self.assertEqual(self.client.get(self.root + f"?focus={uuid.uuid4()}").status_code, 404)
+
     def test_handoff_records_target_reason_and_draft_without_sending(self):
         body = self.body | {
             "verdict": "handoff",

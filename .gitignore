@@ -19,6 +19,7 @@ htmlcov/
 uploads/
 artifacts/
 logs/
+staticfiles/
 
 # Editors and operating systems
 .idea/

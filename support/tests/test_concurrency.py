@@ -2,6 +2,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from threading import Barrier, Event, Lock
 from unittest import skipUnless
 from unittest.mock import patch
+from uuid import uuid4
 
 from django.db import connection, connections
 from django.test import TransactionTestCase, override_settings
@@ -10,10 +11,12 @@ from support.actions import PolicyError
 from support.agent.protocol import AgentStop
 from support.approvals import review_action
 from support.demo import VALID_INPUT, ensure_organization, ensure_principal
+from support.feedback import record_feedback
 from support.investigations import create_run, run_investigation
 from support.models import (
     ActionExecution,
     Approval,
+    Feedback,
     InvestigationRun,
     JobEvent,
     Membership,
@@ -181,3 +184,46 @@ class ConcurrentRecoveryTests(TransactionTestCase):
         self.assertEqual((self.action.state, self.ticket.state), ("succeeded", "resolved"))
         self.assertEqual(ReportArtifact.objects.count(), 1)
         self.assertEqual(Verification.objects.filter(ticket=self.ticket, passed=True).count(), 1)
+
+    def feedback(self, request_id):
+        return record_feedback(
+            self.user,
+            self.ticket.pk,
+            request_id=request_id,
+            expected_ticket_version=self.ticket.version,
+            expected_job_version=self.action.expected_job_version,
+            run_id=self.action.run_id,
+            verdict="correct",
+            disposition="keep",
+            summary="Operator correction",
+            reason="Additional context",
+            customer_reply_draft="",
+            handoff_target="",
+        )
+
+    def test_concurrent_feedback_replay_records_one_review(self):
+        request_id = uuid4()
+        self.assertEqual(
+            sorted(self.parallel(lambda index: self.feedback(request_id)[1])), [False, True]
+        )
+        self.assertEqual(Feedback.objects.count(), 1)
+
+    def test_correction_and_execution_cannot_both_commit(self):
+        self.review()
+
+        def act(index):
+            try:
+                if index == 0:
+                    self.feedback(uuid4())
+                    return "corrected"
+                execute_retry(
+                    self.user, self.ticket.pk, self.action.pk, request_hash=self.action.request_hash
+                )
+                return "executed"
+            except PolicyError as exc:
+                return exc.policy_code
+
+        with patch("support.recovery.publish_dispatch"):
+            results = self.parallel(act)
+        self.assertEqual(sum(value in {"corrected", "executed"} for value in results), 1)
+        self.assertEqual(Feedback.objects.count() + ActionExecution.objects.count(), 1)

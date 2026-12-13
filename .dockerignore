@@ -7,6 +7,7 @@
 artifacts
 uploads
 logs
+staticfiles
 .pytest_cache
 .coverage
 htmlcov

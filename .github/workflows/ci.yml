@@ -47,6 +47,11 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: ruff check .
       - run: ruff format --check .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check buildless dashboard JavaScript
+        run: node --check support/static/support/workspace.js
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - name: Plan model evaluation without API requests
@@ -77,6 +82,9 @@ jobs:
       - name: Check HTTP readiness
         run: |
           python -c "import json, urllib.request; r=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health/ready/', timeout=10)); assert r['status']=='ok'; assert r['dependencies']['broker']=='ok'; print(r)"
+      - name: Check operator shell and static assets
+        run: |
+          python -c "import urllib.request; base='http://127.0.0.1:8000'; shell=urllib.request.urlopen(base+'/'); assert 'no-store' in shell.headers['Cache-Control']; assert b'Operator API token' in shell.read(); [urllib.request.urlopen(base+p).read() for p in ['/static/support/workspace.js','/static/support/workspace.css']]; print('Operator shell and assets served')"
       - name: Exercise a real Celery worker
         run: docker compose exec -T web python manage.py smoke_demo --broker --timeout 30
       - name: Verify approved retry and response replay through the real worker

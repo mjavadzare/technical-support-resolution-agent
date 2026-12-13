@@ -1,7 +1,8 @@
 """Bounded, read-only projections for the operator product. Polling creates no audits."""
 
 from django.conf import settings
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
+from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 
 from support.access import membership_for, ticket_for, tickets_for
@@ -102,6 +103,12 @@ class OperatorTicketView(PrivateAPIView):
         attempt = job.current_attempt
         runs = ticket.investigations.order_by("-created_at", "-id")
         evidence = ticket.evidence.order_by("-created_at", "-id")
+        if "focus" in serializer.validated_data:
+            focused = get_object_or_404(evidence, pk=serializer.validated_data["focus"])
+            start = evidence.filter(
+                Q(created_at__gt=focused.created_at)
+                | Q(created_at=focused.created_at, id__gt=focused.pk)
+            ).count()
         feedback = ticket.feedback.select_related("operator").order_by("-created_at", "-id")
         verification = (
             Verification.objects.filter(ticket=ticket, job_version=job.version)
