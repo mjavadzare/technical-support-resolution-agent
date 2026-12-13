@@ -14,8 +14,9 @@ Create a fresh synthetic proposal for operator review:
 
 In Compose:
 
-```sh
+```powershell
 docker compose exec -T web python manage.py smoke_recovery --broker --prepare-only
+New-Item -ItemType Directory -Path artifacts -Force | Out-Null
 docker compose cp web:/app/artifacts/recovery-demo.json artifacts/recovery-demo.json
 ```
 

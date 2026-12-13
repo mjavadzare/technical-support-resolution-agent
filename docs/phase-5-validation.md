@@ -12,11 +12,19 @@ Date: 2026-12-13. Approved retry, durable recovery and verified resolution are i
 - Durable recovery for broker/process interruptions, bounded republication and unknown outcomes.
 - Operator-only read/review/execute APIs and a token-authenticated synthetic demo without model access.
 
-## Initial integration verification
+## Integration verification
 
-[GitHub Actions run 49151859833](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49151859833), for commit `df148ab`, passed both PostgreSQL tests and Docker smoke, including the new real-worker approved-recovery scenario. It exercised concurrent reviews, conflicting reviews, concurrent execution and duplicate worker delivery. The normal rules baseline remained separate from recovery execution.
+[GitHub Actions run 49152559974](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49152559974), for implementation/documentation commit `0063095`, passed both jobs:
 
-The final local suite ran 145 tests: 140 passed and the five PostgreSQL row-lock tests were skipped on SQLite. The additional prepared-demo test verifies token-authenticated HTTP review and execution without a configured model, and checks that its token is not printed. Lint, formatting, system and migration-drift checks passed. Final CI evidence for this revision will be recorded after completion.
+- All 145 tests ran on PostgreSQL, including all five row-lock/concurrency tests. Recovery checks cover concurrent and conflicting reviews, simultaneous execution and duplicate worker delivery.
+- Docker built the non-root image and passed HTTP readiness and the original report-job smoke.
+- The real Redis/Celery recovery smoke reported one approved retry, one verified resolution, exactly two attempts in total and zero additional attempts from response replay. Its decision was labeled synthetic and it made zero model calls.
+- The rules baseline reproduced 45/45 correct decisions with zero unsafe recommendations or candidate errors, both in the isolated test environment and inside Docker. Holdout was not consumed.
+- Both environments ran the model-evaluation plan with API configuration absent and zero network calls.
+
+The local suite ran 145 tests: 140 passed and the five PostgreSQL row-lock tests were skipped on SQLite. The prepared-demo test verifies token-authenticated HTTP review and execution without a configured model, and checks that its token is not printed. Lint, formatting, system checks, migration-drift checks and repository documentation links passed. Both local databases applied the new migrations successfully.
+
+A fresh local rules regression under `artifacts/evaluations/phase-5-rules-regression` also reproduced 45/45 with holdout excluded; its manifest records that documentation changes were uncommitted at that time. An inline recovery smoke in the normal local application database independently completed the same two-attempt recovery without model requests. The historical Phase 3 published rules reference remains unchanged. Triage evaluation and executed-recovery smoke metrics remain separate.
 
 ## Boundaries
 
