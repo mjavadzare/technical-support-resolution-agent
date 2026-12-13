@@ -228,6 +228,15 @@ class InvestigationTests(TestCase):
         self.assertEqual(result.error_code, "STALE_OR_UNGROUNDED_DECISION")
         self.assertFalse(Action.objects.exists())
 
+    def test_deploy_configuration_drift_stops_before_any_model_call(self):
+        ticket, run = self.arrange()
+        run.configuration["instructions_sha256"] = "old-prompt"
+        run.save(update_fields=["configuration"])
+        provider = self.retry_script()
+        result = run_investigation(run.pk, provider=provider)
+        self.assertEqual(result.error_code, "INVESTIGATION_CONFIGURATION_CHANGED")
+        self.assertEqual(provider.calls, 0)
+
     def test_start_and_read_api_are_operator_only_and_server_configured(self):
         ticket, run = self.arrange()
         client = APIClient()

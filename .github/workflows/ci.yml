@@ -49,6 +49,8 @@ jobs:
       - run: ruff format --check .
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
+      - name: Plan model evaluation without API requests
+        run: python manage.py evaluate_investigator --plan
       - run: python manage.py test --verbosity 2
       - name: Evaluate the rules baseline without consuming holdout
         run: |
@@ -79,6 +81,7 @@ jobs:
         run: docker compose exec -T web python manage.py smoke_demo --broker --timeout 30
       - name: Check evaluation inside the non-root container
         run: |
+          docker compose exec -T web python manage.py evaluate_investigator --plan
           docker compose exec -T web python manage.py migrate --noinput --settings=support_agent.evaluation_settings
           docker compose exec -T web python manage.py evaluate_baseline --settings=support_agent.evaluation_settings --output artifacts/ci-baseline --fail-on-incorrect
       - name: Collect service logs

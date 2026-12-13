@@ -23,6 +23,9 @@ class OpenAIProvider:
             http_client=httpx.Client(trust_env=False),
         )
 
+    def close(self):
+        self.client.close()
+
     def complete(self, history, tools, *, timeout, max_output_tokens, sequence, on_call=None):
         record = on_call(sequence, None) if on_call else None
         started = time.perf_counter()

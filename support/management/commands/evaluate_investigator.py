@@ -67,9 +67,11 @@ class Command(BaseCommand):
             raise CommandError(
                 "Use a new report directory; existing results are never overwritten."
             )
+        candidate = None
         try:
+            candidate = OpenAIInvestigator()
             report = evaluate(
-                OpenAIInvestigator(),
+                candidate,
                 splits=splits,
                 case_limit=limit,
                 max_calls=settings.INVESTIGATION_BUDGET["max_tool_calls"],
@@ -77,6 +79,9 @@ class Command(BaseCommand):
             write_report(report, output)
         except (AgentStop, RuntimeError, ValueError, OSError) as exc:
             raise CommandError(str(exc)) from None
+        finally:
+            if candidate is not None:
+                candidate.close()
         self.stdout.write(
             json.dumps(
                 {"output": str(output), "summary": report["summary"], "holdout_consumed": False}

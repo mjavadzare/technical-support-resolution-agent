@@ -18,6 +18,20 @@ from support.agent.tools import definitions
 from support.models import Action, InvestigationRun, Job, ModelCall, Ticket
 
 
+def configuration():
+    return {
+        "provider": "openai-responses",
+        "instructions_sha256": hashlib.sha256(INSTRUCTIONS.encode()).hexdigest(),
+        "tools_sha256": hashlib.sha256(
+            json.dumps(definitions(proposals=True), sort_keys=True).encode()
+        ).hexdigest(),
+        "retry_limit": settings.RETRY_LIMIT,
+        "action_lifetime_seconds": settings.ACTION_LIFETIME_SECONDS,
+        "store": False,
+        "automatic_retries": 0,
+    }
+
+
 @transaction.atomic
 def create_run(user, ticket_id):
     require_operator(user)
@@ -41,17 +55,7 @@ def create_run(user, ticket_id):
         model=settings.OPENAI_MODEL,
         prompt_version=PROMPT_VERSION,
         budget=copy.deepcopy(settings.INVESTIGATION_BUDGET),
-        configuration={
-            "provider": "openai-responses",
-            "instructions_sha256": hashlib.sha256(INSTRUCTIONS.encode()).hexdigest(),
-            "tools_sha256": hashlib.sha256(
-                json.dumps(definitions(proposals=True), sort_keys=True).encode()
-            ).hexdigest(),
-            "retry_limit": settings.RETRY_LIMIT,
-            "action_lifetime_seconds": settings.ACTION_LIFETIME_SECONDS,
-            "store": False,
-            "automatic_retries": 0,
-        },
+        configuration=configuration(),
     )
     ticket.state, ticket.version = Ticket.State.INVESTIGATING, ticket.version + 1
     ticket.save(update_fields=["state", "version"])
@@ -93,6 +97,7 @@ def fail_run(run_id, code):
 
 
 def run_investigation(run_id, *, provider=None):
+    owns_provider = provider is None
     with transaction.atomic():
         # Claim once. A redelivered RUNNING task is not permission to repeat paid calls.
         run = InvestigationRun.objects.select_for_update().get(pk=run_id)
@@ -115,6 +120,12 @@ def run_investigation(run_id, *, provider=None):
     try:
         require_operator(run.principal)
         ticket_for(run.principal, run.ticket_id)
+        current_configuration = configuration()
+        if run.prompt_version != PROMPT_VERSION or any(
+            run.configuration.get(key) != current_configuration[key]
+            for key in ["instructions_sha256", "tools_sha256"]
+        ):
+            raise AgentStop("INVESTIGATION_CONFIGURATION_CHANGED")
         provider = provider or OpenAIProvider(model=run.model)
         decision = investigate(InvestigationClient(run), provider, run.budget, on_call=record_call)
         return finalize(run.pk, decision)
@@ -123,3 +134,6 @@ def run_investigation(run_id, *, provider=None):
     except Exception:
         # Unexpected exceptions are represented without persisting credentials or prompts.
         return fail_run(run_id, "INVESTIGATION_INTERNAL_ERROR")
+    finally:
+        if owns_provider and provider is not None and hasattr(provider, "close"):
+            provider.close()

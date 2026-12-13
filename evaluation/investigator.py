@@ -29,6 +29,10 @@ class OpenAIInvestigator:
             "proposal_tools_enabled": False,
         }
 
+    def close(self):
+        if hasattr(self.provider, "close"):
+            self.provider.close()
+
     def investigate(self, client):
         self.last_model_usage = []
 

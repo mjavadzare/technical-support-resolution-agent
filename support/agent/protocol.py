@@ -69,7 +69,7 @@ DECISION_SCHEMA = object_schema(
         },
         "job_version": {"type": ["integer", "null"], "minimum": 1},
         "validation_field": {"type": ["string", "null"], "maxLength": 64},
-        "summary": {"type": "string", "minLength": 1, "maxLength": 1200},
+        "summary": {"type": "string", "minLength": 1, "maxLength": 1000},
         "uncertainty": {"type": "string", "minLength": 1, "maxLength": 1000},
         "customer_reply_draft": {"type": "string", "minLength": 1, "maxLength": 2000},
     }
