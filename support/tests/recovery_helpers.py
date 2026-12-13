@@ -9,7 +9,7 @@ from django.utils import timezone
 from support.agent.protocol import Decision
 from support.agent.results import finalize
 from support.demo import VALID_INPUT, ensure_organization, ensure_principal
-from support.models import Action, InvestigationRun, Job, Membership, Runbook
+from support.models import Action, Dispatch, InvestigationRun, Job, Membership, Runbook
 from support.observations import ObservationTools
 from support.processing import process_attempt, submit_upload
 
@@ -22,6 +22,9 @@ def make_proposal():
     with patch("support.processing.publish_dispatch"):
         ticket = submit_upload(user, VALID_INPUT, "Investigate failed report", Job.Fault.TRANSIENT)
     process_attempt(ticket.job.current_attempt_id)
+    Dispatch.objects.filter(attempt_id=ticket.job.current_attempt_id).update(
+        state=Dispatch.State.SENT
+    )
     Runbook.objects.create(
         organization=organization,
         slug="dependency",

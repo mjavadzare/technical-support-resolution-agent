@@ -120,6 +120,7 @@ class Dispatch(IdentifiedModel):
         PENDING = "pending"
         SENT = "sent"
         HELD = "held"
+        SUSPENDED = "suspended"
 
     attempt = models.OneToOneField(JobAttempt, on_delete=models.PROTECT, related_name="dispatch")
     state = models.CharField(max_length=16, choices=State.choices, default=State.PENDING)

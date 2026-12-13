@@ -72,11 +72,48 @@ def submit_upload(user, raw, message, fault_mode=Job.Fault.NONE):
     return ticket
 
 
-def publish_dispatch(dispatch_id):
+def publish_dispatch(dispatch_id, *, republish=False):
     from support.tasks import generate_report
 
     dispatch = Dispatch.objects.get(pk=dispatch_id)
-    if dispatch.state != Dispatch.State.PENDING:
+    if dispatch.state != Dispatch.State.PENDING and not (
+        republish and dispatch.state == Dispatch.State.SENT
+    ):
+        return False
+    from support.models import ActionExecution
+
+    execution = (
+        ActionExecution.objects.select_related("action", "attempt__job")
+        .filter(attempt_id=dispatch.attempt_id)
+        .first()
+    )
+    if execution:
+        from support.recovery import reconcile_action
+
+        if (
+            execution.finished_at
+            or execution.deadline_at <= timezone.now()
+            or execution.action.state != "dispatching"
+            or execution.attempt.state in {"succeeded", "failed"}
+            or execution.attempt.job.current_attempt_id != execution.attempt_id
+            or execution.attempt.job.input_sha256 != execution.input_sha256
+        ):
+            reconcile_action(execution.action_id)
+            return False
+        if (
+            republish
+            and dispatch.last_attempt_at
+            and (timezone.now() - dispatch.last_attempt_at).total_seconds()
+            < settings.ACTION_REDISPATCH_SECONDS
+        ):
+            return False
+    # Persist the publication attempt before I/O. A lost response may still mean accepted;
+    # any replay uses the same attempt/task ID and reconciles the existing business state.
+    attempted_at = timezone.now()
+    claimed = Dispatch.objects.filter(
+        pk=dispatch.pk, last_attempt_at=dispatch.last_attempt_at
+    ).update(last_attempt_at=attempted_at)
+    if not claimed:
         return False
     try:
         generate_report.apply_async(
@@ -85,15 +122,15 @@ def publish_dispatch(dispatch_id):
             retry=False,
         )
     except (OperationalError, RedisError, OSError):
-        Dispatch.objects.filter(pk=dispatch.pk, state=Dispatch.State.PENDING).update(
+        Dispatch.objects.filter(pk=dispatch.pk, last_attempt_at=attempted_at).update(
             last_error="UPSTREAM_UNAVAILABLE",
-            last_attempt_at=timezone.now(),
+            last_attempt_at=attempted_at,
         )
         return False
-    Dispatch.objects.filter(pk=dispatch.pk, state=Dispatch.State.PENDING).update(
+    Dispatch.objects.filter(pk=dispatch.pk, last_attempt_at=attempted_at).update(
         state=Dispatch.State.SENT,
         last_error="",
-        last_attempt_at=timezone.now(),
+        last_attempt_at=attempted_at,
     )
     return True
 

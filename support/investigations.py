@@ -27,6 +27,8 @@ def configuration():
         ).hexdigest(),
         "retry_limit": settings.RETRY_LIMIT,
         "action_lifetime_seconds": settings.ACTION_LIFETIME_SECONDS,
+        "approval_lifetime_seconds": settings.APPROVAL_LIFETIME_SECONDS,
+        "execution_seconds": settings.ACTION_EXECUTION_SECONDS,
         "store": False,
         "automatic_retries": 0,
     }
@@ -45,10 +47,12 @@ def create_run(user, ticket_id):
         raise AgentStop("MODEL_NOT_CONFIGURED")
     if ticket.state in {Ticket.State.EXECUTING, Ticket.State.VERIFYING}:
         raise PolicyError()
+    if ticket.actions.filter(execution__isnull=False, execution__finished_at__isnull=True).exists():
+        raise PolicyError("EXECUTION_UNRESOLVED")
     # Re-investigation supersedes old proposals; it never silently updates one.
-    ticket.actions.filter(state=Action.State.PENDING_APPROVAL).update(
-        state=Action.State.INVALIDATED
-    )
+    ticket.actions.filter(
+        state__in=[Action.State.PENDING_APPROVAL, Action.State.AUTHORIZED]
+    ).update(state=Action.State.INVALIDATED)
     run = InvestigationRun.objects.create(
         ticket=ticket,
         principal=user,
