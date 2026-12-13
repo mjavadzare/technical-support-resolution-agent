@@ -6,7 +6,7 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 | --- | --- | --- | --- |
 | 1 | Product and contracts | Complete | Scope, scenarios, states, tool permissions, evaluation definitions, and valid result fixtures exist |
 | 2 | Simulator and tool foundations | Complete | CSV jobs run locally; controlled faults and scoped observation APIs work |
-| 3 | Evaluation dataset and baseline | In progress | Fixtures, split, oracle, and rules-baseline report are reproducible |
+| 3 | Evaluation dataset and baseline | Complete | Fixtures, split, oracle, and rules-baseline report are reproducible |
 | 4 | Investigating agent | Not started | Bounded agent produces evidence-linked decisions and a measured baseline comparison |
 | 5 | Approved recovery and verification | Not started | Retry, approval, persistence, reconciliation, and final-state checks pass their acceptance cases |
 | 6 | Operator product | Not started | Operators can investigate, review, approve, correct, and hand off through the UI |
@@ -33,9 +33,18 @@ Documentation and decision records are maintained throughout. Phase 10 consolida
 
 Phase 4 adds durable action proposals and `propose_retry` to the observation tools, so `action_proposed` results contain a real backend-created action ID. The action record is introduced with that capability. Approval and execution are added in Phase 5; Phase 4 proposals never dispatch product work. The simulator's independent policy oracle grades proposal eligibility. Tests introduced in Phase 2 cover the simulator's business behavior, not model performance.
 
+## Phase 3 implementation record
+
+| ID | Task | Result |
+| --- | --- | --- |
+| P3-01 | Versioned fixtures and split integrity | 60 cases, 20 semantic templates, template-disjoint 30/15/15 partitions |
+| P3-02 | Isolated fixture runner and independent oracle | Rollback cases, observation-only client, evidence checks, and independent state/content grading |
+| P3-03 | Rules baseline and reproducible reports | CLI, source/data fingerprints, complete traces, and explicit measurement boundaries |
+| P3-04 | Reference publication and integration verification | 45/45 development/validation decisions; unused holdout; 77 PostgreSQL tests and Docker reproduction passed |
+
 ## Planned release points
 
-Phase 2 verification is recorded in [the validation record](phase-2-validation.md). The next milestone is Phase 3: versioned fixtures, an independent oracle, and the deterministic rules baseline. No model performance result is claimed by the simulator tests.
+Phase 2 verification is recorded in [its validation record](phase-2-validation.md); Phase 3 results are in [the baseline validation record](phase-3-validation.md). The next milestone is Phase 4: an investigating agent, real action proposals, and comparison against the rules baseline. Current results measure synthetic triage recommendations; model performance and recovery execution remain separate milestones.
 
 - After Phase 4: investigation demo, with no recovery side effects.
 - After Phase 6: end-to-end operator workflow in the controlled environment.

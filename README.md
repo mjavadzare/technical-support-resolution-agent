@@ -6,7 +6,7 @@ The first workflow follows a CSV upload through a background report-generation j
 
 ## Project status
 
-**Phase 3: evaluation implementation and reference baseline recorded; integration verification pending.** The simulator now has a versioned 60-case dataset, an independent oracle, a bounded rules policy, and archived evaluation reports. See [the reference baseline](evaluation/reports/rules-v1-dev-validation.json) and [evaluation guide](docs/evaluation-runbook.md). The LLM investigator begins in Phase 4; production deployment and measured agent benchmarks remain later milestones.
+**Phase 3 complete: evaluation dataset and rules baseline.** The simulator has a versioned 60-case dataset, an independent oracle, a bounded rules policy, and archived evaluation reports. PostgreSQL tests and evaluation inside Docker passed in CI. See [the reference baseline](evaluation/reports/rules-v1-dev-validation.json), [validation record](docs/phase-3-validation.md), and [evaluation guide](docs/evaluation-runbook.md). The LLM investigator begins in Phase 4; production deployment and measured agent benchmarks remain later milestones.
 
 Start with the [local development guide](docs/local-development.md) or the [API walkthrough](docs/api-walkthrough.md).
 

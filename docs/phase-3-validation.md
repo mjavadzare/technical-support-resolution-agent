@@ -31,7 +31,15 @@ The new tests cover split boundaries, fixture reproducibility, forged evidence, 
 
 ## Integration verification
 
-CI is configured to run the complete suite on PostgreSQL, reproduce development/validation evaluation, archive full traces for 14 days, and run the benchmark inside the non-root Docker image. The CI result will be recorded after the pushed implementation completes.
+[GitHub Actions run 49143091192](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49143091192), for commit `e733251`, completed successfully:
+
+- All 77 tests ran on PostgreSQL, including the concurrent-delivery case.
+- The isolated development/validation baseline reproduced 45/45 correct decisions, zero unsafe recommendations, zero candidate errors, and `holdout_consumed=false`.
+- The non-root Docker image passed HTTP readiness and the real Redis/Celery smoke.
+- The baseline command inside that image independently reproduced the same 45/45 result with holdout excluded.
+- CI archived the full synthetic evaluation traces with 14-day retention.
+
+The normalized implementation fingerprint was also checked against the published reference report. Documentation links and the public report's counts and dataset provenance were validated locally.
 
 ## Next milestone
 
