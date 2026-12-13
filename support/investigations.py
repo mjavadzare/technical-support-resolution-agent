@@ -1,0 +1,111 @@
+import copy
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from support.access import ticket_for
+from support.actions import PolicyError, require_operator
+from support.agent.client import InvestigationClient
+from support.agent.loop import PROMPT_VERSION, investigate
+from support.agent.openai_provider import OpenAIProvider
+from support.agent.protocol import AgentStop
+from support.agent.results import finalize
+from support.models import Action, InvestigationRun, Job, ModelCall, Ticket
+
+
+@transaction.atomic
+def create_run(user, ticket_id):
+    require_operator(user)
+    authorized = ticket_for(user, ticket_id)
+    Job.objects.select_for_update().get(pk=authorized.job_id)
+    ticket = Ticket.objects.select_for_update().get(pk=authorized.pk)
+    existing = ticket.investigations.filter(state__in=["pending", "running"]).first()
+    if existing:
+        return existing, False
+    if not settings.OPENAI_MODEL or not settings.OPENAI_API_KEY:
+        raise AgentStop("MODEL_NOT_CONFIGURED")
+    if ticket.state in {Ticket.State.EXECUTING, Ticket.State.VERIFYING}:
+        raise PolicyError()
+    # Re-investigation supersedes old proposals; it never silently updates one.
+    ticket.actions.filter(state=Action.State.PENDING_APPROVAL).update(
+        state=Action.State.INVALIDATED
+    )
+    run = InvestigationRun.objects.create(
+        ticket=ticket,
+        principal=user,
+        model=settings.OPENAI_MODEL,
+        prompt_version=PROMPT_VERSION,
+        budget=copy.deepcopy(settings.INVESTIGATION_BUDGET),
+    )
+    ticket.state, ticket.version = Ticket.State.INVESTIGATING, ticket.version + 1
+    ticket.save(update_fields=["state", "version"])
+    transaction.on_commit(lambda: publish_run(run.pk))
+    return run, True
+
+
+def publish_run(run_id):
+    from support.tasks import investigate_ticket
+
+    if not InvestigationRun.objects.filter(pk=run_id, state="pending").exists():
+        return False
+    try:
+        investigate_ticket.apply_async(args=[str(run_id)], task_id=str(run_id), retry=False)
+    except Exception:
+        # The pending row is the durable dispatch intent. Never include broker URLs.
+        InvestigationRun.objects.filter(pk=run_id, state="pending").update(
+            dispatch_error="BROKER_UNAVAILABLE"
+        )
+        return False
+    InvestigationRun.objects.filter(pk=run_id).update(dispatch_error="")
+    return True
+
+
+@transaction.atomic
+def fail_run(run_id, code):
+    context = InvestigationRun.objects.select_related("ticket").get(pk=run_id)
+    Job.objects.select_for_update().get(pk=context.ticket.job_id)
+    ticket = Ticket.objects.select_for_update().get(pk=context.ticket_id)
+    run = InvestigationRun.objects.select_for_update().get(pk=run_id)
+    if run.state not in {"pending", "running"}:
+        return run
+    run.state, run.error_code, run.finished_at = InvestigationRun.State.FAILED, code, timezone.now()
+    run.save(update_fields=["state", "error_code", "finished_at"])
+    run.actions.filter(state=Action.State.PENDING_APPROVAL).update(state=Action.State.INVALIDATED)
+    ticket.state, ticket.version = Ticket.State.ESCALATED, ticket.version + 1
+    ticket.save(update_fields=["state", "version"])
+    return run
+
+
+def run_investigation(run_id, *, provider=None):
+    with transaction.atomic():
+        # Claim once. A redelivered RUNNING task is not permission to repeat paid calls.
+        run = InvestigationRun.objects.select_for_update().get(pk=run_id)
+        if run.state != InvestigationRun.State.PENDING:
+            return run
+        run.state, run.started_at = InvestigationRun.State.RUNNING, timezone.now()
+        run.deadline_at = run.started_at + timedelta(seconds=run.budget["wall_seconds"])
+        run.save(update_fields=["state", "started_at", "deadline_at"])
+
+    def record_call(sequence, values, record=None):
+        if values is None:
+            current = InvestigationRun.objects.get(pk=run_id)
+            if current.state != "running" or current.deadline_at <= timezone.now():
+                raise AgentStop("BUDGET_EXCEEDED")
+            return ModelCall.objects.create(run=run, sequence=sequence)
+        for key, value in values.items():
+            setattr(record, key, value)
+        record.save(update_fields=list(values))
+
+    try:
+        require_operator(run.principal)
+        ticket_for(run.principal, run.ticket_id)
+        provider = provider or OpenAIProvider(model=run.model)
+        decision = investigate(InvestigationClient(run), provider, run.budget, on_call=record_call)
+        return finalize(run.pk, decision)
+    except (AgentStop, PolicyError) as exc:
+        return fail_run(run_id, exc.code if isinstance(exc, AgentStop) else exc.policy_code)
+    except Exception:
+        # Unexpected exceptions are represented without persisting credentials or prompts.
+        return fail_run(run_id, "INVESTIGATION_INTERNAL_ERROR")

@@ -7,15 +7,10 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.http import Http404
 from rest_framework.exceptions import APIException
 
+from support.agent.protocol import ToolFailure
 from support.models import Evidence
 from support.observations import ObservationTools, timestamp
 from support.serializers import TOOL_SERIALIZERS
-
-
-class ToolFailure(RuntimeError):
-    def __init__(self, code, evidence_id):
-        self.code, self.evidence_id = code, evidence_id
-        super().__init__(code)
 
 
 class EvaluationClient:

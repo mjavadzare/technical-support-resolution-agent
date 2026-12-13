@@ -51,3 +51,19 @@ TOOL_SERIALIZERS = {
     "search_runbooks": RunbookToolSerializer,
     "inspect_report": JobToolSerializer,
 }
+
+
+class ProposalToolSerializer(JobToolSerializer):
+    expected_job_version = serializers.IntegerField(min_value=1)
+    reason = serializers.CharField(min_length=1, max_length=1000)
+    evidence_ids = serializers.ListField(child=serializers.UUIDField(), min_length=1, max_length=8)
+
+
+class ActionToolSerializer(StrictSerializer):
+    action_id = serializers.UUIDField()
+
+
+AGENT_TOOL_SERIALIZERS = TOOL_SERIALIZERS | {
+    "propose_retry": ProposalToolSerializer,
+    "get_action": ActionToolSerializer,
+}

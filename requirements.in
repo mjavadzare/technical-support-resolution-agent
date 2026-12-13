@@ -5,3 +5,4 @@ psycopg[binary]>=3.2,<4
 django-environ>=0.12,<1
 jsonschema>=4.23,<5
 ruff>=0.9,<1
+openai>=2.54,<3

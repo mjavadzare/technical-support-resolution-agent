@@ -60,3 +60,14 @@ QUEUE_DELAY_SECONDS = env.int("QUEUE_DELAY_SECONDS", default=120)
 WORKER_OBSERVATION_SECONDS = env.int("WORKER_OBSERVATION_SECONDS", default=30)
 RETRY_LIMIT = env.int("RETRY_LIMIT", default=1)
 ACTION_LIFETIME_SECONDS = env.int("ACTION_LIFETIME_SECONDS", default=300)
+OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
+OPENAI_MODEL = env("OPENAI_MODEL", default="")
+INVESTIGATION_BUDGET = {
+    "max_tool_calls": 8,
+    "max_model_calls": 10,
+    "max_total_tokens": 30_000,
+    "max_output_tokens": 1500,
+    "max_context_bytes": 60_000,
+    "wall_seconds": 90,
+    "request_timeout_seconds": 20,
+}

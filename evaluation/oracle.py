@@ -8,8 +8,10 @@ from django.core.serializers.json import DjangoJSONEncoder
 
 from evaluation.types import Grade, Recommendation
 from support.models import (
+    Action,
     Dispatch,
     Evidence,
+    InvestigationRun,
     Job,
     JobAttempt,
     JobEvent,
@@ -40,6 +42,8 @@ def business_state_digest():
         ReportArtifact,
         Dispatch,
         Runbook,
+        Action,
+        InvestigationRun,
     ]
     snapshot = {model._meta.label: list(model.objects.order_by("pk").values()) for model in models}
     return hashlib.sha256(

@@ -48,6 +48,7 @@ def bound_evidence(run, evidence_ids):
 @transaction.atomic
 def propose_retry(user, run, job_id, expected_job_version, reason, evidence_ids):
     require_operator(user)
+    evidence_ids = [str(value) for value in evidence_ids]
     authorized = job_for(user, job_id)
     if run.principal_id != user.pk or run.ticket.job_id != authorized.pk:
         raise NotFound()
