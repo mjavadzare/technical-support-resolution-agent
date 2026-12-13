@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "ticket_id": "ticket-s01",
+  "job_id": "job-s01",
+  "job_version": 4,
+  "observed_at": "2026-12-13T09:00:00Z",
+  "outcome": "action_proposed",
+  "diagnosis": "transient_dependency_failure",
+  "summary": "The failed attempt recorded DEPENDENCY_UNAVAILABLE after a transient dependency response. Input validation passed; the applicable runbook permits a bounded retry.",
+  "uncertainty": "The dependency may still be unavailable. A retry requires approval and a fresh eligibility check.",
+  "evidence": [
+    { "evidence_id": "ev-s01-state", "source": "job_status", "summary": "Job version 4 is failed, with valid input and no active attempt." },
+    { "evidence_id": "ev-s01-error", "source": "job_event", "summary": "Attempt 1 recorded DEPENDENCY_UNAVAILABLE." },
+    { "evidence_id": "ev-s01-runbook", "source": "runbook", "summary": "Runbook revision 1 permits an approved retry for this failure classification." }
+  ],
+  "proposed_action": {
+    "action_id": "action-s01-retry",
+    "operation": "retry_job",
+    "expected_job_version": 4,
+    "evidence_ids": ["ev-s01-state", "ev-s01-error", "ev-s01-runbook"],
+    "reason": "Request one approved retry for the documented transient failure."
+  },
+  "customer_action": null,
+  "escalation_reason": null,
+  "verification": null,
+  "customer_reply_draft": "The report job failed while contacting a dependency. We have identified a retry option and are reviewing it before proceeding."
+}

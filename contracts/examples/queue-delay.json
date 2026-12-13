@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "ticket_id": "ticket-s02",
+  "job_id": "job-s02",
+  "job_version": 2,
+  "observed_at": "2026-12-13T09:05:00Z",
+  "outcome": "escalated",
+  "diagnosis": "queue_stall",
+  "summary": "The queued job exceeded its configured delay threshold. Worker observations show no eligible worker is currently available; infrastructure attention is required.",
+  "uncertainty": "The available observations do not establish why the workers are unavailable.",
+  "evidence": [
+    { "evidence_id": "ev-s02-state", "source": "job_status", "summary": "The job is queued beyond the configured threshold and has not started." },
+    { "evidence_id": "ev-s02-workers", "source": "job_event", "summary": "The scoped worker observation reports zero eligible workers." }
+  ],
+  "proposed_action": null,
+  "customer_action": null,
+  "escalation_reason": "infrastructure_attention_required",
+  "verification": null,
+  "customer_reply_draft": "Your report is waiting for processing capacity. We have prepared an engineering handoff with the queue and worker observations."
+}

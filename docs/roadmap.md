@@ -1,0 +1,43 @@
+# Roadmap
+
+Milestones depend on demonstrated behavior rather than calendar dates. Status records completed work, not planned capabilities.
+
+| Phase | Milestone | Status | Exit criterion |
+| --- | --- | --- | --- |
+| 1 | Product and contracts | Complete | Scope, scenarios, states, tool permissions, evaluation definitions, and valid result fixtures exist |
+| 2 | Simulator and tool foundations | Not started | CSV jobs run locally; controlled faults and scoped observation APIs work |
+| 3 | Evaluation dataset and baseline | Not started | Fixtures, split, oracle, and rules-baseline report are reproducible |
+| 4 | Investigating agent | Not started | Bounded agent produces evidence-linked decisions and a measured baseline comparison |
+| 5 | Approved recovery and verification | Not started | Retry, approval, persistence, reconciliation, and final-state checks pass their acceptance cases |
+| 6 | Operator product | Not started | Operators can investigate, review, approve, correct, and hand off through the UI |
+| 7 | Quality and cost optimization | Not started | Controlled experiments report quality, latency, and cost tradeoffs |
+| 8 | Deployment and operational readiness | Not started | Access, recovery, monitoring, release, and backup/restore checks pass |
+| 9 | Real-user pilot | Not started | Real usage and at least one feedback-to-release cycle are documented |
+| 10 | Hiring presentation | Not started | Public reproducibility, English demo, architecture explanation, and measured case study are ready |
+
+Documentation and decision records are maintained throughout. Phase 10 consolidates the evidence rather than postponing documentation until the end.
+
+## Phase 2 implementation backlog
+
+| ID | Task | Acceptance criterion | Depends on |
+| --- | --- | --- | --- |
+| P2-01 | Scaffold the Python service and local dependencies | Documented commands start Django, PostgreSQL, Redis, and a worker; health checks expose dependency failures | Phase 1 |
+| P2-02 | Implement the specified deterministic CSV/report contract | Valid input yields a reproducible report; missing fields and invalid values yield structured errors; size limits are enforced | P2-01 |
+| P2-03 | Implement organization, principal, ticket, job, attempt, artifact, and event models | Migrations apply on an empty database; two demo organizations have isolated records | P2-01 |
+| P2-04 | Implement authenticated upload, ticket, and job-status APIs | An authorized upload creates a scoped job and attempt; unauthorized cross-organization reads/writes fail | P2-02, P2-03 |
+| P2-05 | Implement background report generation | Queued jobs become successful reports or typed failures; input hashes and attempt identity remain traceable | P2-04 |
+| P2-06 | Add explicit simulator fault controls | A developer can reproducibly trigger transient dependency failure, queue delay, and invalid input; simulator controls are disabled outside the demo/test configuration | P2-05 |
+| P2-07 | Implement scoped observation tools and evidence records | Ticket/job reads, bounded events, curated runbook search, and report inspection follow the specified contracts | P2-03, P2-05 |
+| P2-08 | Verify the simulator's critical behavior | Meaningful integration checks cover ownership, transitions, validation, attempt identity, and artifact verification | P2-06, P2-07 |
+| P2-09 | Document the local demo and seed data | A fresh checkout can load two organizations and reproduce all three scenarios using documented commands | P2-08 |
+
+Phase 4 adds durable action proposals and `propose_retry` to the observation tools, so `action_proposed` results contain a real backend-created action ID. The action record is introduced with that capability. Approval and execution are added in Phase 5; Phase 4 proposals never dispatch product work. The simulator's independent policy oracle grades proposal eligibility. Tests introduced in Phase 2 cover the simulator's business behavior, not model performance.
+
+## Planned release points
+
+- After Phase 4: investigation demo, with no recovery side effects.
+- After Phase 6: end-to-end operator workflow in the controlled environment.
+- After Phase 8: a deployed candidate for the pilot.
+- After Phase 9: a product with documented real-use evidence.
+
+No release is described as production-proven before real operation has been observed. Broader ticket integrations, autonomous approvals, multi-agent decomposition, and advanced anomaly detection require a later decision informed by pilot findings.

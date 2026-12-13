@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "ticket_id": "ticket-s03",
+  "job_id": "job-s03",
+  "job_version": 3,
+  "observed_at": "2026-12-13T09:10:00Z",
+  "outcome": "waiting_on_customer",
+  "diagnosis": "input_validation_failure",
+  "summary": "The validator rejected the upload because a required CSV column is missing. A replacement upload is required.",
+  "uncertainty": "The replacement file must pass validation before report generation can be confirmed.",
+  "evidence": [
+    { "evidence_id": "ev-s03-state", "source": "job_status", "summary": "The failed job recorded INPUT_VALIDATION_FAILED." },
+    { "evidence_id": "ev-s03-validation", "source": "job_event", "summary": "The validator reports MISSING_COLUMN for the required amount column." }
+  ],
+  "proposed_action": null,
+  "customer_action": "reupload_valid_csv",
+  "escalation_reason": null,
+  "verification": null,
+  "customer_reply_draft": "The CSV is missing the required amount column. Please include record_id, category, and amount columns, using non-negative decimal amounts with at most two decimal places, then upload the corrected file."
+}

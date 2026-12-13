@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "ticket_id": "ticket-s01",
+  "job_id": "job-s01",
+  "job_version": 7,
+  "observed_at": "2026-12-13T09:15:00Z",
+  "outcome": "resolved",
+  "diagnosis": "processing_completed",
+  "summary": "The approved retry completed and the backend verified the report against the current job, producing attempt, immutable input, and deterministic report checks.",
+  "uncertainty": "Verification covers the configured report contract for this job and input.",
+  "evidence": [
+    { "evidence_id": "ev-s01-action", "source": "action_result", "summary": "The approved retry action completed through attempt 2." },
+    { "evidence_id": "ev-s01-report", "source": "report_check", "summary": "Verification verify-s01 passed all required checks for artifact-s01." }
+  ],
+  "proposed_action": null,
+  "customer_action": null,
+  "escalation_reason": null,
+  "verification": {
+    "verification_id": "verify-s01",
+    "action_id": "action-s01-retry",
+    "attempt_id": "attempt-s01-2",
+    "artifact_id": "artifact-s01",
+    "verified_at": "2026-12-13T09:14:59Z",
+    "checks": {
+      "job_succeeded": true,
+      "artifact_exists": true,
+      "schema_valid": true,
+      "request_matches": true,
+      "content_valid": true
+    }
+  },
+  "customer_reply_draft": "Your report has been generated and passed the configured verification checks. It is ready in the application."
+}

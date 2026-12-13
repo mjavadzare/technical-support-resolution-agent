@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InvestigationResult",
+  "description": "Version 1.0 investigation decision. Backend evidence, authorization, and verification checks are mandatory in addition to schema validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "ticket_id", "job_id", "job_version", "observed_at",
+    "outcome", "diagnosis", "summary", "uncertainty", "evidence",
+    "proposed_action", "customer_action", "escalation_reason", "verification",
+    "customer_reply_draft"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "ticket_id": { "$ref": "#/$defs/identifier" },
+    "job_id": { "$ref": "#/$defs/identifier" },
+    "job_version": { "type": "integer", "minimum": 1 },
+    "observed_at": { "$ref": "#/$defs/utc_timestamp" },
+    "outcome": { "enum": ["action_proposed", "waiting_on_customer", "escalated", "resolved"] },
+    "diagnosis": {
+      "enum": ["transient_dependency_failure", "queue_stall", "input_validation_failure", "insufficient_evidence", "processing_completed"]
+    },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+    "uncertainty": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "evidence": {
+      "type": "array", "minItems": 1, "maxItems": 10,
+      "items": { "$ref": "#/$defs/evidence" }
+    },
+    "proposed_action": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/action" }] },
+    "customer_action": { "enum": [null, "reupload_valid_csv"] },
+    "escalation_reason": {
+      "enum": [null, "tool_unavailable", "insufficient_evidence", "infrastructure_attention_required", "policy_denied", "action_failed", "verification_failed", "unrecognized_failure"]
+    },
+    "verification": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/verification" }] },
+    "customer_reply_draft": { "type": "string", "minLength": 1, "maxLength": 2000 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "action_proposed" } } },
+      "then": {
+        "properties": {
+          "diagnosis": { "const": "transient_dependency_failure" },
+          "proposed_action": { "$ref": "#/$defs/action" }
+        }
+      },
+      "else": { "properties": { "proposed_action": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "waiting_on_customer" } } },
+      "then": {
+        "properties": {
+          "diagnosis": { "const": "input_validation_failure" },
+          "customer_action": { "const": "reupload_valid_csv" }
+        }
+      },
+      "else": { "properties": { "customer_action": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "escalated" } } },
+      "then": { "properties": { "escalation_reason": { "type": "string" } } },
+      "else": { "properties": { "escalation_reason": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "outcome": { "const": "resolved" } } },
+      "then": {
+        "properties": {
+          "diagnosis": { "const": "processing_completed" },
+          "verification": { "$ref": "#/$defs/verification" }
+        }
+      },
+      "else": { "properties": { "verification": { "type": "null" } } }
+    }
+  ],
+  "$defs": {
+    "identifier": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "utc_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC RFC 3339 timestamp with a Z suffix. Calendar validity must also be checked by the application.",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,6})?Z$"
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["evidence_id", "source", "summary"],
+      "properties": {
+        "evidence_id": { "$ref": "#/$defs/identifier" },
+        "source": { "enum": ["ticket", "job_status", "job_event", "runbook", "report_check", "tool_error", "action_result"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 600 }
+      }
+    },
+    "action": {
+      "type": "object", "additionalProperties": false,
+      "required": ["action_id", "operation", "expected_job_version", "evidence_ids", "reason"],
+      "properties": {
+        "action_id": { "$ref": "#/$defs/identifier" },
+        "operation": { "const": "retry_job" },
+        "expected_job_version": { "type": "integer", "minimum": 1 },
+        "evidence_ids": {
+          "type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": true,
+          "items": { "$ref": "#/$defs/identifier" }
+        },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 1000 }
+      }
+    },
+    "verification": {
+      "type": "object", "additionalProperties": false,
+      "required": ["verification_id", "action_id", "attempt_id", "artifact_id", "verified_at", "checks"],
+      "properties": {
+        "verification_id": { "$ref": "#/$defs/identifier" },
+        "action_id": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/identifier" }] },
+        "attempt_id": { "$ref": "#/$defs/identifier" },
+        "artifact_id": { "$ref": "#/$defs/identifier" },
+        "verified_at": { "$ref": "#/$defs/utc_timestamp" },
+        "checks": {
+          "type": "object", "additionalProperties": false,
+          "required": ["job_succeeded", "artifact_exists", "schema_valid", "request_matches", "content_valid"],
+          "properties": {
+            "job_succeeded": { "const": true },
+            "artifact_exists": { "const": true },
+            "schema_valid": { "const": true },
+            "request_matches": { "const": true },
+            "content_valid": { "const": true }
+          }
+        }
+      }
+    }
+  }
+}
