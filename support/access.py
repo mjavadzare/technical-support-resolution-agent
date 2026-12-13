@@ -8,7 +8,9 @@ def membership_for(user):
     if not user.is_authenticated:
         raise NotFound()
     try:
-        return user.membership
+        # A background investigation can outlive the request that loaded the user.
+        # Recheck revocations rather than reusing Django's related-object cache.
+        return Membership.objects.select_related("organization").get(user_id=user.pk)
     except Membership.DoesNotExist as exc:
         raise NotFound() from exc
 

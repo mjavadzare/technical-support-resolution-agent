@@ -17,9 +17,12 @@ def timestamp(value):
 class ObservationTools:
     """The principal and ticket binding are supplied by the authenticated control plane."""
 
-    def __init__(self, user, ticket_id):
+    def __init__(self, user, ticket_id, *, run=None):
         self.user = user
         self.ticket = ticket_for(user, ticket_id)
+        if run is not None and (run.ticket_id != self.ticket.pk or run.principal_id != user.pk):
+            raise NotFound()
+        self.run = run
 
     def _job(self, job_id):
         if str(job_id) != str(self.ticket.job_id):
@@ -28,6 +31,7 @@ class ObservationTools:
 
     def _record(self, tool_name, data, job_version):
         evidence = Evidence.objects.create(
+            run=self.run,
             ticket=self.ticket,
             principal=self.user,
             tool_name=tool_name,

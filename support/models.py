@@ -128,11 +128,17 @@ class Dispatch(IdentifiedModel):
 
 
 class Evidence(IdentifiedModel):
+    run = models.ForeignKey(
+        "InvestigationRun", null=True, on_delete=models.PROTECT, related_name="evidence"
+    )
     ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT, related_name="evidence")
     principal = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     tool_name = models.CharField(max_length=64)
     job_version = models.PositiveIntegerField()
     observation = models.JSONField()
+    arguments = models.JSONField(default=dict)
+    status = models.CharField(max_length=32, default="ok")
+    latency_ms = models.PositiveIntegerField(default=0)
 
 
 class Verification(IdentifiedModel):
@@ -161,4 +167,77 @@ class Runbook(IdentifiedModel):
                 condition=Q(organization__isnull=True),
                 name="unique_shared_runbook_revision",
             ),
+        ]
+
+
+class InvestigationRun(IdentifiedModel):
+    class State(models.TextChoices):
+        PENDING = "pending"
+        RUNNING = "running"
+        PAUSED = "paused"
+        COMPLETED = "completed"
+        FAILED = "failed"
+
+    ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT, related_name="investigations")
+    principal = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    state = models.CharField(max_length=16, choices=State.choices, default=State.PENDING)
+    model = models.CharField(max_length=120)
+    prompt_version = models.CharField(max_length=64, default="investigator-v1")
+    budget = models.JSONField()
+    started_at = models.DateTimeField(null=True)
+    deadline_at = models.DateTimeField(null=True)
+    finished_at = models.DateTimeField(null=True)
+    tool_calls = models.PositiveIntegerField(default=0)
+    result = models.JSONField(null=True)
+    error_code = models.CharField(max_length=64, blank=True)
+    dispatch_error = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ticket"],
+                condition=Q(state__in=["pending", "running"]),
+                name="one_active_investigation_per_ticket",
+            ),
+        ]
+
+
+class Action(IdentifiedModel):
+    class State(models.TextChoices):
+        PENDING_APPROVAL = "pending_approval"
+        INVALIDATED = "invalidated"
+        EXPIRED = "expired"
+
+    run = models.ForeignKey(InvestigationRun, on_delete=models.PROTECT, related_name="actions")
+    ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT, related_name="actions")
+    job = models.ForeignKey(Job, on_delete=models.PROTECT, related_name="actions")
+    operation = models.CharField(max_length=32, default="retry_job")
+    expected_job_version = models.PositiveIntegerField()
+    request_hash = models.CharField(max_length=64)
+    idempotency_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    state = models.CharField(max_length=32, choices=State.choices, default=State.PENDING_APPROVAL)
+    evidence_ids = models.JSONField()
+    reason = models.TextField(max_length=1000)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["run", "operation"], name="one_retry_proposal_per_run"),
+        ]
+
+
+class ModelCall(IdentifiedModel):
+    run = models.ForeignKey(InvestigationRun, on_delete=models.PROTECT, related_name="model_calls")
+    sequence = models.PositiveIntegerField()
+    response_id = models.CharField(max_length=160, blank=True)
+    status = models.CharField(max_length=32, default="started")
+    input_tokens = models.PositiveIntegerField(null=True)
+    output_tokens = models.PositiveIntegerField(null=True)
+    cached_tokens = models.PositiveIntegerField(null=True)
+    latency_ms = models.PositiveIntegerField(default=0)
+    error_code = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["run", "sequence"], name="unique_run_model_call"),
         ]
