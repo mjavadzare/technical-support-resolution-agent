@@ -2,6 +2,8 @@
 
 Status: accepted as the initial implementation direction; revisit when pilot evidence warrants it.
 
+Phase 4 update: [ADR 0002](0002-bounded-investigator.md) supersedes the intended LangGraph adoption for the initial bounded investigation loop. The product and control-service boundaries below remain applicable.
+
 ## Context
 
 The project should demonstrate Applied AI and AI Software Engineering through a complete workflow. The maintainer has Python, Django, Celery, ML, and token-efficiency experience. A narrowly defined product allows investigation quality, recovery correctness, and engineering tradeoffs to be inspected independently.

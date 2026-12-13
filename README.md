@@ -6,7 +6,7 @@ The first workflow follows a CSV upload through a background report-generation j
 
 ## Project status
 
-**Phase 3 complete: evaluation dataset and rules baseline.** The simulator has a versioned 60-case dataset, an independent oracle, a bounded rules policy, and archived evaluation reports. PostgreSQL tests and evaluation inside Docker passed in CI. See [the reference baseline](evaluation/reports/rules-v1-dev-validation.json), [validation record](docs/phase-3-validation.md), and [evaluation guide](docs/evaluation-runbook.md). The LLM investigator begins in Phase 4; production deployment and measured agent benchmarks remain later milestones.
+**Phase 4 implemented; live-model evaluation pending.** A bounded OpenAI investigator now runs through Celery, persists evidence and usage, creates real approval-required retry proposals, and accepts resolution only after backend verification. Protocol and integration tests use scripted responses and an HTTP mock; no paid model requests have been made. The rules reference remains 45/45 on development/validation cases. See [the investigator guide](docs/investigator.md), [Phase 4 validation](docs/phase-4-validation.md), and [the reference baseline](evaluation/reports/rules-v1-dev-validation.json). Live model quality, approved recovery execution, and production operation remain unverified.
 
 Start with the [local development guide](docs/local-development.md) or the [API walkthrough](docs/api-walkthrough.md).
 
@@ -24,6 +24,7 @@ This project targets Applied AI Engineer and AI Software Engineer skills: tool u
 | [Evaluation plan](docs/evaluation.md) | Ground truth, baselines, metrics, and release gates |
 | [Roadmap and Phase 2 backlog](docs/roadmap.md) | Implementation order and completion criteria |
 | [Architecture decision](docs/adr/0001-product-boundary.md) | Initial stack and product boundaries |
+| [Investigator implementation decision](docs/adr/0002-bounded-investigator.md) | Model loop, persistence, replay, and orchestration tradeoff |
 
 ## Machine-readable decision contract
 

@@ -70,4 +70,8 @@ Never commit `.env`, tokens, local databases, or demo credentials. The simulator
 
 ## Continuous integration
 
-The `postgres-tests` job runs the suite on PostgreSQL, including the concurrent-delivery test skipped on SQLite. The `compose-smoke` job builds the non-root image and exercises HTTP readiness plus four scenarios through Redis and a real Celery worker. The local inline smoke test is not a substitute for those jobs.
+The `postgres-tests` job runs the suite on PostgreSQL, including concurrent report delivery and investigation claims skipped on SQLite. The `compose-smoke` job builds the non-root image and exercises HTTP readiness plus four report scenarios through Redis and a real Celery worker. The local inline smoke test is not a substitute for those jobs.
+
+## Investigating agent
+
+Apply migrations after updating the checkout. Model access is disabled until both `OPENAI_API_KEY` and `OPENAI_MODEL` are configured locally. Ordinary tests and `python manage.py evaluate_investigator --plan` require neither and make no paid requests. The [investigator guide](investigator.md) documents API configuration, run inspection, recovery, and the separate paid-evaluation command. Keep the web process and worker on the same release/configuration; restart both after changing `.env`.

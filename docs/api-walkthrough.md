@@ -46,6 +46,8 @@ Organization, requester, approval, and execution identifiers cannot be supplied 
 | `GET /api/jobs/{job_id}/` | Current attempt, failure classification, validation errors, version, and evidence ID |
 | `GET /api/jobs/{job_id}/report/` | Verified report JSON, or HTTP 409 with failed checks |
 | `POST /api/tickets/{ticket_id}/tools/{tool}/` | Typed, ticket-bound observation call |
+| `POST /api/tickets/{ticket_id}/investigations/` | Operator-only asynchronous investigation; empty JSON body; 202 with run ID |
+| `GET /api/tickets/{ticket_id}/investigations/{run_id}/` | Operator-only run state, evidence, model usage, error codes, and result |
 
 ## Observation arguments
 
@@ -59,4 +61,4 @@ Organization, requester, approval, and execution identifiers cannot be supplied 
 
 Event windows must be positive and no longer than 24 hours. The default is the preceding 24 hours with 50 events. To continue a page, reuse the returned `start` and `end` with `next_cursor`. Runbooks are scoped to the principal's organization plus explicitly shared entries; excerpts are capped at 1500 characters.
 
-Observation responses contain `data`, `evidence_id`, `observed_at`, and the observed `job_version`. Evidence is persisted for later investigations. Phase 4 adds investigation-run binding and budgets. Action proposals, approval endpoints, retries, customer replacement uploads, and automatic ticket resolution are not exposed in this phase.
+Observation responses contain `data`, `evidence_id`, `observed_at`, and the observed `job_version`. The direct observation API creates audit records without a run. The investigator binds every tool call to its run and budget; its `propose_retry` and `get_action` tools require this server context and are not exposed through the direct observation route. See [the investigator guide](investigator.md) for starting and reading a run. Approval endpoints, recovery execution, and customer replacement workflows remain Phase 5 work.

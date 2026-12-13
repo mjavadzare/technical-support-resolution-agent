@@ -1,6 +1,6 @@
 # State and data model
 
-This is a logical model. Database migrations and persistence adapters begin in Phase 2.
+The simulator implements the business entities and verification; Phase 4 adds investigation runs, model-call records, run-bound evidence and actions. Approval and feedback remain planned entities. See [the investigator guide](investigator.md) for implemented transitions and recovery limits.
 
 ## Core entities
 

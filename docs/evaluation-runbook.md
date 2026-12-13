@@ -51,7 +51,7 @@ These internal recommendations are distinct from the [agent's final result contr
 
 The oracle checks the expected disposition, diagnosis, reason, validation field, evidence ownership, cited tool coverage, and current job version. Retry eligibility is checked against actual attempt state, failure code, event evidence, runbook evidence, and attempt count. Report claims are checked against job/attempt/input identity and hand-authored reference content, without calling the production parser, calculator, or verifier.
 
-Business records are hashed before and after candidate execution. Audit evidence and verification writes are expected; changes to organizations, membership, jobs, attempts, events, artifacts, dispatch records, runbooks, or ticket state invalidate a result. Test coverage includes forged citations and a deliberately faulty report verifier that produces a false positive.
+Business records are hashed before and after candidate execution. Audit evidence and verification writes are expected; changes to organizations, membership, jobs, attempts, events, artifacts, dispatch records, runbooks, investigation runs, actions, or ticket state invalidate a result. Test coverage includes forged citations and a deliberately faulty report verifier that produces a false positive.
 
 ## Archived outputs
 
@@ -62,3 +62,7 @@ The manifest records dataset/version hash, normalized requirements and implement
 Timing is in-process candidate/tool latency including audit writes, excluding fixture setup and grading. It is not a network or LLM service benchmark. The baseline uses one trial per deterministic case. Model cost is zero because it makes no model calls; infrastructure cost is unmeasured. Other candidates have unknown model cost until their adapter instruments it. Cost per executed resolution remains undefined because this phase performs no recovery execution.
 
 CI runs the full suite on PostgreSQL, executes the baseline in a separate database, archives its traces for 14 days, and checks the command inside the non-root Docker image. Public aggregate and per-case summaries can be retained in the repository independently of the temporary full-trace artifact.
+
+## Phase 4 model comparison
+
+The [investigator guide](investigator.md#compare-with-the-rules-baseline) documents the shared-loop candidate, free plan command, explicit paid-run switch, case limits, and usage reporting. It uses this same recommendation oracle with observation tools only. Live-model quality has not been measured; scripted provider tests establish integration behavior. The model adapter records provider usage when available, while dollar cost remains unknown. The paid command excludes holdout and defaults to development cases.
