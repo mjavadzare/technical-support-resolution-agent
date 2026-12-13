@@ -1,6 +1,6 @@
 # CSV and report contract
 
-Status: version 1 product specification. The parser, calculator, and verifier will be implemented in Phase 2.
+Status: version 1 contract implemented in [CSV processing](../support/csv_report.py) and [report verification](../support/processing.py), with hand-calculated fixtures and boundary checks in the test suite.
 
 ## Upload and validation
 

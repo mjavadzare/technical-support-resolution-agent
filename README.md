@@ -6,7 +6,9 @@ The first workflow follows a CSV upload through a background report-generation j
 
 ## Project status
 
-**Phase 1: product and contracts defined.** Application implementation begins in Phase 2. There is no running service, measured benchmark, or production deployment yet.
+**Phase 2: simulator implementation ready for integration verification.** Django APIs, report processing, scoped observation tools, demo scenarios, and automated checks are implemented. PostgreSQL and real-worker checks run in CI. The LLM investigator begins in Phase 4; production deployment and measured agent benchmarks remain later milestones.
+
+Start with the [local development guide](docs/local-development.md) or the [API walkthrough](docs/api-walkthrough.md).
 
 This project targets Applied AI Engineer and AI Software Engineer skills: tool use, evidence-grounded decisions, evaluation, backend integration, durable workflows, and production feedback.
 

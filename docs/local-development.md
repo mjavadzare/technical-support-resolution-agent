@@ -21,6 +21,15 @@ Set `CELERY_TASK_ALWAYS_EAGER=true` in `.env` for an inline local demonstration 
 
 Inline execution exercises business logic but does not verify queue delivery, worker isolation, or PostgreSQL concurrency.
 
+After migrating, seed the demo and exercise the business flow:
+
+```powershell
+.\.venv\Scripts\python.exe manage.py seed_demo
+.\.venv\Scripts\python.exe manage.py smoke_demo
+```
+
+The seed command creates two isolated organizations, three principals, and five cases. It writes tokens and case identifiers to the ignored `.demo-credentials.json` without printing the tokens. Repeating it preserves existing cases and credentials. Demo users have unusable passwords. Treat their tokens as local credentials, never production accounts.
+
 ## Docker Compose
 
 Copy `.env.example` to `.env`, configure the local secret and development database password, then run:
@@ -34,7 +43,15 @@ The migration service runs before the web process and Celery worker. PostgreSQL 
 ```sh
 docker compose exec web python manage.py check
 docker compose exec web python manage.py test
+docker compose exec web python manage.py seed_demo
+docker compose exec web python manage.py smoke_demo --broker
 ```
+
+Compose demo credentials live inside the `web` container. Use `docker compose cp web:/app/.demo-credentials.json .demo-credentials.json` to copy them locally for the API walkthrough.
+
+If broker publication fails, the upload and its pending dispatch remain durable. Recover pending publications with `python manage.py dispatch_pending` (or the equivalent Compose command). Simulator-held jobs are deliberately excluded. This command can also recover a web-process interruption between committing an upload and publishing its dispatch; scheduling it periodically is an operational concern for a later phase.
+
+Worker redelivery may repeat pure report calculation, but terminal persistence is guarded by job locks and attempt state. Recovery of action side effects is a separate Phase 5 capability.
 
 ## Health and checks
 
@@ -50,3 +67,7 @@ docker compose exec web python manage.py test
 ```
 
 Never commit `.env`, tokens, local databases, or demo credentials. The simulator switch is disabled by default in settings and enabled explicitly in the example development configuration.
+
+## Continuous integration
+
+The `postgres-tests` job runs the suite on PostgreSQL, including the concurrent-delivery test skipped on SQLite. The `compose-smoke` job builds the non-root image and exercises HTTP readiness plus four scenarios through Redis and a real Celery worker. The local inline smoke test is not a substitute for those jobs.
