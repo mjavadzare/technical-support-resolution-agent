@@ -6,7 +6,7 @@ The first workflow follows a CSV upload through a background report-generation j
 
 ## Project status
 
-**Phase 2 complete: simulator and observation foundations.** Django APIs, report processing, scoped observation tools, demo scenarios, and automated checks are implemented. PostgreSQL tests and a Docker/Redis/Celery integration smoke passed in CI; see the [validation record](docs/phase-2-validation.md). The LLM investigator begins in Phase 4; production deployment and measured agent benchmarks remain later milestones.
+**Phase 3: evaluation implementation and reference baseline recorded; integration verification pending.** The simulator now has a versioned 60-case dataset, an independent oracle, a bounded rules policy, and archived evaluation reports. See [the reference baseline](evaluation/reports/rules-v1-dev-validation.json) and [evaluation guide](docs/evaluation-runbook.md). The LLM investigator begins in Phase 4; production deployment and measured agent benchmarks remain later milestones.
 
 Start with the [local development guide](docs/local-development.md) or the [API walkthrough](docs/api-walkthrough.md).
 

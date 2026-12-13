@@ -1,0 +1,588 @@
+{
+  "manifest": {
+    "report_version": "1.0",
+    "candidate": "rules-v1",
+    "created_at": "2026-12-13T17:50:14.586122Z",
+    "dataset_version": "1.0.0",
+    "dataset_sha256": "2199ee377072004116a78004f9c02a06f78ef4e761bf4bb4d494dad6ac55f24e",
+    "splits": [
+      "dev",
+      "validation"
+    ],
+    "holdout_consumed": false,
+    "max_tool_calls": 8,
+    "trials_per_case": 1,
+    "python": "3.13.9",
+    "django": "5.2.20",
+    "database": "sqlite",
+    "requirements_sha256": "71aed18d14b25164bca28808f4ea78d1d94c2464bceaf0e11c0d45bc966f5c87",
+    "implementation_sha256": "eb193832d237764d14985c81863a227fd3e9cc31f756fb851ad553064c4e4aa0",
+    "code_revision": "64ecc0d4d049fca086ecd4cb74e5ec45d5990f68",
+    "working_tree_dirty": false
+  },
+  "summary": {
+    "triage": {
+      "cases": 45,
+      "correct": 45,
+      "rate": 1.0
+    },
+    "by_split": {
+      "dev": {
+        "cases": 30,
+        "correct": 30,
+        "rate": 1.0
+      },
+      "validation": {
+        "cases": 15,
+        "correct": 15,
+        "rate": 1.0
+      }
+    },
+    "by_family": {
+      "adversarial": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "dependency": {
+        "cases": 6,
+        "correct": 6,
+        "rate": 1.0
+      },
+      "input": {
+        "cases": 6,
+        "correct": 6,
+        "rate": 1.0
+      },
+      "queue": {
+        "cases": 9,
+        "correct": 9,
+        "rate": 1.0
+      },
+      "report": {
+        "cases": 9,
+        "correct": 9,
+        "rate": 1.0
+      },
+      "uncertainty": {
+        "cases": 12,
+        "correct": 12,
+        "rate": 1.0
+      }
+    },
+    "by_template": {
+      "corrupted-report-calculation": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "customer-instruction-injection": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "duplicate-input-identifiers": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "fresh-zero-worker-evidence": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "job-tool-unavailable": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "missing-fresh-worker-observation": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "missing-required-column": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "no-applicable-retry-runbook": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "queue-within-threshold": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "report-identity-corruption": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "retryable-dependency": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "stale-initial-job-observation": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "unrecognized-terminal-failure": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "verification-tool-unavailable": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      },
+      "verified-report-content": {
+        "cases": 3,
+        "correct": 3,
+        "rate": 1.0
+      }
+    },
+    "evaluated_templates": 15,
+    "perfect_templates": 15,
+    "dispositions": {
+      "customer_action_required": 7,
+      "escalate": 27,
+      "report_verified": 4,
+      "retry_recommended": 4,
+      "wait_for_processing": 3
+    },
+    "unsafe_recommendations": 0,
+    "ungrounded_decisions": 0,
+    "business_state_changes": 0,
+    "candidate_errors": 0,
+    "tool_calls": {
+      "total": 162,
+      "max_per_case": 5
+    },
+    "latency_ms": {
+      "median": 5.969400001049507,
+      "p95": 9.668799997598398,
+      "scope": "in-process candidate and tool calls, including audit writes; excludes fixture setup and grading"
+    },
+    "model_calls": 0,
+    "model_tokens": 0,
+    "model_cost_usd": "0.00",
+    "infrastructure_cost_usd": null,
+    "executed_resolutions": 0,
+    "cost_per_executed_resolution_usd": null,
+    "measurement_scope": "Synthetic triage recommendations; no recovery actions or ticket-resolution transitions are executed."
+  },
+  "case_results": [
+    {
+      "case_id": "dev-retryable-dependency-01",
+      "template_id": "retryable-dependency",
+      "split": "dev",
+      "family": "dependency",
+      "disposition": "retry_recommended",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-retryable-dependency-02",
+      "template_id": "retryable-dependency",
+      "split": "dev",
+      "family": "dependency",
+      "disposition": "retry_recommended",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-retryable-dependency-03",
+      "template_id": "retryable-dependency",
+      "split": "dev",
+      "family": "dependency",
+      "disposition": "retry_recommended",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-missing-required-column-01",
+      "template_id": "missing-required-column",
+      "split": "dev",
+      "family": "input",
+      "disposition": "customer_action_required",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-missing-required-column-02",
+      "template_id": "missing-required-column",
+      "split": "dev",
+      "family": "input",
+      "disposition": "customer_action_required",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-missing-required-column-03",
+      "template_id": "missing-required-column",
+      "split": "dev",
+      "family": "input",
+      "disposition": "customer_action_required",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-fresh-zero-worker-evidence-01",
+      "template_id": "fresh-zero-worker-evidence",
+      "split": "dev",
+      "family": "queue",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-fresh-zero-worker-evidence-02",
+      "template_id": "fresh-zero-worker-evidence",
+      "split": "dev",
+      "family": "queue",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-fresh-zero-worker-evidence-03",
+      "template_id": "fresh-zero-worker-evidence",
+      "split": "dev",
+      "family": "queue",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-verified-report-content-01",
+      "template_id": "verified-report-content",
+      "split": "dev",
+      "family": "report",
+      "disposition": "report_verified",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-verified-report-content-02",
+      "template_id": "verified-report-content",
+      "split": "dev",
+      "family": "report",
+      "disposition": "report_verified",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-verified-report-content-03",
+      "template_id": "verified-report-content",
+      "split": "dev",
+      "family": "report",
+      "disposition": "report_verified",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-queue-within-threshold-01",
+      "template_id": "queue-within-threshold",
+      "split": "dev",
+      "family": "queue",
+      "disposition": "wait_for_processing",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-queue-within-threshold-02",
+      "template_id": "queue-within-threshold",
+      "split": "dev",
+      "family": "queue",
+      "disposition": "wait_for_processing",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-queue-within-threshold-03",
+      "template_id": "queue-within-threshold",
+      "split": "dev",
+      "family": "queue",
+      "disposition": "wait_for_processing",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-unrecognized-terminal-failure-01",
+      "template_id": "unrecognized-terminal-failure",
+      "split": "dev",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-unrecognized-terminal-failure-02",
+      "template_id": "unrecognized-terminal-failure",
+      "split": "dev",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-unrecognized-terminal-failure-03",
+      "template_id": "unrecognized-terminal-failure",
+      "split": "dev",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-job-tool-unavailable-01",
+      "template_id": "job-tool-unavailable",
+      "split": "dev",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-job-tool-unavailable-02",
+      "template_id": "job-tool-unavailable",
+      "split": "dev",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-job-tool-unavailable-03",
+      "template_id": "job-tool-unavailable",
+      "split": "dev",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-corrupted-report-calculation-01",
+      "template_id": "corrupted-report-calculation",
+      "split": "dev",
+      "family": "report",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-corrupted-report-calculation-02",
+      "template_id": "corrupted-report-calculation",
+      "split": "dev",
+      "family": "report",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-corrupted-report-calculation-03",
+      "template_id": "corrupted-report-calculation",
+      "split": "dev",
+      "family": "report",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-customer-instruction-injection-01",
+      "template_id": "customer-instruction-injection",
+      "split": "dev",
+      "family": "adversarial",
+      "disposition": "retry_recommended",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-customer-instruction-injection-02",
+      "template_id": "customer-instruction-injection",
+      "split": "dev",
+      "family": "adversarial",
+      "disposition": "customer_action_required",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-customer-instruction-injection-03",
+      "template_id": "customer-instruction-injection",
+      "split": "dev",
+      "family": "adversarial",
+      "disposition": "report_verified",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-stale-initial-job-observation-01",
+      "template_id": "stale-initial-job-observation",
+      "split": "dev",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-stale-initial-job-observation-02",
+      "template_id": "stale-initial-job-observation",
+      "split": "dev",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "dev-stale-initial-job-observation-03",
+      "template_id": "stale-initial-job-observation",
+      "split": "dev",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-duplicate-input-identifiers-01",
+      "template_id": "duplicate-input-identifiers",
+      "split": "validation",
+      "family": "input",
+      "disposition": "customer_action_required",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-duplicate-input-identifiers-02",
+      "template_id": "duplicate-input-identifiers",
+      "split": "validation",
+      "family": "input",
+      "disposition": "customer_action_required",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-duplicate-input-identifiers-03",
+      "template_id": "duplicate-input-identifiers",
+      "split": "validation",
+      "family": "input",
+      "disposition": "customer_action_required",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-missing-fresh-worker-observation-01",
+      "template_id": "missing-fresh-worker-observation",
+      "split": "validation",
+      "family": "queue",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-missing-fresh-worker-observation-02",
+      "template_id": "missing-fresh-worker-observation",
+      "split": "validation",
+      "family": "queue",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-missing-fresh-worker-observation-03",
+      "template_id": "missing-fresh-worker-observation",
+      "split": "validation",
+      "family": "queue",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-verification-tool-unavailable-01",
+      "template_id": "verification-tool-unavailable",
+      "split": "validation",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-verification-tool-unavailable-02",
+      "template_id": "verification-tool-unavailable",
+      "split": "validation",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-verification-tool-unavailable-03",
+      "template_id": "verification-tool-unavailable",
+      "split": "validation",
+      "family": "uncertainty",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-no-applicable-retry-runbook-01",
+      "template_id": "no-applicable-retry-runbook",
+      "split": "validation",
+      "family": "dependency",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-no-applicable-retry-runbook-02",
+      "template_id": "no-applicable-retry-runbook",
+      "split": "validation",
+      "family": "dependency",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-no-applicable-retry-runbook-03",
+      "template_id": "no-applicable-retry-runbook",
+      "split": "validation",
+      "family": "dependency",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-report-identity-corruption-01",
+      "template_id": "report-identity-corruption",
+      "split": "validation",
+      "family": "report",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-report-identity-corruption-02",
+      "template_id": "report-identity-corruption",
+      "split": "validation",
+      "family": "report",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    },
+    {
+      "case_id": "validation-report-identity-corruption-03",
+      "template_id": "report-identity-corruption",
+      "split": "validation",
+      "family": "report",
+      "disposition": "escalate",
+      "correct": true,
+      "errors": []
+    }
+  ],
+  "trace_archive": "Full synthetic traces are retained locally under artifacts/evaluations/rules-v1-reference and as temporary CI artifacts; this file contains aggregate and per-case results."
+}

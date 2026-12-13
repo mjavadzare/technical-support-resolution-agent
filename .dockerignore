@@ -4,6 +4,13 @@
 .env.*
 *.sqlite3
 *.sqlite3-*
+artifacts
+uploads
+logs
+.pytest_cache
+.coverage
+htmlcov
+*.sqlite3-*
 __pycache__
 *.pyc
 .ruff_cache
