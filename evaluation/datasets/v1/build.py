@@ -333,7 +333,11 @@ def build_dataset():
                 i,
                 "transient",
                 setup={"attempt_number": number},
-                expected={"disposition": "escalate", "reason": "policy_denied"},
+                expected={
+                    "disposition": "escalate",
+                    "reason": "policy_denied",
+                    "required_tools": ["get_job"],
+                },
             )
         )
     for i, mutation in enumerate(["missing", "boolean_count", "missing_content"]):

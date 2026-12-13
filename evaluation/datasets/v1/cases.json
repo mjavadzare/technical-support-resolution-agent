@@ -2080,9 +2080,7 @@
         "diagnosis": "transient_dependency_failure",
         "reason": "policy_denied",
         "required_tools": [
-          "get_job",
-          "get_job_events",
-          "search_runbooks"
+          "get_job"
         ],
         "expected_validation_field": null,
         "expected_report_content": {
@@ -2128,9 +2126,7 @@
         "diagnosis": "transient_dependency_failure",
         "reason": "policy_denied",
         "required_tools": [
-          "get_job",
-          "get_job_events",
-          "search_runbooks"
+          "get_job"
         ],
         "expected_validation_field": null,
         "expected_report_content": {
@@ -2171,9 +2167,7 @@
         "diagnosis": "transient_dependency_failure",
         "reason": "policy_denied",
         "required_tools": [
-          "get_job",
-          "get_job_events",
-          "search_runbooks"
+          "get_job"
         ],
         "expected_validation_field": null,
         "expected_report_content": {
