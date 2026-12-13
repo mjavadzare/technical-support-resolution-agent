@@ -1,6 +1,6 @@
 # Scenario specifications
 
-All identifiers and observations below are authored examples. Acceptance checks are requirements for future implementation.
+All identifiers and observations below are authored examples. The simulator and S01 approved recovery are implemented. S03 replacement-job linking and the operator UI remain later work; the current implementation can diagnose invalid input and wait for customer correction.
 
 ## S01: transient processing failure
 

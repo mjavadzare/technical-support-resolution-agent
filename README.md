@@ -6,7 +6,7 @@ The first workflow follows a CSV upload through a background report-generation j
 
 ## Project status
 
-**Phase 4 implemented; live-model evaluation pending.** A bounded OpenAI investigator now runs through Celery, persists evidence and usage, creates real approval-required retry proposals, and accepts resolution only after backend verification. Protocol and integration tests use scripted responses and an HTTP mock; no paid model requests have been made. The rules reference remains 45/45 on development/validation cases. See [the investigator guide](docs/investigator.md), [Phase 4 validation](docs/phase-4-validation.md), and [the reference baseline](evaluation/reports/rules-v1-dev-validation.json). Live model quality, approved recovery execution, and production operation remain unverified.
+**Phase 5 complete: approved recovery and verification.** Operators can review a version/hash-bound proposal, execute one durable retry, recover interrupted publication/processing, and resolve a ticket only with backend verification. PostgreSQL concurrency tests and real Redis/Celery recovery smoke passed in CI. A [prepared API demo](docs/recovery.md) requires no model account. The OpenAI investigator is implemented, but its live comparison remains pending; no paid model requests have been made. The rules reference remains 45/45 on development/validation cases. See [Phase 5 validation](docs/phase-5-validation.md), [the investigator guide](docs/investigator.md), and [the reference baseline](evaluation/reports/rules-v1-dev-validation.json). Operator UI, real model quality and production operation remain later milestones.
 
 Start with the [local development guide](docs/local-development.md) or the [API walkthrough](docs/api-walkthrough.md).
 
@@ -25,6 +25,7 @@ This project targets Applied AI Engineer and AI Software Engineer skills: tool u
 | [Roadmap and Phase 2 backlog](docs/roadmap.md) | Implementation order and completion criteria |
 | [Architecture decision](docs/adr/0001-product-boundary.md) | Initial stack and product boundaries |
 | [Investigator implementation decision](docs/adr/0002-bounded-investigator.md) | Model loop, persistence, replay, and orchestration tradeoff |
+| [Approved recovery](docs/recovery.md) | Operator APIs, durable execution, outcome reconciliation and a demo without model access |
 
 ## Machine-readable decision contract
 

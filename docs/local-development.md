@@ -75,3 +75,9 @@ The `postgres-tests` job runs the suite on PostgreSQL, including concurrent repo
 ## Investigating agent
 
 Apply migrations after updating the checkout. Model access is disabled until both `OPENAI_API_KEY` and `OPENAI_MODEL` are configured locally. Ordinary tests and `python manage.py evaluate_investigator --plan` require neither and make no paid requests. The [investigator guide](investigator.md) documents API configuration, run inspection, recovery, and the separate paid-evaluation command. Keep the web process and worker on the same release/configuration; restart both after changing `.env`.
+
+## Approved recovery
+
+The [recovery guide](recovery.md) documents read/review/execute APIs, expiry, idempotent replay and unknown outcomes. With the simulator enabled, run `python manage.py smoke_recovery` in inline mode or `docker compose exec -T web python manage.py smoke_recovery --broker` with a real worker. Use `--prepare-only` to create a pending proposal and local credentials under ignored `artifacts/` for manual HTTP review. These commands use a labeled synthetic decision and never call a model.
+
+`python manage.py recover_actions --limit 100` expires old proposals, resumes valid authorizations, reconciles committed attempts and republishes the same attempt when appropriate. A default five-second redispatch interval and recorded execution deadline bound automatic recovery; uncertain timed-out work is escalated and its pending outbox is suspended. No scheduler is installed yet.

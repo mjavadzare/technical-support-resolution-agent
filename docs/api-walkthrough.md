@@ -48,6 +48,9 @@ Organization, requester, approval, and execution identifiers cannot be supplied 
 | `POST /api/tickets/{ticket_id}/tools/{tool}/` | Typed, ticket-bound observation call |
 | `POST /api/tickets/{ticket_id}/investigations/` | Operator-only asynchronous investigation; empty JSON body; 202 with run ID |
 | `GET /api/tickets/{ticket_id}/investigations/{run_id}/` | Operator-only run state, evidence, model usage, error codes, and result |
+| `GET /api/tickets/{ticket_id}/actions/{action_id}/` | Operator-only request, approval, dispatch state and execution/verification result |
+| `POST /api/tickets/{ticket_id}/actions/{action_id}/review/` | Approve/reject an exact request hash and job version; optional review comment |
+| `POST /api/tickets/{ticket_id}/actions/{action_id}/execute/` | Execute an approved request hash or reconcile its existing attempt |
 
 ## Observation arguments
 
@@ -61,4 +64,4 @@ Organization, requester, approval, and execution identifiers cannot be supplied 
 
 Event windows must be positive and no longer than 24 hours. The default is the preceding 24 hours with 50 events. To continue a page, reuse the returned `start` and `end` with `next_cursor`. Runbooks are scoped to the principal's organization plus explicitly shared entries; excerpts are capped at 1500 characters.
 
-Observation responses contain `data`, `evidence_id`, `observed_at`, and the observed `job_version`. The direct observation API creates audit records without a run. The investigator binds every tool call to its run and budget; its `propose_retry` and `get_action` tools require this server context and are not exposed through the direct observation route. See [the investigator guide](investigator.md) for starting and reading a run. Approval endpoints, recovery execution, and customer replacement workflows remain Phase 5 work.
+Observation responses contain `data`, `evidence_id`, `observed_at`, and the observed `job_version`. The direct observation API creates audit records without a run. The investigator binds every tool call to its run and budget; its `propose_retry` and `get_action` tools require this server context and are not exposed through the direct observation route. See [the investigator guide](investigator.md) for runs and [the recovery guide](recovery.md) for approvals, execution, and a token-authenticated demo without model access. Customer replacement linking and message delivery remain later work.

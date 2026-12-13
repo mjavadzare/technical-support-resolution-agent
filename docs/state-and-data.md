@@ -1,6 +1,6 @@
 # State and data model
 
-The simulator implements the business entities and verification; Phase 4 adds investigation runs, model-call records, run-bound evidence and actions. Approval and feedback remain planned entities. See [the investigator guide](investigator.md) for implemented transitions and recovery limits.
+The simulator implements the business entities and verification. Phase 4 adds investigation runs, model-call records, run-bound evidence and actions; Phase 5 adds immutable approvals and one-to-one action executions. Feedback remains planned. See [the investigator guide](investigator.md) and [recovery guide](recovery.md) for implemented transitions and recovery limits.
 
 ## Core entities
 
@@ -15,6 +15,7 @@ The simulator implements the business entities and verification; Phase 4 adds in
 | Evidence | Organization, run, source reference, observed timestamp, bounded redacted observation |
 | Action | Ticket/job, expected job version, operation, request hash, server-generated idempotency key, state |
 | Approval | Action, approver, decision, expiry, approved request hash and job version |
+| ActionExecution | One action/approval/attempt, copied idempotency key and hashes, reconciliation deadline, verification and final result |
 | Runbook | Scope, supported failure codes, instructions, owner, revision |
 | Feedback | Operator, investigation result, correction, reason, review status |
 
@@ -53,9 +54,11 @@ Input validation is a deterministic processing step; its failure is recorded as 
 
 ## Investigation and action state
 
-Investigation execution uses `pending`, `running`, `paused`, `completed`, `failed`, and `cancelled`. `completed` means that a decision was recorded; the ticket may still await approval or customer action.
+Investigation execution uses `pending`, `running`, `paused`, `completed`, and `failed`. Cancellation remains unimplemented. `completed` means that a decision was recorded; the ticket may still await approval or customer action.
 
 Action execution uses `pending_approval`, `authorized`, `dispatching`, `succeeded`, `failed`, `unknown`, `rejected`, `expired`, and `invalidated`. Only the control service changes execution state. `unknown` is reconciled against the durable action and attempt records; it is not treated as permission to repeat the side effect.
+
+The execution record preserves one retry attempt and its final result separately from the original investigation proposal. A pending dispatch can become `suspended` when the outcome remains unknown past its deadline; this does not cancel an already accepted message. Late terminal evidence can still be reconciled. A new investigation cannot supersede an unfinished execution.
 
 ## Concurrency and recovery invariants
 

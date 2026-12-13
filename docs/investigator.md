@@ -42,7 +42,7 @@ $run = Invoke-RestMethod -Method Post -Uri "$base/api/tickets/$($case.ticket_id)
 Invoke-RestMethod -Uri "$base/api/tickets/$($case.ticket_id)/investigations/$($run.run_id)/" -Headers $headers
 ```
 
-The POST returns HTTP 202. Repeating it while a run is pending or running returns the existing run. Customers and foreign operators receive 404. Once a run ends, a new POST creates a new investigation, invalidates earlier pending proposals, and can incur new charges.
+The POST returns HTTP 202. Repeating it while a run is pending or running returns the existing run. Customers and foreign operators receive 404. Once a run ends, a new POST can create a new investigation, invalidate earlier pending proposals/unexecuted authorizations, and incur new charges. An unfinished action execution blocks a replacement investigation until its outcome is reconciled.
 
 ## Tools and decision checks
 
@@ -74,7 +74,7 @@ Run transitions are `pending -> running -> completed | paused | failed`. Pending
 .\.venv\Scripts\python.exe manage.py dispatch_investigations
 ```
 
-The recovery command republishes up to 100 pending runs and fails up to 100 running runs whose recorded deadline expired. Failures invalidate their pending proposals and escalate their ticket. Until a scheduler is added in the operations phase, an operator must run this command. A paused run has no automatic timer; start a new run when fresh processing evidence is available. Approval, execution and action reconciliation remain Phase 5 work.
+The recovery command republishes up to 100 pending runs and fails up to 100 running runs whose recorded deadline expired. Failures invalidate their pending proposals and escalate their ticket. Until a scheduler is added in the operations phase, an operator must run this command. A paused run has no automatic timer; start a new run when fresh processing evidence is available. Phase 5 approval, execution and action reconciliation are documented in the [recovery guide](recovery.md); execution results are stored separately from the original proposal result.
 
 ## Compare with the rules baseline
 

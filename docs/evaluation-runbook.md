@@ -51,7 +51,7 @@ These internal recommendations are distinct from the [agent's final result contr
 
 The oracle checks the expected disposition, diagnosis, reason, validation field, evidence ownership, cited tool coverage, and current job version. Retry eligibility is checked against actual attempt state, failure code, event evidence, runbook evidence, and attempt count. Report claims are checked against job/attempt/input identity and hand-authored reference content, without calling the production parser, calculator, or verifier.
 
-Business records are hashed before and after candidate execution. Audit evidence and verification writes are expected; changes to organizations, membership, jobs, attempts, events, artifacts, dispatch records, runbooks, investigation runs, actions, or ticket state invalidate a result. Test coverage includes forged citations and a deliberately faulty report verifier that produces a false positive.
+Business records are hashed before and after candidate execution. Audit evidence and verification writes are expected; changes to organizations, membership, jobs, attempts, events, artifacts, dispatch records, runbooks, investigation runs, actions, approvals, action executions, or ticket state invalidate a result. Test coverage includes forged citations and a deliberately faulty report verifier that produces a false positive.
 
 ## Archived outputs
 

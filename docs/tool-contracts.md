@@ -28,6 +28,8 @@ All limits above are initial design values, configurable and recorded in an eval
 
 `execute_retry(action_id)` is called by the control service after an authorized operator approves. It is not exposed as an autonomous model tool during the initial pilot.
 
+Phase 5 implements this through operator-only review/execute APIs and the trusted recovery command. See [approved recovery](recovery.md). Approval is permission to execute; the recovery service may resume it if the client stopped after review.
+
 Every execution request first authenticates the caller and checks action ownership. If the action already has an execution record, the service reconciles and returns its durable state without dispatching new work. Current job-version or approval-expiry changes must not turn a response replay into a second execution.
 
 For a first dispatch, the service additionally verifies:
@@ -43,6 +45,8 @@ A new execution atomically records the action, attempt, and dispatch intent. The
 The approval UI supports approve/reject decisions bound to the exact action. A changed job state invalidates the approval and requires a fresh investigation and proposal.
 
 Initial demo defaults are one approved retry per job after the original attempt and a 300-second approval lifetime. These values are configurable policy settings, recorded with each run and checked again at execution. Expiration before dispatch invalidates the authorization; a dispatched action is reconciled rather than duplicated if its response is delayed.
+
+The first dispatch boundary is the database commit that creates execution, attempt and outbox together. Approval lifetime is capped by the proposal's remaining lifetime. Broker delivery may happen later; expiry after this commit does not create a second authorization or revoke the committed work intent. Reconciliation has its own recorded 120-second default deadline. Publication recovery can repeat pure CSV calculation for the same attempt, not create another recovery attempt.
 
 ## Errors and stop behavior
 
