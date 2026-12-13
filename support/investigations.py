@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 from datetime import timedelta
 
 from django.conf import settings
@@ -8,10 +10,11 @@ from django.utils import timezone
 from support.access import ticket_for
 from support.actions import PolicyError, require_operator
 from support.agent.client import InvestigationClient
-from support.agent.loop import PROMPT_VERSION, investigate
+from support.agent.loop import INSTRUCTIONS, PROMPT_VERSION, investigate
 from support.agent.openai_provider import OpenAIProvider
 from support.agent.protocol import AgentStop
 from support.agent.results import finalize
+from support.agent.tools import definitions
 from support.models import Action, InvestigationRun, Job, ModelCall, Ticket
 
 
@@ -38,6 +41,17 @@ def create_run(user, ticket_id):
         model=settings.OPENAI_MODEL,
         prompt_version=PROMPT_VERSION,
         budget=copy.deepcopy(settings.INVESTIGATION_BUDGET),
+        configuration={
+            "provider": "openai-responses",
+            "instructions_sha256": hashlib.sha256(INSTRUCTIONS.encode()).hexdigest(),
+            "tools_sha256": hashlib.sha256(
+                json.dumps(definitions(proposals=True), sort_keys=True).encode()
+            ).hexdigest(),
+            "retry_limit": settings.RETRY_LIMIT,
+            "action_lifetime_seconds": settings.ACTION_LIFETIME_SECONDS,
+            "store": False,
+            "automatic_retries": 0,
+        },
     )
     ticket.state, ticket.version = Ticket.State.INVESTIGATING, ticket.version + 1
     ticket.save(update_fields=["state", "version"])

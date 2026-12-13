@@ -53,7 +53,11 @@ def propose_retry(user, run, job_id, expected_job_version, reason, evidence_ids)
     if run.principal_id != user.pk or run.ticket.job_id != authorized.pk:
         raise NotFound()
     # All proposal/finalization paths lock job, then ticket/run in this order.
-    job = Job.objects.select_for_update().select_related("current_attempt").get(pk=authorized.pk)
+    job = (
+        Job.objects.select_for_update(of=("self",))
+        .select_related("current_attempt")
+        .get(pk=authorized.pk)
+    )
     locked_run = InvestigationRun.objects.select_for_update().get(pk=run.pk)
     if locked_run.state != InvestigationRun.State.RUNNING:
         raise PolicyError("POLICY_DENIED")

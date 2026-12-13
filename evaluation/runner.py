@@ -17,6 +17,7 @@ from evaluation.dataset import load_dataset
 from evaluation.environment import arrange_case
 from evaluation.oracle import business_state_digest, grade_recommendation
 from evaluation.types import Grade, Recommendation
+from support.agent.protocol import AgentStop
 from support.models import Organization, Runbook
 
 
@@ -59,12 +60,13 @@ def _run_case(case, candidate, max_calls):
         )
         before = business_state_digest()
         started = time.perf_counter()
-        error = None
+        error, stop_code = None, None
         try:
             with transaction.atomic():
                 decision = candidate.investigate(client)
         except Exception as exc:
             decision, error = None, type(exc).__name__
+            stop_code = exc.code if isinstance(exc, AgentStop) else None
         elapsed = (time.perf_counter() - started) * 1000
         grade = grade_recommendation(case, arranged, client, decision, before)
         if error:
@@ -83,6 +85,8 @@ def _run_case(case, candidate, max_calls):
             "decision": decision.as_dict() if isinstance(decision, Recommendation) else None,
             "grade": grade.as_dict(),
             "candidate_error": error,
+            "candidate_stop_code": stop_code,
+            "model_usage": getattr(candidate, "last_model_usage", None),
             "latency_ms": elapsed,
             "tool_calls": len(client.trace),
             "trace": client.trace,
@@ -106,6 +110,14 @@ def summarize(results, *, uses_models=None):
         return {"cases": len(values), "correct": correct, "rate": correct / len(values)}
 
     latencies = sorted(result["latency_ms"] for result in results)
+    usage_available = uses_models is True and all(
+        result.get("model_usage") is not None for result in results
+    )
+    usage = [row for result in results for row in (result.get("model_usage") or [])]
+    tokens_available = usage_available and all(
+        row.get("input_tokens") is not None and row.get("output_tokens") is not None
+        for row in usage
+    )
     return {
         "triage": score(results),
         "by_split": {name: score(values) for name, values in sorted(groups["split"].items())},
@@ -136,8 +148,22 @@ def summarize(results, *, uses_models=None):
             "p95": latencies[math.ceil(len(latencies) * 0.95) - 1],
             "scope": "in-process candidate and tool calls, including audit writes; excludes fixture setup and grading",
         },
-        "model_calls": 0 if uses_models is False else None,
-        "model_tokens": 0 if uses_models is False else None,
+        "model_calls": 0 if uses_models is False else len(usage) if usage_available else None,
+        "model_tokens": 0
+        if uses_models is False
+        else sum(row["input_tokens"] + row["output_tokens"] for row in usage)
+        if tokens_available
+        else None,
+        "model_input_tokens": 0
+        if uses_models is False
+        else sum(row["input_tokens"] for row in usage)
+        if tokens_available
+        else None,
+        "model_output_tokens": 0
+        if uses_models is False
+        else sum(row["output_tokens"] for row in usage)
+        if tokens_available
+        else None,
         "model_cost_usd": "0.00" if uses_models is False else None,
         "infrastructure_cost_usd": None,
         "executed_resolutions": 0,
@@ -146,7 +172,9 @@ def summarize(results, *, uses_models=None):
     }
 
 
-def evaluate(candidate, *, dataset=None, splits=("dev", "validation"), max_calls=8):
+def evaluate(
+    candidate, *, dataset=None, splits=("dev", "validation"), max_calls=8, case_limit=None
+):
     if not getattr(settings, "EVALUATION_MODE", False):
         raise RuntimeError(
             "Use support_agent.evaluation_settings for an isolated evaluation database."
@@ -159,6 +187,10 @@ def evaluate(candidate, *, dataset=None, splits=("dev", "validation"), max_calls
         raise ValueError("The evaluation tool budget must be between 1 and 20 calls.")
     dataset = dataset or load_dataset()
     cases = dataset.select(splits)
+    if case_limit is not None:
+        if type(case_limit) is not int or not 1 <= case_limit <= len(cases):
+            raise ValueError("Case limit must be a positive integer within the selected split.")
+        cases = cases[:case_limit]
     manifest = {
         "report_version": "1.0",
         "candidate": candidate.name,
@@ -169,6 +201,8 @@ def evaluate(candidate, *, dataset=None, splits=("dev", "validation"), max_calls
         "holdout_consumed": "holdout" in splits,
         "max_tool_calls": max_calls,
         "trials_per_case": 1,
+        "case_ids": [case["id"] for case in cases],
+        "candidate_configuration": candidate.metadata() if hasattr(candidate, "metadata") else None,
         "python": platform.python_version(),
         "django": django.get_version(),
         "database": connection.vendor,

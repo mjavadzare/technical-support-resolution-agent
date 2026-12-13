@@ -1,13 +1,15 @@
-from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from threading import Barrier, Event, Lock
 from unittest import skipUnless
 from unittest.mock import patch
 
 from django.db import connection, connections
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 
+from support.agent.protocol import AgentStop
 from support.demo import VALID_INPUT, ensure_organization, ensure_principal
-from support.models import JobEvent, Membership, ReportArtifact
+from support.investigations import create_run, run_investigation
+from support.models import InvestigationRun, JobEvent, Membership, ReportArtifact
 from support.processing import process_attempt, submit_upload
 
 
@@ -35,3 +37,61 @@ class ConcurrentDeliveryTests(TransactionTestCase):
         self.assertEqual(
             JobEvent.objects.filter(job=ticket.job, code="REPORT_GENERATED").count(), 1
         )
+
+
+@skipUnless(connection.vendor == "postgresql", "PostgreSQL row-lock behavior requires PostgreSQL.")
+@override_settings(OPENAI_API_KEY="unit-test-never-sent", OPENAI_MODEL="scripted-test")
+class ConcurrentInvestigationTests(TransactionTestCase):
+    @patch("support.investigations.publish_run")
+    @patch("support.processing.publish_dispatch")
+    def test_duplicate_starts_and_deliveries_claim_one_run(self, dispatch, publish):
+        organization = ensure_organization("concurrent-agent")
+        user = ensure_principal("concurrent-agent", organization, Membership.Role.OPERATOR)
+        ticket = submit_upload(user, VALID_INPUT, "Concurrent investigation")
+        barrier = Barrier(2)
+
+        def start():
+            try:
+                barrier.wait(timeout=10)
+                run, created = create_run(user, ticket.pk)
+                return run.pk, created
+            finally:
+                connections["default"].close()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            results = [
+                future.result(timeout=20) for future in [executor.submit(start) for _ in range(2)]
+            ]
+        self.assertEqual(len({value[0] for value in results}), 1)
+        self.assertEqual(sum(value[1] for value in results), 1)
+        run_id = results[0][0]
+        gate, lock = Event(), Lock()
+
+        class OneCallProvider:
+            calls = 0
+
+            def complete(self, *args, **kwargs):
+                with lock:
+                    self.calls += 1
+                gate.wait(timeout=10)
+                raise AgentStop("TEST_STOP")
+
+        provider = OneCallProvider()
+        barrier = Barrier(2)
+
+        def deliver():
+            try:
+                barrier.wait(timeout=10)
+                return run_investigation(run_id, provider=provider).state
+            finally:
+                connections["default"].close()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = [executor.submit(deliver) for _ in range(2)]
+            done, _ = wait(futures, timeout=10, return_when=FIRST_COMPLETED)
+            gate.set()
+            self.assertTrue(done)
+            for future in futures:
+                future.result(timeout=20)
+        self.assertEqual(provider.calls, 1)
+        self.assertEqual(InvestigationRun.objects.get(pk=run_id).error_code, "TEST_STOP")

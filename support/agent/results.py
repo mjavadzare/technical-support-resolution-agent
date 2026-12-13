@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 from jsonschema import Draft202012Validator, FormatChecker
 
+from support.access import ticket_for
 from support.actions import bound_evidence, propose_retry, require_operator
 from support.agent.protocol import AgentStop
 from support.models import Action, InvestigationRun, Job, Ticket, Verification
@@ -52,7 +53,7 @@ def queue_stalled(job, events, now):
 def finalize(run_id, decision):
     context = InvestigationRun.objects.select_related("ticket", "principal").get(pk=run_id)
     job = (
-        Job.objects.select_for_update()
+        Job.objects.select_for_update(of=("self",))
         .select_related("current_attempt")
         .get(pk=context.ticket.job_id)
     )
@@ -60,8 +61,6 @@ def finalize(run_id, decision):
     run = InvestigationRun.objects.select_for_update().get(pk=run_id)
     require_operator(context.principal)
     # Access is rechecked after any membership change during a paid model call.
-    from support.access import ticket_for
-
     ticket_for(context.principal, ticket.pk)
     now = timezone.now()
     if run.state != "running" or now >= run.deadline_at:

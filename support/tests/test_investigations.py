@@ -240,6 +240,36 @@ class InvestigationTests(TestCase):
         self.assertEqual(client.post(root, {}, format="json").status_code, 404)
         self.assertEqual(client.get(root + f"{run.pk}/").status_code, 404)
 
+    def test_foreign_operator_cannot_start_or_read_run(self):
+        ticket, run = self.arrange()
+        other_org = Organization.objects.create(name="Other", slug="other")
+        other = get_user_model().objects.create_user(username="other")
+        Membership.objects.create(user=other, organization=other_org, role="operator")
+        client = APIClient()
+        client.force_authenticate(other)
+        root = f"/api/tickets/{ticket.pk}/investigations/"
+        self.assertEqual(client.post(root, {}, format="json").status_code, 404)
+        self.assertEqual(client.get(root + f"{run.pk}/").status_code, 404)
+
+    def test_committed_request_can_run_through_celery_task_without_network(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            ticket = submit_upload(self.user, VALID_CSV, "Investigate")
+        provider = ScriptedProvider(
+            [
+                ("get_ticket", {}),
+                job_call("get_job"),
+                job_call("inspect_report"),
+                finish("report_verified", "processing_completed", "verification_passed"),
+            ]
+        )
+        with (
+            patch("support.investigations.OpenAIProvider", return_value=provider),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            run, _ = create_run(self.user, ticket.pk)
+        run.refresh_from_db()
+        self.assertEqual((run.state, run.error_code), ("completed", ""))
+
     @override_settings(OPENAI_API_KEY="")
     def test_unconfigured_model_creates_no_run(self):
         with self.captureOnCommitCallbacks(execute=True):

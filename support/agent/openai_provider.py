@@ -44,6 +44,7 @@ class OpenAIProvider:
                 raise AgentStop("MODEL_USAGE_UNAVAILABLE")
             data = {
                 "response_id": response.id,
+                "model": response.model,
                 "status": response.status,
                 "input_tokens": usage.input_tokens,
                 "output_tokens": usage.output_tokens,
