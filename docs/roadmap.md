@@ -5,7 +5,7 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 | Phase | Milestone | Status | Exit criterion |
 | --- | --- | --- | --- |
 | 1 | Product and contracts | Complete | Scope, scenarios, states, tool permissions, evaluation definitions, and valid result fixtures exist |
-| 2 | Simulator and tool foundations | In progress | CSV jobs run locally; controlled faults and scoped observation APIs work |
+| 2 | Simulator and tool foundations | Complete | CSV jobs run locally; controlled faults and scoped observation APIs work |
 | 3 | Evaluation dataset and baseline | Not started | Fixtures, split, oracle, and rules-baseline report are reproducible |
 | 4 | Investigating agent | Not started | Bounded agent produces evidence-linked decisions and a measured baseline comparison |
 | 5 | Approved recovery and verification | Not started | Retry, approval, persistence, reconciliation, and final-state checks pass their acceptance cases |
@@ -34,6 +34,8 @@ Documentation and decision records are maintained throughout. Phase 10 consolida
 Phase 4 adds durable action proposals and `propose_retry` to the observation tools, so `action_proposed` results contain a real backend-created action ID. The action record is introduced with that capability. Approval and execution are added in Phase 5; Phase 4 proposals never dispatch product work. The simulator's independent policy oracle grades proposal eligibility. Tests introduced in Phase 2 cover the simulator's business behavior, not model performance.
 
 ## Planned release points
+
+Phase 2 verification is recorded in [the validation record](phase-2-validation.md). The next milestone is Phase 3: versioned fixtures, an independent oracle, and the deterministic rules baseline. No model performance result is claimed by the simulator tests.
 
 - After Phase 4: investigation demo, with no recovery side effects.
 - After Phase 6: end-to-end operator workflow in the controlled environment.
