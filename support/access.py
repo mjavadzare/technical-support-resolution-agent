@@ -30,4 +30,4 @@ def job_for(user, job_id):
     queryset = Job.objects.filter(
         organization=membership.organization, ticket__in=tickets_for(user)
     )
-    return get_object_or_404(queryset, pk=job_id)
+    return get_object_or_404(queryset.select_related("current_attempt"), pk=job_id)

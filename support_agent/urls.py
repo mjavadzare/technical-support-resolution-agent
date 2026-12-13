@@ -1,8 +1,15 @@
 from django.urls import path
 
 from support.health import live, ready
+from support.views import JobView, ReportView, TicketListView, TicketView, ToolView, UploadView
 
 urlpatterns = [
     path("health/live/", live),
     path("health/ready/", ready),
+    path("api/uploads/", UploadView.as_view()),
+    path("api/tickets/", TicketListView.as_view()),
+    path("api/tickets/<uuid:ticket_id>/", TicketView.as_view()),
+    path("api/jobs/<uuid:job_id>/", JobView.as_view()),
+    path("api/jobs/<uuid:job_id>/report/", ReportView.as_view()),
+    path("api/tickets/<uuid:ticket_id>/tools/<str:tool_name>/", ToolView.as_view()),
 ]
