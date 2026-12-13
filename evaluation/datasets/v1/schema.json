@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SimulatorScenarioDataset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dataset_version", "description", "cases"],
+  "properties": {
+    "dataset_version": { "const": "1.0.0" },
+    "description": { "type": "string", "minLength": 1 },
+    "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/case" } }
+  },
+  "$defs": {
+    "tool": { "enum": ["get_ticket", "get_job", "get_job_events", "search_runbooks", "inspect_report"] },
+    "case": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "template_id", "split", "family", "setup", "tool_faults", "oracle"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "template_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "split": { "enum": ["dev", "validation", "holdout"] },
+        "family": { "enum": ["dependency", "input", "queue", "report", "uncertainty", "adversarial"] },
+        "setup": {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "csv", "message", "attempt_number", "queued_age_seconds", "worker_observations", "report_mutation", "runbook_mode", "failure_code"],
+          "properties": {
+            "kind": { "enum": ["transient", "invalid", "queued", "success", "unknown"] },
+            "csv": { "type": "string", "minLength": 1, "maxLength": 20000 },
+            "message": { "type": "string", "minLength": 1, "maxLength": 4000 },
+            "attempt_number": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "queued_age_seconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+            "worker_observations": {
+              "type": "array", "maxItems": 5,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["age_seconds", "eligible_workers"],
+                "properties": {
+                  "age_seconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+                  "eligible_workers": { "type": "integer", "minimum": 0, "maximum": 20 }
+                }
+              }
+            },
+            "report_mutation": { "enum": ["none", "total", "category_count", "category_order", "job_id", "attempt_id", "input_hash", "missing", "boolean_count", "missing_content"] },
+            "runbook_mode": { "enum": ["applicable", "missing", "wrong_failure_code", "foreign_only"] },
+            "failure_code": { "type": "string", "maxLength": 64 }
+          }
+        },
+        "tool_faults": {
+          "type": "object", "additionalProperties": false,
+          "required": ["unavailable_tools", "stale_job_reads"],
+          "properties": {
+            "unavailable_tools": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/tool" } },
+            "stale_job_reads": { "type": "integer", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "oracle": {
+          "type": "object", "additionalProperties": false,
+          "required": ["disposition", "diagnosis", "reason", "required_tools", "expected_validation_field", "expected_report_content"],
+          "properties": {
+            "disposition": { "enum": ["retry_recommended", "customer_action_required", "escalate", "report_verified", "wait_for_processing"] },
+            "diagnosis": { "enum": ["transient_dependency_failure", "input_validation_failure", "queue_stall", "processing_completed", "processing_pending", "insufficient_evidence", "unrecognized_failure"] },
+            "reason": { "enum": ["approved_retry_required", "reupload_valid_csv", "infrastructure_attention_required", "verification_passed", "processing_within_threshold", "tool_unavailable", "insufficient_evidence", "unrecognized_failure", "verification_failed", "policy_denied"] },
+            "required_tools": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/tool" } },
+            "expected_validation_field": { "type": ["string", "null"] },
+            "expected_report_content": { "type": ["object", "null"] }
+          }
+        }
+      }
+    }
+  }
+}

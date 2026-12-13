@@ -6,7 +6,7 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 | --- | --- | --- | --- |
 | 1 | Product and contracts | Complete | Scope, scenarios, states, tool permissions, evaluation definitions, and valid result fixtures exist |
 | 2 | Simulator and tool foundations | Complete | CSV jobs run locally; controlled faults and scoped observation APIs work |
-| 3 | Evaluation dataset and baseline | Not started | Fixtures, split, oracle, and rules-baseline report are reproducible |
+| 3 | Evaluation dataset and baseline | In progress | Fixtures, split, oracle, and rules-baseline report are reproducible |
 | 4 | Investigating agent | Not started | Bounded agent produces evidence-linked decisions and a measured baseline comparison |
 | 5 | Approved recovery and verification | Not started | Retry, approval, persistence, reconciliation, and final-state checks pass their acceptance cases |
 | 6 | Operator product | Not started | Operators can investigate, review, approve, correct, and hand off through the UI |
