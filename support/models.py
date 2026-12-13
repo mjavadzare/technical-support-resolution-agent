@@ -208,6 +208,12 @@ class Action(IdentifiedModel):
         PENDING_APPROVAL = "pending_approval"
         INVALIDATED = "invalidated"
         EXPIRED = "expired"
+        AUTHORIZED = "authorized"
+        DISPATCHING = "dispatching"
+        SUCCEEDED = "succeeded"
+        FAILED = "failed"
+        UNKNOWN = "unknown"
+        REJECTED = "rejected"
 
     run = models.ForeignKey(InvestigationRun, on_delete=models.PROTECT, related_name="actions")
     ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT, related_name="actions")
@@ -220,11 +226,49 @@ class Action(IdentifiedModel):
     evidence_ids = models.JSONField()
     reason = models.TextField(max_length=1000)
     expires_at = models.DateTimeField()
+    error_code = models.CharField(max_length=64, blank=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["run", "operation"], name="one_retry_proposal_per_run"),
         ]
+
+
+class Approval(IdentifiedModel):
+    class Decision(models.TextChoices):
+        APPROVE = "approve"
+        REJECT = "reject"
+
+    action = models.OneToOneField(Action, on_delete=models.PROTECT, related_name="approval")
+    approver = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    decision = models.CharField(max_length=16, choices=Decision.choices)
+    request_hash = models.CharField(max_length=64)
+    expected_job_version = models.PositiveIntegerField()
+    expires_at = models.DateTimeField()
+    comment = models.CharField(max_length=1000, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(decision__in=["approve", "reject"]), name="valid_approval_decision"
+            ),
+        ]
+
+
+class ActionExecution(IdentifiedModel):
+    action = models.OneToOneField(Action, on_delete=models.PROTECT, related_name="execution")
+    approval = models.OneToOneField(Approval, on_delete=models.PROTECT)
+    attempt = models.OneToOneField(
+        JobAttempt, on_delete=models.PROTECT, related_name="action_execution"
+    )
+    request_hash = models.CharField(max_length=64)
+    idempotency_key = models.UUIDField(unique=True, editable=False)
+    input_sha256 = models.CharField(max_length=64)
+    deadline_at = models.DateTimeField()
+    last_reconciled_at = models.DateTimeField(null=True)
+    finished_at = models.DateTimeField(null=True)
+    verification = models.ForeignKey(Verification, null=True, on_delete=models.PROTECT)
+    result = models.JSONField(null=True)
 
 
 class ModelCall(IdentifiedModel):
