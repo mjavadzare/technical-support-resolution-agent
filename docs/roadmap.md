@@ -10,7 +10,7 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 | 4 | Investigating agent | Implemented; live comparison pending | Bounded agent produces evidence-linked decisions and a measured baseline comparison |
 | 5 | Approved recovery and verification | Complete | Retry, approval, persistence, reconciliation, and final-state checks pass their acceptance cases |
 | 6 | Operator product | Complete | Operators can investigate, review, approve, correct, and record an internal handoff through the UI |
-| 7 | Quality and cost optimization | Not started | Controlled experiments report quality, latency, and cost tradeoffs |
+| 7 | Quality and cost optimization | Offline study implemented; live/holdout gates pending | Controlled experiments report quality, latency, and cost tradeoffs |
 | 8 | Deployment and operational readiness | Not started | Access, recovery, monitoring, release, and backup/restore checks pass |
 | 9 | Real-user pilot | Not started | Real usage and at least one feedback-to-release cycle are documented |
 | 10 | Hiring presentation | Not started | Public reproducibility, English demo, architecture explanation, and measured case study are ready |
@@ -59,6 +59,18 @@ Phase 2 verification is recorded in [its validation record](phase-2-validation.m
 The Phase 6 handoff is an internal saved record. External delivery and S03 corrected-upload linking remain explicit follow-up work; this completion does not claim the full replacement-upload lifecycle or a production deployment.
 
 Before the Phase 9 pilot, either implement and verify S03 replacement-upload linking (preserved original job, authorized replacement and independently verified new report), or explicitly narrow the pilot to the supported lifecycle. External handoff/message delivery also requires an integration decision and explicit operator authorization; saved records do not establish delivery.
+
+## Phase 7 implementation record
+
+| ID | Task | Result |
+| --- | --- | --- |
+| P7-01 | Freeze experiment criteria | Versioned plan committed before measurement; known splits only |
+| P7-02 | Instrument and compare context profiles | Per-call bytes; lossless, run-frozen encoders; original evidence/history retained |
+| P7-03 | Run controlled offline study | 45 cases, 135 paired trials, zero semantic changes; 0.80% less synthetic context data |
+| P7-04 | Account for cost and score live reports | Explicit rate snapshots, cached input, unknown usage handling, paired predeclared gates |
+| P7-05 | Live quality/token/cost and independent holdout | Pending; paid requests remain deferred and holdout is untouched |
+
+The [experiment guide](context-experiments.md) and [validation record](phase-7-validation.md) distinguish serialization compatibility from model quality. The offline gate passed; no model benefit or production-profile promotion is claimed. Full Phase 7 completion remains open rather than substituting mock usage for measured token/cost results.
 
 - After Phase 4: investigation demo, with no recovery side effects.
 - After Phase 6: end-to-end operator workflow in the controlled environment.

@@ -85,3 +85,7 @@ The [recovery guide](recovery.md) documents read/review/execute APIs, expiry, id
 ## Operator workspace
 
 The dashboard is served at `/` by the same Django process. The [operator guide](operator-workspace.md) documents a four-case `prepare_operator_demo` command, token connection, evidence review, separate approve/execute buttons, corrections and internal handoff records. Model configuration can remain absent throughout the demo. Apply migrations after updating the checkout; no JavaScript build or frontend dependency install is required.
+
+## Context experiments
+
+The [Phase 7 experiment guide](context-experiments.md) documents `evaluate_context`, a controlled no-model study in the isolated evaluation database, and file-only cost/scorecard commands. Apply migration 0007 to the application and evaluation databases after updating. Keep the default legacy context profile until live/holdout gates are met; offline byte reductions are not measured token savings.

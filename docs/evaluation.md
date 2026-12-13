@@ -1,6 +1,6 @@
 # Evaluation plan
 
-Status: Phase 3 dataset, independent grader, rules baseline, and report runner are implemented. See [the execution guide](evaluation-runbook.md) for reproducible commands and measurement boundaries. Agent quality and production performance remain unmeasured.
+Status: Phase 3 dataset, independent grader, rules baseline, and report runner are implemented. Phase 7 adds a [frozen context experiment](context-experiments.md), offline protocol study, explicit usage-based cost accounting and a scorecard for existing live reports. See [the execution guide](evaluation-runbook.md) for reproducible commands and measurement boundaries. Real model quality/token savings and production performance remain unmeasured.
 
 ## Dataset
 

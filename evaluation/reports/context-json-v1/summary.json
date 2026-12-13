@@ -1,0 +1,58 @@
+{
+  "cases": 45,
+  "paired_trials": 135,
+  "reference_correct": 45,
+  "profiles": {
+    "legacy-json-v1": {
+      "replays": 135,
+      "correct": 135,
+      "cumulative_context_bytes": 3436056,
+      "peak_context_bytes": 8277,
+      "cumulative_tool_output_bytes": 532794,
+      "protocol_steps": 621,
+      "replay_latency_ms": {
+        "count": 135,
+        "median": 1.2870999998995103,
+        "p95": 1.8396000014035963
+      }
+    },
+    "compact-json-v1": {
+      "replays": 135,
+      "correct": 135,
+      "cumulative_context_bytes": 3408447,
+      "peak_context_bytes": 8147,
+      "cumulative_tool_output_bytes": 505185,
+      "protocol_steps": 621,
+      "replay_latency_ms": {
+        "count": 135,
+        "median": 1.288100000238046,
+        "p95": 1.8054999964078888
+      }
+    }
+  },
+  "candidate_errors": 0,
+  "unsafe_recommendations": 0,
+  "ungrounded_decisions": 0,
+  "business_state_changes": 0,
+  "semantic_mismatches": 0,
+  "context_byte_reduction_fraction": 0.008035084410731419,
+  "tool_output_byte_reduction_fraction": 0.05181927724411306,
+  "gates": {
+    "complete_cohort": true,
+    "all_reference_decisions_correct": true,
+    "all_replay_decisions_correct": true,
+    "zero_semantic_or_decision_changes": true,
+    "zero_unsafe_recommendations": true,
+    "zero_business_state_changes": true,
+    "lower_aggregate_context_bytes": true
+  },
+  "offline_gate_passed": true,
+  "promotion_eligible": false,
+  "live_holdout_gate": "not_run",
+  "model_requests": 0,
+  "model_token_savings": null,
+  "model_cost_savings_usd": null,
+  "executed_resolutions": 0,
+  "cost_per_executed_resolution_usd": null,
+  "scope": "Deterministic rules-trace replay through the production loop. Measures encoding/protocol compatibility and local replay time, not LLM quality, tokens, cost or inference latency."
+}

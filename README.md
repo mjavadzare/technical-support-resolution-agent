@@ -6,7 +6,9 @@ The first workflow follows a CSV upload through a background report-generation j
 
 ## Project status
 
-**Phase 6 complete: operator workspace.** The English dashboard at `/` brings together a scoped case queue, investigations, inspectable evidence, separate approval/execution steps, verification proof, operator corrections, saved customer-reply drafts, and internal handoff records. A [four-case operator demo](docs/operator-workspace.md) runs without model access. The OpenAI investigator is implemented, but its live comparison remains pending; no paid model requests have been made. The rules reference remains 45/45 on development/validation cases. See [Phase 6 validation](docs/phase-6-validation.md), [the investigator guide](docs/investigator.md), and [the reference baseline](evaluation/reports/rules-v1-dev-validation.json). Deployment hardening, corrected-upload linking, external message delivery, real model measurements, and a real-user pilot remain open.
+**Phase 7: offline experiments implemented; live/holdout gates pending.** A [frozen context study](docs/context-experiments.md) compares lossless JSON encoders, records per-call byte telemetry, and adds explicit token-cost accounting and paired live-report scorecards. The [published offline reference](evaluation/reports/context-json-v1/README.md) contains 45 cases and 270 compatible replays, with 0.80% fewer synthetic context bytes; it does not establish token or monetary savings. Production still uses legacy formatting. No paid model requests or holdout runs have been made. The rules reference remains 45/45. See [Phase 7 validation](docs/phase-7-validation.md) for measured results and open gates.
+
+The Phase 6 English operator workspace at `/` provides scoped cases, evidence, separate approval/execution, verification proof, corrections, reply drafts and internal handoffs. Its [four-case demo](docs/operator-workspace.md) runs without model access. Deployment hardening, corrected-upload linking, external message delivery, real model measurements and a real-user pilot remain open.
 
 Start with the [operator demo](docs/operator-workspace.md), [local development guide](docs/local-development.md), or [API walkthrough](docs/api-walkthrough.md).
 
@@ -28,6 +30,7 @@ This project targets Applied AI Engineer and AI Software Engineer skills: tool u
 | [Approved recovery](docs/recovery.md) | Operator APIs, durable execution, outcome reconciliation and a demo without model access |
 | [Operator workspace](docs/operator-workspace.md) | Browser workflow, free demo, human review and internal handoffs |
 | [Operator interface decision](docs/adr/0003-operator-workspace.md) | Same-origin buildless UI, authentication boundary and append-only feedback |
+| [Context and cost experiments](docs/context-experiments.md) | Offline replay, frozen criteria, per-call telemetry, usage accounting and live-report comparison |
 
 ## Machine-readable decision contract
 
