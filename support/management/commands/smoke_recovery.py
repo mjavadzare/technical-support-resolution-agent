@@ -3,10 +3,12 @@ import json
 import time
 import uuid
 from datetime import timedelta
+from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
+from rest_framework.authtoken.models import Token
 
 from support.agent.client import InvestigationClient
 from support.agent.protocol import Decision
@@ -24,6 +26,10 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--broker", action="store_true")
         parser.add_argument("--timeout", type=int, default=30)
+        parser.add_argument("--prepare-only", action="store_true")
+        parser.add_argument(
+            "--credentials-file", type=Path, default=Path("artifacts/recovery-demo.json")
+        )
 
     def handle(self, *args, **options):
         if not settings.SIMULATOR_ENABLED:
@@ -85,6 +91,29 @@ class Command(BaseCommand):
             ),
         )
         action = Action.objects.get(run=run)
+        if options["prepare_only"]:
+            path = options["credentials_file"]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            credentials = {
+                "synthetic_control_plane": True,
+                "operator_token": Token.objects.get_or_create(user=user)[0].key,
+                "ticket_id": str(ticket.pk),
+                "job_id": str(job.pk),
+                "action_id": str(action.pk),
+            }
+            path.write_text(json.dumps(credentials, indent=2) + "\n", encoding="utf-8")
+            path.chmod(0o600)
+            self.stdout.write(
+                json.dumps(
+                    {
+                        "prepared": True,
+                        "synthetic_control_plane": True,
+                        "model_calls": 0,
+                        "credentials_file": str(path),
+                    }
+                )
+            )
+            return
         review_action(
             user,
             ticket.pk,
