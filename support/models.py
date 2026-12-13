@@ -1,0 +1,164 @@
+import uuid
+
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+
+
+class IdentifiedModel(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        abstract = True
+
+
+class Organization(IdentifiedModel):
+    name = models.CharField(max_length=120)
+    slug = models.SlugField(unique=True)
+
+
+class Membership(models.Model):
+    class Role(models.TextChoices):
+        CUSTOMER = "customer"
+        OPERATOR = "operator"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT)
+    role = models.CharField(max_length=16, choices=Role.choices, default=Role.CUSTOMER)
+
+
+class JobState(models.TextChoices):
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+class Job(IdentifiedModel):
+    class Fault(models.TextChoices):
+        NONE = "none"
+        TRANSIENT = "transient_dependency"
+        QUEUE_DELAY = "queue_delay"
+
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT)
+    requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    input_bytes = models.BinaryField()
+    input_sha256 = models.CharField(max_length=64)
+    state = models.CharField(max_length=16, choices=JobState.choices, default=JobState.QUEUED)
+    version = models.PositiveIntegerField(default=1)
+    fault_mode = models.CharField(max_length=32, choices=Fault.choices, default=Fault.NONE)
+    current_attempt = models.ForeignKey(
+        "JobAttempt", null=True, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        indexes = [models.Index(fields=["organization", "created_at"])]
+
+
+class JobAttempt(IdentifiedModel):
+    job = models.ForeignKey(Job, on_delete=models.PROTECT, related_name="attempts")
+    number = models.PositiveIntegerField()
+    state = models.CharField(max_length=16, choices=JobState.choices, default=JobState.QUEUED)
+    queued_at = models.DateTimeField(default=timezone.now)
+    started_at = models.DateTimeField(null=True)
+    finished_at = models.DateTimeField(null=True)
+    failure_code = models.CharField(max_length=64, blank=True)
+    validation_errors = models.JSONField(default=list)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["job", "number"], name="unique_job_attempt_number"),
+            models.UniqueConstraint(
+                fields=["job"],
+                condition=Q(state__in=["queued", "running"]),
+                name="one_active_attempt_per_job",
+            ),
+            models.CheckConstraint(condition=Q(number__gte=1), name="positive_attempt_number"),
+        ]
+
+
+class Ticket(IdentifiedModel):
+    class State(models.TextChoices):
+        OPEN = "open"
+        INVESTIGATING = "investigating"
+        AWAITING_APPROVAL = "awaiting_approval"
+        EXECUTING = "executing"
+        VERIFYING = "verifying"
+        WAITING_ON_CUSTOMER = "waiting_on_customer"
+        RESOLVED = "resolved"
+        ESCALATED = "escalated"
+
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT)
+    requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    job = models.OneToOneField(Job, on_delete=models.PROTECT, related_name="ticket")
+    message = models.TextField(max_length=4000)
+    state = models.CharField(max_length=32, choices=State.choices, default=State.OPEN)
+    version = models.PositiveIntegerField(default=1)
+
+
+class JobEvent(IdentifiedModel):
+    job = models.ForeignKey(Job, on_delete=models.PROTECT, related_name="events")
+    attempt = models.ForeignKey(JobAttempt, null=True, on_delete=models.PROTECT)
+    code = models.CharField(max_length=64)
+    details = models.JSONField(default=dict)
+
+    class Meta:
+        indexes = [models.Index(fields=["job", "created_at"])]
+
+
+class ReportArtifact(IdentifiedModel):
+    job = models.ForeignKey(Job, on_delete=models.PROTECT, related_name="artifacts")
+    attempt = models.OneToOneField(JobAttempt, on_delete=models.PROTECT, related_name="artifact")
+    input_sha256 = models.CharField(max_length=64)
+    payload = models.JSONField()
+
+
+class Dispatch(IdentifiedModel):
+    class State(models.TextChoices):
+        PENDING = "pending"
+        SENT = "sent"
+        HELD = "held"
+
+    attempt = models.OneToOneField(JobAttempt, on_delete=models.PROTECT, related_name="dispatch")
+    state = models.CharField(max_length=16, choices=State.choices, default=State.PENDING)
+    last_error = models.CharField(max_length=64, blank=True)
+    last_attempt_at = models.DateTimeField(null=True)
+
+
+class Evidence(IdentifiedModel):
+    ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT, related_name="evidence")
+    principal = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    tool_name = models.CharField(max_length=64)
+    job_version = models.PositiveIntegerField()
+    observation = models.JSONField()
+
+
+class Verification(IdentifiedModel):
+    ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT)
+    artifact = models.ForeignKey(ReportArtifact, null=True, on_delete=models.PROTECT)
+    job_version = models.PositiveIntegerField()
+    passed = models.BooleanField()
+    checks = models.JSONField()
+
+
+class Runbook(IdentifiedModel):
+    organization = models.ForeignKey(Organization, null=True, on_delete=models.PROTECT)
+    slug = models.SlugField()
+    revision = models.PositiveIntegerField(default=1)
+    failure_code = models.CharField(max_length=64)
+    title = models.CharField(max_length=160)
+    content = models.TextField(max_length=4000)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "slug", "revision"], name="unique_scoped_runbook_revision"
+            ),
+            models.UniqueConstraint(
+                fields=["slug", "revision"],
+                condition=Q(organization__isnull=True),
+                name="unique_shared_runbook_revision",
+            ),
+        ]
