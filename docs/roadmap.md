@@ -58,6 +58,8 @@ Phase 2 verification is recorded in [its validation record](phase-2-validation.m
 
 The Phase 6 handoff is an internal saved record. External delivery and S03 corrected-upload linking remain explicit follow-up work; this completion does not claim the full replacement-upload lifecycle or a production deployment.
 
+Before the Phase 9 pilot, either implement and verify S03 replacement-upload linking (preserved original job, authorized replacement and independently verified new report), or explicitly narrow the pilot to the supported lifecycle. External handoff/message delivery also requires an integration decision and explicit operator authorization; saved records do not establish delivery.
+
 - After Phase 4: investigation demo, with no recovery side effects.
 - After Phase 6: end-to-end operator workflow in the controlled environment.
 - After Phase 8: a deployed candidate for the pilot.

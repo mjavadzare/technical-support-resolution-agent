@@ -20,14 +20,14 @@ The local Django server ran with simulator and inline task execution enabled; th
 - A queued case recorded a named internal handoff and changed to `escalated`, with no retry and no external communication.
 - Desktop and narrow/mobile layouts were inspected using viewport overrides; the narrow layout had equal document/content widths and no horizontal overflow. These are manual browser checks, not an automated browser test suite.
 
-- After reloading the final implementation, an invalid token showed the authentication error, and reloading a connected page returned to the access form. A real proposal citation opened its stored runbook observation. An unsaved review reason and its keyboard focus survived multiple unchanged polls; the browser console had no errors or warnings during this final check.
+- After reloading the final implementation, an invalid token showed the authentication error, and reloading a connected page returned to the access form. A real proposal citation opened its stored runbook observation. An unsaved review reason and its keyboard focus survived multiple unchanged polls; the browser console had no errors or warnings during this final check. Disconnect returned to the access form and cleared the token field, private finding/history content and unsaved reason field.
 - A screenshot of successful recovery and backend verification was saved locally to ignored `artifacts/operator-dashboard.png`; it contains synthetic demo data and no token. Temporary viewport overrides were reset.
 
 ## PostgreSQL and real-worker integration
 
-[GitHub Actions run 49157595624](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49157595624) passed both jobs for implementation commit `011450c`:
+[GitHub Actions run 49158774995](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49158774995) passed both jobs for acceptance commit `464a64d`, including both additional access/verified-terminal regression cases. The initial implementation run for `011450c` also passed:
 
-- All 159 tests passed on PostgreSQL, including seven concurrency cases. The two new concurrency cases verify one feedback record for simultaneous request replays and mutual exclusion between a human correction and approved execution.
+- All 161 tests passed on PostgreSQL, including seven concurrency cases. The two new concurrency cases verify one feedback record for simultaneous request replays and mutual exclusion between a human correction and approved execution.
 - Docker built the existing non-root image and served the operator shell, JavaScript and CSS over HTTP. The shell's no-store header was checked.
 - The original report smoke and real Redis/Celery approved-recovery smoke passed. Recovery reported one approved retry, one verified resolution, two total attempts, zero extra attempts from replay, and zero model calls.
 - The rules baseline remained 45/45 in both the PostgreSQL test environment and Docker, with zero unsafe recommendations/candidate errors and unused holdout. Model-evaluation plans reported zero network calls.
