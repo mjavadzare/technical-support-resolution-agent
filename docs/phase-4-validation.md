@@ -15,14 +15,17 @@ The implementation uses OpenAI SDK 2.54.0 and the Responses API. [ADR 0002](adr/
 
 ## Verification evidence
 
-[GitHub Actions run 49148582272](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49148582272), for implementation commit `9d604d1`, passed both jobs:
+[GitHub Actions run 49149375364](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49149375364), for implementation/documentation commit `d7a74d8`, passed both jobs:
 
-- All 105 tests ran on PostgreSQL, including concurrent investigation creation/claim and concurrent report delivery.
+- All 106 tests ran on PostgreSQL, including concurrent investigation creation/claim and concurrent report delivery.
 - The rules development/validation evaluation reproduced 45/45 correct, zero unsafe recommendations and no candidate errors, with holdout excluded.
 - Docker build, HTTP readiness and the real Redis/Celery report-job smoke succeeded.
 - Baseline evaluation inside the non-root image reproduced 45/45.
+- The model-evaluation plan reported zero network calls and absent API configuration in both CI environments.
 
-Local SQLite testing of that revision passed 103 tests, with the two PostgreSQL concurrency cases skipped. Lint, formatting, system checks and migration-drift checks passed. Later hardening in this phase adds configuration-drift rejection before model calls and explicit provider cleanup; final verification is recorded after its CI run completes.
+Local SQLite testing ran 106 tests: 104 passed and the two PostgreSQL concurrency cases were skipped. Lint, formatting, system checks, migration-drift checks and repository documentation links passed. Both local databases applied the new migrations successfully. A fresh local baseline regression reproduced 45/45 with holdout excluded under `artifacts/evaluations/phase-4-rules-regression`; its manifest correctly records a dirty source tree because documentation/hardening changes were not yet committed at the time. The historical published Phase 3 reference remains unchanged.
+
+The final implementation includes configuration-drift rejection before model calls, explicit provider-client cleanup and a summary length compatible with proposal reasons. No live model comparison or cost figure is claimed by this record.
 
 Integration tests cover real proposal persistence without execution, exact request replay/conflict, same-run citations, forged IDs, stale versions, input correction, verification-before-resolution, processing pause, inaccessible tickets, role revocation, disabled configuration, broker failure, model/tool/token budgets, and replay/timeout recovery. The SDK request is tested with an HTTP mock, including redacted 429 failure and absence of automatic retries. The evaluation adapter is exercised with a scripted protocol fixture against the independent oracle; those scripted usage counts are test data, not model measurements.
 
