@@ -2,7 +2,7 @@ from collections.abc import Mapping
 
 from rest_framework import serializers
 
-from support.models import Job
+from support.models import Job, Ticket
 
 
 class StrictSerializer(serializers.Serializer):
@@ -77,3 +77,39 @@ class ReviewActionSerializer(ExecuteActionSerializer):
     decision = serializers.ChoiceField(choices=["approve", "reject"])
     expected_job_version = serializers.IntegerField(min_value=1)
     comment = serializers.CharField(max_length=1000, default="", allow_blank=True)
+
+
+class QueueSerializer(StrictSerializer):
+    state = serializers.ChoiceField(choices=["all", *Ticket.State.values], default="all")
+    q = serializers.CharField(max_length=120, default="", allow_blank=True)
+    offset = serializers.IntegerField(default=0, min_value=0, max_value=100_000)
+    limit = serializers.IntegerField(default=25, min_value=1, max_value=50)
+
+
+class EvidencePageSerializer(StrictSerializer):
+    offset = serializers.IntegerField(default=0, min_value=0, max_value=100_000)
+    limit = serializers.IntegerField(default=20, min_value=1, max_value=50)
+
+
+class FeedbackSerializer(StrictSerializer):
+    request_id = serializers.UUIDField()
+    expected_ticket_version = serializers.IntegerField(min_value=1)
+    expected_job_version = serializers.IntegerField(min_value=1)
+    run_id = serializers.UUIDField(default=None, allow_null=True)
+    verdict = serializers.ChoiceField(choices=["accept", "correct", "handoff"])
+    disposition = serializers.ChoiceField(choices=["keep", "waiting_on_customer", "escalated"])
+    summary = serializers.CharField(max_length=2000)
+    reason = serializers.CharField(max_length=1000)
+    customer_reply_draft = serializers.CharField(max_length=4000, default="", allow_blank=True)
+    handoff_target = serializers.CharField(max_length=120, default="", allow_blank=True)
+
+    def validate(self, attrs):
+        if attrs["verdict"] == "handoff" and (
+            not attrs["handoff_target"] or attrs["disposition"] != "escalated"
+        ):
+            raise serializers.ValidationError(
+                "A handoff requires a target and escalated disposition."
+            )
+        if attrs["verdict"] == "accept" and attrs["disposition"] != "keep":
+            raise serializers.ValidationError("Accept preserves the current disposition.")
+        return attrs

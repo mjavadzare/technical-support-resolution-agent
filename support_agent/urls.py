@@ -1,6 +1,12 @@
 from django.urls import path
 
 from support.health import live, ready
+from support.operator_views import (
+    OperatorFeedbackView,
+    OperatorIdentityView,
+    OperatorQueueView,
+    OperatorTicketView,
+)
 from support.views import (
     ActionExecuteView,
     ActionReviewView,
@@ -16,6 +22,10 @@ from support.views import (
 )
 
 urlpatterns = [
+    path("api/operator/me/", OperatorIdentityView.as_view()),
+    path("api/operator/tickets/", OperatorQueueView.as_view()),
+    path("api/operator/tickets/<uuid:ticket_id>/", OperatorTicketView.as_view()),
+    path("api/operator/tickets/<uuid:ticket_id>/feedback/", OperatorFeedbackView.as_view()),
     path("health/live/", live),
     path("health/ready/", ready),
     path("api/uploads/", UploadView.as_view()),

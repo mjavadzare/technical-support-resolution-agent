@@ -13,6 +13,7 @@ from support.models import (
     Approval,
     Dispatch,
     Evidence,
+    Feedback,
     InvestigationRun,
     Job,
     JobAttempt,
@@ -48,6 +49,7 @@ def business_state_digest():
         ActionExecution,
         Approval,
         InvestigationRun,
+        Feedback,
     ]
     snapshot = {model._meta.label: list(model.objects.order_by("pk").values()) for model in models}
     return hashlib.sha256(

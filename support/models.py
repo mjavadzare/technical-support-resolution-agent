@@ -288,3 +288,45 @@ class ModelCall(IdentifiedModel):
         constraints = [
             models.UniqueConstraint(fields=["run", "sequence"], name="unique_run_model_call"),
         ]
+
+
+class Feedback(IdentifiedModel):
+    """Append-only operator review; the original investigation is never rewritten."""
+
+    ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT, related_name="feedback")
+    run = models.ForeignKey(InvestigationRun, null=True, on_delete=models.PROTECT)
+    operator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    expected_ticket_version = models.PositiveIntegerField()
+    expected_job_version = models.PositiveIntegerField()
+    verdict = models.CharField(
+        max_length=16,
+        choices=[("accept", "Accept"), ("correct", "Correct"), ("handoff", "Hand off")],
+    )
+    disposition = models.CharField(
+        max_length=32,
+        choices=[
+            ("keep", "Keep state"),
+            ("waiting_on_customer", "Wait for customer"),
+            ("escalated", "Escalate"),
+        ],
+    )
+    summary = models.CharField(max_length=2000)
+    reason = models.CharField(max_length=1000)
+    customer_reply_draft = models.CharField(max_length=4000, blank=True)
+    handoff_target = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ticket", "request_id"], name="unique_ticket_feedback_request"
+            ),
+            models.CheckConstraint(
+                condition=Q(verdict__in=["accept", "correct", "handoff"]),
+                name="valid_feedback_verdict",
+            ),
+            models.CheckConstraint(
+                condition=Q(disposition__in=["keep", "waiting_on_customer", "escalated"]),
+                name="valid_feedback_disposition",
+            ),
+        ]
