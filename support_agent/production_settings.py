@@ -12,6 +12,7 @@ from .settings import (
     DATABASES,
     DEBUG,
     MIDDLEWARE,
+    OPERATIONS_MAX_AGE_SECONDS,
     SECRET_KEY,
     SIMULATOR_ENABLED,
     env,
@@ -28,6 +29,7 @@ if (
     or DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql"
     or CELERY_TASK_ALWAYS_EAGER
     or SIMULATOR_ENABLED
+    or not 20 <= OPERATIONS_MAX_AGE_SECONDS <= 600
     or not CELERY_BROKER_URL.startswith(("redis://", "rediss://"))
     or not re.fullmatch(r"[a-f0-9]{40}", RELEASE_ID)
 ):
@@ -66,7 +68,7 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "INFO"},
     "loggers": {
         name: {"handlers": ["console"], "level": "INFO", "propagate": False}
-        for name in ("django", "celery", "celery.task", "gunicorn.error")
+        for name in ("django", "celery", "celery.task", "gunicorn.error", "multiprocessing")
     },
 }
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False

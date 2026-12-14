@@ -111,6 +111,24 @@ check(
     request("/api/uploads/", data=b"x" * (2 * 1024 * 1024 + 1))[0] == 413, "oversize body rejected"
 )
 check(request("/health/operations/")[0] == 200, "maintenance and real worker healthy")
+role = compose(
+    "exec",
+    "-T",
+    "web",
+    "python",
+    "-c",
+    "import os, django; django.setup(); from django.db import connection; assert 'POSTGRES_PASSWORD' not in os.environ; cursor=connection.cursor(); cursor.execute('SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname=current_user'); assert cursor.fetchone() == (False, False, False); print('restricted')",
+)
+check(role == "restricted", "application database role has no cluster privileges")
+compose("stop", "worker")
+wait(lambda: request("/health/operations/")[0] == 503, seconds=140)
+check(
+    request("/health/ready/")[0] == 200,
+    "stale worker fails operations while dependencies remain ready",
+)
+compose("up", "-d", "worker")
+wait(lambda: request("/health/operations/")[0] == 200)
+check(True, "worker health recovers through a new queue round trip")
 
 
 def provision(username, organization):
@@ -163,6 +181,21 @@ check(
     "real worker generated independently checked report",
 )
 check(request(job_path, token=other_token)[0] == 404, "cross-organization read rejected")
+request("/api/operator/me/?token=ci-log-canary", token=token)
+logs = compose("logs", "--no-color", "web", "worker", "maintenance")
+check(
+    all(
+        secret not in logs
+        for secret in [
+            token,
+            other_token,
+            "ci-log-canary",
+            values["APP_DB_PASSWORD"],
+            values["REDIS_PASSWORD"],
+        ]
+    ),
+    "application logs omit credentials and query strings",
+)
 # The proxy also caps streaming/chunked bodies, where Content-Length is absent.
 connection = http.client.HTTPSConnection("localhost", 8443, context=context, timeout=10)
 connection.request(
@@ -247,6 +280,32 @@ refused = subprocess.run(
     text=True,
 )
 check(refused.returncode != 0, "restore refuses active database target")
+compose(
+    "run",
+    "--rm",
+    "--entrypoint",
+    "sh",
+    "backup",
+    "-c",
+    'printf x >> "$1/database.dump"',
+    "sh",
+    directory,
+)
+corrupt = subprocess.run(
+    [
+        *COMPOSE,
+        "run",
+        "--rm",
+        "-e",
+        f"BACKUP_DIRECTORY={directory}",
+        "-e",
+        "RESTORE_DATABASE=restore_ci_corrupt",
+        "restore",
+    ],
+    capture_output=True,
+    text=True,
+)
+check(corrupt.returncode != 0, "checksum mismatch rejects corrupted dump")
 compose("up", "-d", "worker", "maintenance", "proxy")
 wait(lambda: request("/health/operations/")[0] == 200)
 check(

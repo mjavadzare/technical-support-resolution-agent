@@ -15,6 +15,7 @@ values = {
     "APP_DB_PASSWORD": secrets.token_hex(24),
     "REDIS_PASSWORD": secrets.token_hex(24),
     "APP_DB_NAME": "resolve_ci_candidate",
+    "OPERATIONS_MAX_AGE_SECONDS": "20",
 }
 path = Path("deploy/production.env")
 with path.open("x", encoding="utf-8") as output:

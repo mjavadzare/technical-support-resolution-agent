@@ -37,6 +37,7 @@ class RequestBoundaryMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        request.get_host()  # Validate even routes that never need to construct an absolute URL.
         started = time.monotonic()
         request_id = str(uuid.uuid4())
         length = request.META.get("CONTENT_LENGTH", "")
