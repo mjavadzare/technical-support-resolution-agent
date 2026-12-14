@@ -1,0 +1,139 @@
+import * as z from "zod";
+import { languageSchema } from "./contracts";
+
+const hash = z.string().regex(/^[a-f0-9]{64}$/), id = z.uuid();
+const number = z.number().int().nonnegative().max(2147483647), version = number.positive();
+const state = z.enum(["needs_clarification", "ready_for_clinician_review", "administratively_complete"]);
+const patientId = z.string().regex(/^SYN-PATIENT-[A-Z0-9-]{1,40}$/);
+const documentId = z.string().regex(/^SYN-DOC-[A-Z0-9-]{1,40}$/);
+const comment = z.string().min(10).max(2000);
+export const fields = ["patient_id", "referrer", "receiving_service", "authored_on"] as const;
+export type Field = typeof fields[number];
+const documentSchema = z.strictObject({
+  document_id: documentId, kind: z.enum(["referral_letter", "attachment"]),
+  patient_reference: patientId.nullable(), language: languageSchema, text: z.string().min(1).max(16000),
+});
+export const packetSchema = z.strictObject({
+  schema_version: z.literal("clinical-referral-packet-v1"), classification: z.literal("synthetic"),
+  language: languageSchema, patient: z.strictObject({ synthetic_id: patientId }),
+  referral: z.strictObject({
+    synthetic_id: z.string().regex(/^SYN-REFERRAL-[A-Z0-9-]{1,40}$/),
+    referrer: z.string().min(1).max(240).nullable(), receiving_service: z.string().min(1).max(240).nullable(),
+    authored_on: z.iso.date().nullable(), attachment_ids: z.array(documentId).max(8),
+  }), documents: z.array(documentSchema).max(9),
+});
+export type Packet = z.infer<typeof packetSchema>;
+const citation = z.strictObject({ document_id: documentId, document_sha256: hash, start: number, end: version });
+export const evidenceSchema = z.record(z.enum(fields), citation.nullable());
+export type Evidence = z.infer<typeof evidenceSchema>;
+const source = z.strictObject({
+  document_id: documentId, version_id: z.string().max(100), packet_revision: version,
+  document_sha256: hash, pointer: z.string().regex(/^\/documents\/[0-8]$/),
+  metadata_origin: z.literal("submitted_synthetic_document"),
+});
+const assessment = z.object({
+  checklist_version: z.string(), administrative_ready: z.boolean(),
+  status: z.enum(["needs_clarification", "ready_for_clinician_review"]),
+  clinician_review_required: z.literal(true), clinical_validity: z.literal("not_assessed"),
+  issues: z.array(z.object({ code: z.string(), severity: z.literal("blocker"), pointers: z.array(z.string()), message: z.string().optional() })).max(100),
+  sources: z.array(z.strictObject({ document_id: documentId, modality: z.literal("clinical_text"), language: languageSchema, text_sha256: hash, utf8_bytes: number, pointer: z.string() })).max(9),
+  data_quality: z.strictObject({ blocking_issues: number, missing_administrative_fields: number, unknown_document_subjects: number, mismatched_document_subjects: number, missing_referenced_documents: number, unreferenced_documents: number }),
+  provenance: z.strictObject({ pipeline_version: z.string(), input_sha256: hash, schema_sha256: hash, checklist_sha256: hash, pipeline_sha256: hash }),
+  assessment_sha256: hash,
+  traceability: z.strictObject({
+    workflow_version: z.literal("literal-referral-review-v1"), implementation_sha256: hash, revision: version,
+    evidence: evidenceSchema, missing_sources: z.array(z.enum(fields)).max(4), source_ready: z.boolean(),
+    attribution: z.literal("literal_match_only"),
+  }),
+});
+const coordinator = z.strictObject({ review_id: id, assessment_sha256: hash, expected_version: version, reviewer_role: z.literal("coordinator"), comment });
+const row = z.object({
+  packet_id: id, version, revision: version, traceable: z.boolean(), is_current: z.boolean(), state,
+  classification: z.literal("synthetic"), language: languageSchema, synthetic_referral_id: z.string(),
+  input_sha256: hash, created_at: z.iso.datetime({ offset: true }),
+});
+export const clinicalQueueSchema = z.object({ results: z.array(row).max(50), total: number, offset: number, limit: version.max(50) });
+export const clinicalIdentitySchema = z.strictObject({
+  username: z.string(), organization_id: id, organization: z.string(), role: z.enum(["coordinator", "clinician"]),
+  classification: z.literal("synthetic"), clinical_validity: z.literal("not_assessed"),
+});
+export type ClinicalIdentity = z.infer<typeof clinicalIdentitySchema>;
+export const clinicalDetailSchema = row.extend({
+  traceable: z.literal(true), packet: packetSchema, assessment,
+  workflow: z.strictObject({
+    parent_id: id.nullable(), successor_id: id.nullable(), correction_comment: z.string().max(2000),
+    sources: z.array(source).max(9), coordinator_review: coordinator.nullable(),
+  }),
+  review: z.strictObject({
+    review_id: id, input_sha256: hash, expected_version: version, reviewer_role: z.literal("clinician"), comment,
+    checklist_version: z.string(), created_at: z.iso.datetime({ offset: true }),
+  }).nullable(),
+  clinical_validity: z.literal("not_assessed"), export_available: z.boolean(),
+}).superRefine((v, ctx) => {
+  const fail = () => ctx.addIssue({ code: "custom", message: "Inconsistent source/review context." });
+  const a = v.assessment, w = v.workflow;
+  if (v.language !== v.packet.language || v.synthetic_referral_id !== v.packet.referral.synthetic_id || v.input_sha256 !== a.provenance.input_sha256 || v.revision !== a.traceability.revision || v.is_current !== (w.successor_id === null)) fail();
+  if (a.administrative_ready !== (a.issues.length === 0) || a.data_quality.blocking_issues !== a.issues.length) fail();
+  const missing = fields.filter(field => a.traceability.evidence[field] === null);
+  if (JSON.stringify(missing) !== JSON.stringify(a.traceability.missing_sources) || a.traceability.source_ready !== (missing.length === 0)) fail();
+  if (a.sources.length !== v.packet.documents.length || w.sources.length !== v.packet.documents.length) fail();
+  for (const [index, doc] of v.packet.documents.entries()) {
+    const s = w.sources[index], p = a.sources[index];
+    if (!s || !p || s.document_id !== doc.document_id || p.document_id !== doc.document_id || s.packet_revision !== v.revision || s.version_id !== v.packet_id + ":" + doc.document_id || s.pointer !== "/documents/" + index || p.pointer !== "/documents/" + index + "/text") fail();
+  }
+  const values = fieldValues(v.packet);
+  for (const field of fields) {
+    const c = a.traceability.evidence[field];
+    if (!c) continue;
+    const doc = v.packet.documents.find(d => d.document_id === c.document_id);
+    const s = w.sources.find(d => d.document_id === c.document_id);
+    if (!doc || !s || c.start >= c.end || c.end > [...doc.text].length || [...doc.text].slice(c.start, c.end).join("") !== values[field] || c.document_sha256 !== s.document_sha256 || doc.patient_reference !== v.packet.patient.synthetic_id) fail();
+  }
+  const cr = w.coordinator_review, r = v.review;
+  if (cr && (cr.assessment_sha256 !== a.assessment_sha256 || v.version !== cr.expected_version + (r ? 2 : 1) || !a.administrative_ready || !a.traceability.source_ready)) fail();
+  if (r && (!cr || v.state !== "administratively_complete" || v.version !== r.expected_version + 1 || r.input_sha256 !== v.input_sha256 || r.checklist_version !== a.checklist_version)) fail();
+  if ((v.state === "administratively_complete") !== (r !== null) || v.export_available !== Boolean(v.is_current && cr && r)) fail();
+});
+export type ClinicalDetail = z.infer<typeof clinicalDetailSchema>;
+export const clinicalExportSchema = z.strictObject({
+  export_id: id, packet_id: id, body_sha256: hash,
+  body: z.strictObject({
+    schema_version: z.literal("synthetic-reviewed-referral-export-v1"), classification: z.literal("synthetic"),
+    clinical_validity: z.literal("not_assessed"), authorization_scope: z.literal("snapshot_at_export_only"),
+    packet_id: id, revision: version, version, input_sha256: hash, packet: packetSchema,
+    sources: z.array(source).max(9), assessment,
+    coordinator_review: z.strictObject({ review_id: id, role: z.literal("coordinator"), comment, assessment_sha256: hash }),
+    clinician_review: z.strictObject({ review_id: id, role: z.literal("clinician"), comment, input_sha256: hash }),
+  }),
+});
+export type ClinicalExport = z.infer<typeof clinicalExportSchema>;
+export function fieldValues(packet: Packet): Record<Field, string | null> {
+  return { patient_id: packet.patient.synthetic_id, referrer: packet.referral.referrer, receiving_service: packet.referral.receiving_service, authored_on: packet.referral.authored_on };
+}
+export function canonicalJSON(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonicalJSON).join(",") + "]";
+  const record = value as Record<string, unknown>;
+  return "{" + Object.keys(record).sort().map(key => JSON.stringify(key) + ":" + canonicalJSON(record[key])).join(",") + "}";
+}
+export async function digest(value: unknown): Promise<string> {
+  return bytesDigest(new TextEncoder().encode(canonicalJSON(value)));
+}
+async function bytesDigest(bytes: Uint8Array<ArrayBuffer>) {
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+export async function verifyClinicalDetail(v: ClinicalDetail): Promise<void> {
+  const fail = () => { throw new Error("Inconsistent source/review context."); };
+  if (await digest(v.packet) !== v.input_sha256) fail();
+  for (const [index, doc] of v.packet.documents.entries()) {
+    if (await digest(doc) !== v.workflow.sources[index]?.document_sha256 || await bytesDigest(new TextEncoder().encode(doc.text)) !== v.assessment.sources[index]?.text_sha256) fail();
+  }
+  const { assessment_sha256, ...core } = v.assessment;
+  const issues = core.issues.map(({ message: _message, ...issue }) => issue);
+  if (await digest({ ...core, issues }) !== assessment_sha256) fail();
+}
+export async function verifyExport(v: ClinicalExport, detail: ClinicalDetail): Promise<void> {
+  const b = v.body;
+  if (!detail.export_available || v.packet_id !== detail.packet_id || b.packet_id !== detail.packet_id || b.version !== detail.version || b.revision !== detail.revision || b.input_sha256 !== detail.input_sha256 || b.assessment.assessment_sha256 !== detail.assessment.assessment_sha256 || b.coordinator_review.review_id !== detail.workflow.coordinator_review?.review_id || b.clinician_review.review_id !== detail.review?.review_id || await digest(b.packet) !== detail.input_sha256 || await digest(b) !== v.body_sha256) throw new Error("Inconsistent export context.");
+  if (canonicalJSON(b.sources) !== canonicalJSON(detail.workflow.sources) || canonicalJSON(b.assessment) !== canonicalJSON(detail.assessment) || b.coordinator_review.comment !== detail.workflow.coordinator_review?.comment || b.coordinator_review.assessment_sha256 !== detail.assessment.assessment_sha256 || b.clinician_review.comment !== detail.review?.comment || b.clinician_review.input_sha256 !== detail.input_sha256) throw new Error("Inconsistent export review.");
+}

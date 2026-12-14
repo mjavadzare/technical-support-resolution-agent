@@ -1,5 +1,6 @@
 from django.urls import include, path
 
+from clinical.browser import workspace as clinical_workspace
 from support.dashboard import dashboard
 from support.downloads import LocalizedReportView, sample_download
 from support.health import live, operations, ready
@@ -27,6 +28,7 @@ from support.views import (
 )
 
 urlpatterns = [
+    path("clinical/", clinical_workspace),
     path("api/clinical/v1/", include("clinical.urls")),
     path("", dashboard, name="workspace"),
     path("api/i18n/<str:language>/", language_catalog),

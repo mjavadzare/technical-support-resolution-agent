@@ -3,7 +3,7 @@ WORKDIR /build
 COPY package.json package-lock.json tsconfig.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY frontend ./frontend
-RUN mkdir -p support/static/support && npm run build
+RUN mkdir -p support/static/support clinical/static/clinical && npm run build
 
 FROM python:3.13-slim
 ARG SOURCE_REVISION=unknown
@@ -17,6 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && chown app:app /app /run/resolve /app/artifacts
 COPY --chown=app:app . .
 COPY --from=frontend --chown=app:app /build/support/static/support/workspace.js ./support/static/support/workspace.js
+COPY --from=frontend --chown=app:app /build/clinical/static/clinical/workspace.js ./clinical/static/clinical/workspace.js
 USER app
 RUN DJANGO_SETTINGS_MODULE=support_agent.build_settings python manage.py collectstatic --noinput
 ENV DJANGO_SETTINGS_MODULE=support_agent.production_settings

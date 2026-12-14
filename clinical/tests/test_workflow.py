@@ -8,14 +8,15 @@ from django.test import TestCase, override_settings
 from clinical.contracts import input_digest
 from clinical.fixtures import traceable_example
 from clinical.models import AdministrativeReview, CoordinatorReview, PacketExport, ReferralPacket
-from clinical.tests.test_api import ROOT, ClinicalAPITests
+from clinical.tests import test_api as helpers
+from clinical.tests.test_api import ROOT
 
 
 @override_settings(CLINICAL_SANDBOX_ENABLED=True)
 class TraceableWorkflowTests(TestCase):
-    setUp = ClinicalAPITests.setUp
-    login = ClinicalAPITests.login
-    review_body = ClinicalAPITests.review_body
+    setUp = helpers.ClinicalAPITests.setUp
+    login = helpers.ClinicalAPITests.login
+    review_body = helpers.ClinicalAPITests.review_body
 
     def create(self, language="en", missing=False):
         self.login(self.coordinator)

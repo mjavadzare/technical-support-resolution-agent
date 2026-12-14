@@ -51,7 +51,7 @@ def validate_evidence(payload, evidence):
 
 def trace_assessment(packet, base):
     validate_evidence(packet.payload, packet.evidence)
-    missing = [field for field, citation in packet.evidence.items() if citation is None]
+    missing = [field for field in FIELDS if packet.evidence[field] is None]
     core = {
         **{key: value for key, value in base.items() if key != "assessment_sha256"},
         "traceability": {

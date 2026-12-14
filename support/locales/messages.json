@@ -325,9 +325,9 @@
   ],
   "Human review": [
     "بازبینی انسانی",
-    "Menselijke beoordeling",
+    "Menselijke controle",
     "Menschliche Prüfung",
-    "人によるレビュー"
+    "人による確認"
   ],
   "Start AI investigation": [
     "شروع بررسی با هوش مصنوعی",
@@ -2088,10 +2088,10 @@
     "患者参照の不一致"
   ],
   "Administratively complete": [
-    "تکمیل اداری تأیید شد",
-    "Administratief volledig",
-    "Administrativ vollständig",
-    "事務的な完備を確認済み"
+    "بازبینی اداری تکمیل شد",
+    "Administratief afgerond",
+    "Administrativ abgeschlossen",
+    "事務確認完了"
   ],
   "Blocked": [
     "متوقف‌شده",
@@ -2128,5 +2128,365 @@
     "Bronmanifesten, kwaliteitscontroles en bewijs van veilige herhaling.",
     "Quellmanifeste, Qualitätsprüfungen und Nachweise sicherer Wiederholung.",
     "ソース一覧、品質確認、リプレイ検証の証跡。"
+  ],
+  "Referral workspace": [
+    "فضای کاری ارجاع",
+    "Verwijswerkruimte",
+    "Überweisungsarbeitsbereich",
+    "紹介ワークスペース"
+  ],
+  "Synthetic sandbox. Administrative review only; medical content is not assessed.": [
+    "محیط آزمایشی با دادهٔ مصنوعی. فقط بازبینی اداری؛ محتوای پزشکی ارزیابی نمی‌شود.",
+    "Testomgeving met fictieve gegevens. Alleen administratieve controle; medische inhoud wordt niet beoordeeld.",
+    "Testumgebung mit synthetischen Daten. Nur administrative Prüfung; medizinische Inhalte werden nicht bewertet.",
+    "合成データの検証環境です。事務確認のみで、医療内容は評価しません。"
+  ],
+  "Review a referral with its sources": [
+    "بازبینی ارجاع همراه با منابع",
+    "Controleer een verwijzing met de bronnen",
+    "Überweisung mit Quellen prüfen",
+    "出典とともに紹介を確認"
+  ],
+  "Use a coordinator token to inspect sources and create corrections. Use a clinician token for the final administrative review and export.": [
+    "با توکن هماهنگ‌کننده منابع را بررسی و اصلاح کنید. برای بازبینی نهایی اداری و دریافت خروجی، از توکن نقش پزشک استفاده کنید.",
+    "Gebruik een coördinatortoken om bronnen te controleren en correcties te maken. Gebruik een clinicustoken voor de laatste administratieve controle en export.",
+    "Mit einem Koordinator-Token Quellen prüfen und Korrekturen erstellen. Für die abschließende administrative Prüfung und den Export ein Arzt-Token verwenden.",
+    "コーディネーター用トークンで出典を確認・修正します。最終的な事務確認とエクスポートには医師役のトークンを使います。"
+  ],
+  "Clinical sandbox token": [
+    "توکن محیط آزمایشی بالینی",
+    "Token voor klinische testomgeving",
+    "Token für die klinische Testumgebung",
+    "臨床検証環境のトークン"
+  ],
+  "Tokens stay in this tab's memory. Disconnecting clears the workspace.": [
+    "توکن فقط در حافظهٔ این تب می‌ماند. قطع اتصال فضای کاری را پاک می‌کند.",
+    "Tokens blijven in het geheugen van dit tabblad. Bij verbreken wordt de werkruimte gewist.",
+    "Token bleiben im Speicher dieses Tabs. Beim Trennen wird der Arbeitsbereich geleert.",
+    "トークンはこのタブのメモリにのみ保持されます。切断すると作業内容を消去します。"
+  ],
+  "1. Inspect each source. 2. Coordinator accepts source links. 3. Clinician reviews and exports. A correction starts a new review.": [
+    "۱. منابع را بررسی کنید. ۲. هماهنگ‌کننده ارجاع‌ها به منبع را تأیید می‌کند. ۳. پزشک بازبینی و خروجی می‌گیرد. هر اصلاح به بازبینی تازه نیاز دارد.",
+    "1. Controleer elke bron. 2. De coördinator accepteert de bronverwijzingen. 3. De clinicus controleert en exporteert. Een correctie start een nieuwe controle.",
+    "1. Quellen prüfen. 2. Koordinator bestätigt Quellenverweise. 3. Arzt prüft und exportiert. Eine Korrektur erfordert eine neue Prüfung.",
+    "1. 各出典を確認。2. コーディネーターが出典リンクを承認。3. 医師役が確認してエクスポート。修正後は再確認が必要です。"
+  ],
+  "Packets": [
+    "پرونده‌ها",
+    "Dossiers",
+    "Unterlagen",
+    "紹介パケット"
+  ],
+  "Select a packet": [
+    "یک پرونده انتخاب کنید",
+    "Selecteer een dossier",
+    "Unterlagen auswählen",
+    "パケットを選択"
+  ],
+  "Open a synthetic example from the list to inspect its fields and original documents.": [
+    "برای بررسی فیلدها و مدارک اصلی، یک نمونهٔ مصنوعی را از فهرست باز کنید.",
+    "Open een fictief voorbeeld uit de lijst om velden en oorspronkelijke documenten te bekijken.",
+    "Ein synthetisches Beispiel aus der Liste öffnen, um Felder und Originaldokumente anzusehen.",
+    "一覧から合成サンプルを開き、項目と原本を確認してください。"
+  ],
+  "Administrative fields": [
+    "فیلدهای اداری",
+    "Administratieve velden",
+    "Administrative Felder",
+    "事務項目"
+  ],
+  "Source links require an exact text match. This does not verify medical meaning.": [
+    "ارجاع به منبع باید با متن دقیقاً مطابقت داشته باشد. این تطابق معنای پزشکی را تأیید نمی‌کند.",
+    "Bronverwijzingen vereisen een exacte tekstovereenkomst. Dit verifieert geen medische betekenis.",
+    "Quellenverweise erfordern eine exakte Textübereinstimmung. Dies bestätigt keine medizinische Bedeutung.",
+    "出典リンクには文字列の完全一致が必要です。医学的な意味の正しさは検証しません。"
+  ],
+  "Original source": [
+    "منبع اصلی",
+    "Oorspronkelijke bron",
+    "Originalquelle",
+    "原本の出典"
+  ],
+  "Documents in this version": [
+    "مدارک این نسخه",
+    "Documenten in deze versie",
+    "Dokumente dieser Version",
+    "この版の文書"
+  ],
+  "Edits are saved only as a new version. Original documents and previous reviews remain available.": [
+    "ویرایش‌ها فقط در نسخهٔ تازه ذخیره می‌شوند. مدارک اصلی و بازبینی‌های قبلی حفظ می‌شوند.",
+    "Wijzigingen worden alleen als nieuwe versie opgeslagen. Oorspronkelijke documenten en eerdere controles blijven beschikbaar.",
+    "Änderungen werden nur als neue Version gespeichert. Originaldokumente und frühere Prüfungen bleiben erhalten.",
+    "編集内容は新しい版としてのみ保存されます。原本と過去の確認記録は保持されます。"
+  ],
+  "Review note or correction reason": [
+    "یادداشت بازبینی یا دلیل اصلاح",
+    "Controlenotitie of reden voor correctie",
+    "Prüfvermerk oder Korrekturgrund",
+    "確認メモまたは修正理由"
+  ],
+  "I inspected the source links and administrative issues for this exact version.": [
+    "ارجاع‌ها به منابع و مسائل اداری همین نسخه را بررسی کرده‌ام.",
+    "Ik heb de bronverwijzingen en administratieve kwesties van precies deze versie gecontroleerd.",
+    "Ich habe die Quellenverweise und administrativen Punkte genau dieser Version geprüft.",
+    "この版の出典リンクと事務上の問題を確認しました。"
+  ],
+  "Create corrected version": [
+    "ساخت نسخهٔ اصلاح‌شده",
+    "Gecorrigeerde versie maken",
+    "Korrigierte Version erstellen",
+    "修正版を作成"
+  ],
+  "Accept source links": [
+    "تأیید ارجاع‌ها به منابع",
+    "Bronverwijzingen accepteren",
+    "Quellenverweise bestätigen",
+    "出典リンクを承認"
+  ],
+  "Complete administrative review": [
+    "ثبت بازبینی اداری نهایی",
+    "Administratieve controle afronden",
+    "Administrative Prüfung abschließen",
+    "事務確認を完了"
+  ],
+  "Download reviewed packet": [
+    "دریافت پروندهٔ بازبینی‌شده",
+    "Gecontroleerd dossier downloaden",
+    "Geprüfte Unterlagen herunterladen",
+    "確認済みパケットをダウンロード"
+  ],
+  "Patient identifier": [
+    "شناسهٔ بیمار",
+    "Patiëntidentificatie",
+    "Patientenkennung",
+    "患者識別子"
+  ],
+  "Referrer": [
+    "ارجاع‌دهنده",
+    "Verwijzer",
+    "Überweisende Stelle",
+    "紹介元"
+  ],
+  "Receiving service": [
+    "واحد دریافت‌کننده",
+    "Ontvangende afdeling",
+    "Empfangende Abteilung",
+    "紹介先部門"
+  ],
+  "Authored date": [
+    "تاریخ تنظیم",
+    "Opsteldatum",
+    "Erstellungsdatum",
+    "作成日"
+  ],
+  "Needs clarification": [
+    "نیازمند رفع ابهام",
+    "Verduidelijking nodig",
+    "Klärung erforderlich",
+    "確認が必要"
+  ],
+  "Ready for administrative review": [
+    "آمادهٔ بازبینی اداری",
+    "Gereed voor administratieve controle",
+    "Bereit zur administrativen Prüfung",
+    "事務確認の準備完了"
+  ],
+  "Refresh the packet and check your access.": [
+    "پرونده را تازه‌سازی و دسترسی خود را بررسی کنید.",
+    "Vernieuw het dossier en controleer uw toegang.",
+    "Unterlagen aktualisieren und Zugriff prüfen.",
+    "パケットを更新し、アクセス権を確認してください。"
+  ],
+  "No accepted source link": [
+    "ارجاع تأییدشده‌ای به منبع وجود ندارد",
+    "Geen geaccepteerde bronverwijzing",
+    "Kein bestätigter Quellenverweis",
+    "承認済みの出典リンクはありません"
+  ],
+  "Save a corrected version before reviewing. Both reviews will restart.": [
+    "پیش از بازبینی، نسخهٔ اصلاح‌شده را ذخیره کنید. هر دو بازبینی از نو لازم می‌شوند.",
+    "Sla vóór controle een gecorrigeerde versie op. Beide controles beginnen opnieuw.",
+    "Vor der Prüfung eine korrigierte Version speichern. Beide Prüfungen beginnen erneut.",
+    "確認前に修正版を保存してください。両方の確認をやり直します。"
+  ],
+  "Historical version. Open the current version to continue.": [
+    "این نسخه تاریخی است. برای ادامه نسخهٔ فعلی را باز کنید.",
+    "Historische versie. Open de huidige versie om door te gaan.",
+    "Historische Version. Zum Fortfahren die aktuelle Version öffnen.",
+    "過去の版です。続行するには現在の版を開いてください。"
+  ],
+  "Clarify missing fields or source links, then save a corrected version.": [
+    "فیلدها یا ارجاع‌های نامشخص را روشن کنید، سپس نسخهٔ اصلاح‌شده را ذخیره کنید.",
+    "Verduidelijk ontbrekende velden of bronverwijzingen en sla een gecorrigeerde versie op.",
+    "Fehlende Felder oder Quellenverweise klären und eine korrigierte Version speichern.",
+    "不明な項目や出典リンクを確認してから修正版を保存してください。"
+  ],
+  "Coordinator: inspect the four source links, write a note and accept them.": [
+    "هماهنگ‌کننده: چهار ارجاع به منبع را بررسی کنید، یادداشت بنویسید و تأیید کنید.",
+    "Coördinator: controleer de vier bronverwijzingen, schrijf een notitie en accepteer ze.",
+    "Koordinator: vier Quellenverweise prüfen, Vermerk schreiben und bestätigen.",
+    "コーディネーター：4つの出典リンクを確認し、メモを記入して承認してください。"
+  ],
+  "Clinician: inspect this version and complete the administrative review.": [
+    "پزشک: این نسخه را بررسی و بازبینی اداری را تکمیل کنید.",
+    "Clinicus: controleer deze versie en rond de administratieve controle af.",
+    "Arzt: diese Version prüfen und die administrative Prüfung abschließen.",
+    "医師役：この版を確認し、事務確認を完了してください。"
+  ],
+  "Both reviews are recorded. The clinician can download this synthetic snapshot.": [
+    "هر دو بازبینی ثبت شده‌اند. پزشک می‌تواند این نسخهٔ مصنوعی را دریافت کند.",
+    "Beide controles zijn vastgelegd. De clinicus kan deze fictieve momentopname downloaden.",
+    "Beide Prüfungen sind erfasst. Der Arzt kann diese synthetische Momentaufnahme herunterladen.",
+    "両方の確認を記録しました。医師役がこの合成スナップショットをダウンロードできます。"
+  ],
+  "Previous version": [
+    "نسخهٔ قبلی",
+    "Vorige versie",
+    "Vorherige Version",
+    "前の版"
+  ],
+  "Next version": [
+    "نسخهٔ بعدی",
+    "Volgende versie",
+    "Nächste Version",
+    "次の版"
+  ],
+  "Historical version": [
+    "نسخهٔ تاریخی",
+    "Historische versie",
+    "Historische Version",
+    "過去の版"
+  ],
+  "Source link missing": [
+    "ارجاع به منبع موجود نیست",
+    "Bronverwijzing ontbreekt",
+    "Quellenverweis fehlt",
+    "出典リンクなし"
+  ],
+  "Source document": [
+    "مدرک منبع",
+    "Brondocument",
+    "Quelldokument",
+    "出典文書"
+  ],
+  "Unknown source": [
+    "منبع نامشخص",
+    "Onbekende bron",
+    "Unbekannte Quelle",
+    "出典不明"
+  ],
+  "Inspect accepted source": [
+    "مشاهدهٔ منبعِ فیلد ثبت‌شده",
+    "Vastgelegde bron bekijken",
+    "Erfasste Quelle ansehen",
+    "記録済みの出典を確認"
+  ],
+  "Referral letter": [
+    "نامهٔ ارجاع",
+    "Verwijsbrief",
+    "Überweisungsschreiben",
+    "紹介状"
+  ],
+  "Attachment": [
+    "پیوست",
+    "Bijlage",
+    "Anlage",
+    "添付文書"
+  ],
+  "Document patient reference": [
+    "شناسهٔ بیمار در مدرک",
+    "Patiëntverwijzing in document",
+    "Patientenbezug im Dokument",
+    "文書内の患者識別子"
+  ],
+  "Document text": [
+    "متن مدرک",
+    "Documenttekst",
+    "Dokumenttext",
+    "文書本文"
+  ],
+  "Coordinator review": [
+    "بازبینی هماهنگ‌کننده",
+    "Controle door coördinator",
+    "Koordinatorprüfung",
+    "コーディネーターの確認"
+  ],
+  "Clinician administrative review": [
+    "بازبینی اداری پزشک",
+    "Administratieve controle door clinicus",
+    "Administrative Prüfung durch Arzt",
+    "医師役による事務確認"
+  ],
+  "Choose Inspect accepted source beside a field.": [
+    "کنار یک فیلد، «مشاهدهٔ منبعِ فیلد ثبت‌شده» را انتخاب کنید.",
+    "Kies Vastgelegde bron bekijken naast een veld.",
+    "Neben einem Feld Erfasste Quelle ansehen wählen.",
+    "項目の横にある「記録済みの出典を確認」を選んでください。"
+  ],
+  "No packets": [
+    "پرونده‌ای وجود ندارد",
+    "Geen dossiers",
+    "Keine Unterlagen",
+    "パケットはありません"
+  ],
+  "Packet loaded.": [
+    "پرونده باز شد.",
+    "Dossier geladen.",
+    "Unterlagen geladen.",
+    "パケットを読み込みました。"
+  ],
+  "The selected source must contain the exact field value.": [
+    "منبع انتخاب‌شده باید دقیقاً شامل مقدار فیلد باشد.",
+    "De geselecteerde bron moet de exacte veldwaarde bevatten.",
+    "Die ausgewählte Quelle muss den exakten Feldwert enthalten.",
+    "選択した出典には項目の値と完全一致する文字列が必要です。"
+  ],
+  "Downloaded a synthetic snapshot with both reviews and its checksum.": [
+    "نسخهٔ مصنوعی همراه با هر دو بازبینی و هش آن دریافت شد.",
+    "Een fictieve momentopname met beide controles en controlesom is gedownload.",
+    "Synthetische Momentaufnahme mit beiden Prüfungen und Prüfsumme heruntergeladen.",
+    "両方の確認記録とチェックサムを含む合成スナップショットをダウンロードしました。"
+  ],
+  "Saved.": [
+    "ذخیره شد.",
+    "Opgeslagen.",
+    "Gespeichert.",
+    "保存しました。"
+  ],
+  "Disconnected.": [
+    "اتصال قطع شد.",
+    "Verbinding verbroken.",
+    "Verbindung getrennt.",
+    "切断しました。"
+  ],
+  "Coordinator": [
+    "هماهنگ‌کننده",
+    "Coördinator",
+    "Koordinator",
+    "コーディネーター"
+  ],
+  "Clinician": [
+    "پزشک",
+    "Clinicus",
+    "Arzt",
+    "医師役"
+  ],
+  "Connect": [
+    "اتصال",
+    "Verbinden",
+    "Verbinden",
+    "接続"
+  ],
+  "Version": [
+    "نسخه",
+    "Versie",
+    "Version",
+    "版"
+  ],
+  "Discard edits": [
+    "کنار گذاشتن ویرایش‌ها",
+    "Wijzigingen verwerpen",
+    "Änderungen verwerfen",
+    "編集を破棄"
   ]
 }

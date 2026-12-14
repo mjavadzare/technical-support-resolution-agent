@@ -8,7 +8,7 @@ Resolve follows a failed CSV upload through investigation, a proposed retry or c
 
 **Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [English demo](docs/demo-script.md) · [hiring/interview kit](docs/hiring-kit.md).
 
-**Clinical direction:** [C1 synthetic referral API and free demo](docs/clinical-c1.md) · [phases C1–C7](docs/clinical-direction.md) · [job requirements and current evidence](docs/job-skills-mapping.md) · [TU/e data-infrastructure mapping](docs/clinical-data-infrastructure.md). C1 is a separate synthetic sandbox; its browser review interface is planned for C2. The existing browser demo remains the support simulator.
+**Clinical direction:** [C2 source-review workspace and local setup](docs/clinical-c2.md) · [C1 API and acceptance demo](docs/clinical-c1.md) · [phases C1–C7](docs/clinical-direction.md) · [job requirements](docs/job-skills-mapping.md) · [TU/e infrastructure mapping](docs/clinical-data-infrastructure.md). The clinical sandbox has separate roles, immutable document snapshots and reviewed exports. English, Persian, Dutch, German and Japanese UI flows use strict TypeScript contracts. Clinical functionality remains disabled in ordinary and production profiles; the separate browser profile is local and synthetic only.
 
 ## Run the reviewer demo
 
@@ -35,6 +35,7 @@ For the interactive UI, follow the [four-case operator demo](docs/operator-works
 | Evaluation discipline | Rules baseline 45/45 on authored development/validation cases; [raw reference](evaluation/reports/rules-v1-dev-validation.json); holdout untouched |
 | Regression review | Matched report/grader fingerprints, critical-failure gates and template-level uncertainty; [collected scorecard](evaluation/reports/review-gates-v1/README.md) correctly blocks eligibility on insufficient evidence |
 | Clinical C1 foundation | Separate synthetic referral contracts/roles, source manifests, administrative quality and exact-context review; 15 authored examples and 171 acceptance checks; [reference](docs/evidence/clinical-c1-v1/README.md); medical quality unassessed |
+| Clinical C2 workflow | Four literal source-linked administrative fields, immutable correction lineage, separate coordinator/clinician reviews and replay-safe checksummed exports; [implementation and setup](docs/clinical-c2.md); no medical quality or deployment claim |
 | Context experiment | 135 paired trials / 270 replays, zero semantic changes, 0.80% fewer cumulative synthetic context bytes; [reference](evaluation/reports/context-json-v1/README.md); no measured token/cost saving |
 
 ```mermaid

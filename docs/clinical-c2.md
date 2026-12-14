@@ -28,4 +28,29 @@ All endpoints retain token authentication, fresh clinical organization/role chec
 
 Mutation UUIDs support identical retries. Conflicting reuse fails. Export rechecks current context and permissions on every retry, stores one artifact per requester/packet/request UUID and returns the same artifact for a successful identical replay. Nothing is sent externally. Replaced snapshots cannot replay an export as current. Trusted database administrators can bypass ORM immutability; service checks detect input, review-context and artifact corruption, but this is not tamper-proof storage against a database administrator.
 
-Browser setup, verification results and remaining limits will be recorded when the C2 interface is completed.
+## Local browser setup
+
+Run from the repository root with the existing Python environment and Node 24–26:
+
+```powershell
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+python manage.py seed_clinical_browser --settings=support_agent.clinical_browser_settings
+python manage.py runserver 127.0.0.1:8002 --noreload --settings=support_agent.clinical_browser_settings
+```
+
+Open http://127.0.0.1:8002/?lang=fa. The dedicated profile skips the application .env, blanks model credentials, uses an in-memory broker and writes only artifacts/clinical-browser.sqlite3. It exposes no support API and rejects non-loopback client addresses. Seed credentials are written to the ignored local artifacts/clinical-browser-credentials.json; never commit or share that file. Seeding again reuses existing examples and tokens, preserving local review history. This Django development server is not a deployment configuration.
+
+Connect with the coordinator token. Select an example, inspect each original source, write a review note and explicitly acknowledge the exact version before accepting its source links. Examples with an unknown source require selecting the source document and saving a corrected version first. The source must contain the exact field value; citation offsets use Unicode code points, including Persian joiners and Japanese/astral characters.
+
+Disconnect, connect with the clinician token and open the current corrected version. Inspect it, record the administrative review, then download the JSON snapshot. To test invalidation, return to the coordinator role and edit an attachment: the successor requires both reviews again; the historical version retains its reviews but offers no export. Already downloaded snapshots remain historical files.
+
+The TypeScript boundary validates real Django responses, literal citation ranges, source/input/assessment hashes and matched export context. Tokens stay in tab memory; disconnect clears drafts and records. Language changes preserve drafts; explicit Discard edits abandons them. Mutations are disabled while drafts are unsaved or responses fail validation. Identical in-tab retries reuse request UUIDs. The five translated interfaces are engineering fixtures, not evidence of human language quality or clinical validation.
+
+## Verification and limits
+
+Run npm test before Python tests to enable cross-runtime checks, then python manage.py test. The C2 serializer test checks 50 real API DTOs and intentional corruptions across five languages. PostgreSQL-only tests check row-lock behavior for source-review/export replays and competing corrections; SQLite cannot establish those properties.
+
+The API accepts structured synthetic input; the browser edits existing documents and field/source links. It does not upload PDF/OCR files, extract facts with a model, add clinical recommendations, integrate registries or provide a FHIR export. Literal matching is a deterministic baseline for C3, not clinical source entailment. No reviewer-time, patient-benefit or cost-saving result has been measured.
+
+Policy/source fingerprint changes invalidate existing review contexts and fail closed. This sandbox does not automatically migrate prior approvals across code/policy releases; a governed review-migration workflow remains operational work for C6. There is no real-patient deployment authorization.

@@ -1,0 +1,312 @@
+import type * as z from "zod";
+import { catalogSchema, decode, errorSchema, languageSchema } from "./contracts";
+import { createResolveLocale } from "./locale";
+import {
+  clinicalDetailSchema, clinicalExportSchema, clinicalIdentitySchema, clinicalQueueSchema,
+  canonicalJSON, digest, fields, fieldValues, verifyClinicalDetail, verifyExport,
+  type ClinicalDetail, type ClinicalIdentity, type Evidence, type Field, type Packet,
+} from "./clinical-contracts";
+
+function element<T extends HTMLElement>(id: string, tag: { new(...args: never[]): T }): T {
+  const result = document.getElementById(id);
+  if (!(result instanceof tag)) throw new Error("Missing clinical workspace element.");
+  return result;
+}
+const el = {
+  login: element("login-panel", HTMLElement), form: element("login-form", HTMLFormElement),
+  token: element("token", HTMLInputElement), connect: element("connect", HTMLButtonElement),
+  disconnect: element("disconnect", HTMLButtonElement), language: element("language", HTMLSelectElement),
+  workspace: element("workspace", HTMLElement), identity: element("identity", HTMLElement),
+  queue: element("queue", HTMLElement), page: element("page", HTMLElement),
+  previous: element("previous", HTMLButtonElement), next: element("next", HTMLButtonElement),
+  refresh: element("refresh", HTMLButtonElement), status: element("status", HTMLElement),
+  detail: element("detail", HTMLElement), empty: element("empty", HTMLElement),
+  title: element("packet-title", HTMLElement), state: element("packet-state", HTMLElement),
+  step: element("next-step", HTMLElement), historyNote: element("history-note", HTMLElement),
+  history: element("history", HTMLElement), issues: element("issues", HTMLElement),
+  fields: element("fields", HTMLElement), documents: element("documents", HTMLElement),
+  sourceLabel: element("source-label", HTMLElement), sourceText: element("source-text", HTMLElement),
+  reviews: element("reviews", HTMLElement), comment: element("comment", HTMLTextAreaElement),
+  ack: element("ack", HTMLInputElement), save: element("save-revision", HTMLButtonElement),
+  accept: element("accept-sources", HTMLButtonElement), complete: element("complete", HTMLButtonElement),
+  export: element("export", HTMLButtonElement), exportResult: element("export-result", HTMLElement),
+  discard: element("discard", HTMLButtonElement),
+};
+const locale = createResolveLocale(decode(catalogSchema, JSON.parse(element("locale-catalog", HTMLScriptElement).textContent ?? "")));
+const t = locale.t;
+const labels: Record<Field, string> = { patient_id: "Patient identifier", referrer: "Referrer", receiving_service: "Receiving service", authored_on: "Authored date" };
+const states = { needs_clarification: "Needs clarification", ready_for_clinician_review: "Ready for administrative review", administratively_complete: "Administratively complete" };
+const issueMessages: Record<string, string> = {
+  MISSING_REFERRER: "The referring service is unknown.",
+  MISSING_RECEIVING_SERVICE: "The receiving service is unknown.",
+  MISSING_AUTHORED_DATE: "The referral document date is unknown.",
+  REFERRAL_LETTER_REQUIRED: "Exactly one referral letter is required for this sandbox checklist.",
+  MISSING_REFERENCED_DOCUMENT: "A referenced attachment is missing.",
+  UNREFERENCED_DOCUMENT: "An attachment is not listed in the referral manifest.",
+  ATTACHMENT_KIND_MISMATCH: "A referenced attachment is not marked as an attachment.",
+  MISSING_DOCUMENT_SUBJECT: "The document subject is unknown and requires human clarification.",
+  DOCUMENT_SUBJECT_MISMATCH: "The document and packet have different patient references.",
+};
+let token = "", identity: ClinicalIdentity | null = null, detail: ClinicalDetail | null = null;
+let draft: Packet | null = null, dirty = false, busy = false, offset = 0, total = 0, epoch = 0, sequence = 0, queueSequence = 0;
+let session = new AbortController(), languageSequence = 0;
+const choices = new Map<Field, string | null>(), faults = new Set<string>(), requests = new Map<string, string>();
+let shownField: Field | null = null;
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
+  const result = document.createElement(tag);
+  if (text !== undefined) result.textContent = text;
+  return result;
+}
+function message(source: string, error = false) { el.status.textContent = t(source); el.status.classList.toggle("error", error); }
+function translate() {
+  document.documentElement.lang = locale.pack.language; document.documentElement.dir = locale.pack.direction;
+  document.title = t("Referral workspace");
+  document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(item => { item.textContent = t(item.dataset["i18n"] ?? ""); });
+}
+function controls() {
+  el.workspace.setAttribute("aria-busy", String(busy));
+  const d = detail, coordinator = identity?.role === "coordinator";
+  const blocked = busy || faults.size > 0 || !d?.is_current;
+  const note = [...el.comment.value.trim()].length >= 10 && [...el.comment.value].length <= 2000;
+  el.save.hidden = el.accept.hidden = !coordinator; el.complete.hidden = el.export.hidden = coordinator || !identity;
+  el.save.disabled = blocked || !dirty || !note;
+  el.accept.disabled = blocked || dirty || !note || !el.ack.checked || !d?.assessment.traceability.source_ready || !d.assessment.administrative_ready || Boolean(d.workflow.coordinator_review);
+  el.complete.disabled = blocked || dirty || !note || !el.ack.checked || !d?.workflow.coordinator_review || Boolean(d.review);
+  el.export.disabled = blocked || dirty || !d?.export_available;
+  el.refresh.disabled = busy || dirty; el.previous.disabled = busy || dirty || offset === 0; el.next.disabled = busy || dirty || offset + 10 >= total;
+  el.discard.hidden = !coordinator; el.discard.disabled = busy || !dirty;
+  el.comment.disabled = busy || !d?.is_current; el.ack.disabled = busy || dirty || !d?.is_current;
+  el.queue.querySelectorAll<HTMLButtonElement>("button").forEach(button => { button.disabled = busy || dirty; });
+  el.history.querySelectorAll<HTMLButtonElement>("button").forEach(button => { button.disabled = busy || dirty; });
+}
+async function api<T>(path: string, schema: z.ZodType<T>, key: string, body?: unknown): Promise<T> {
+  const captured = epoch;
+  const response = await fetch("/api/clinical/v1/" + path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { Authorization: "Token " + token, "Content-Type": "application/json", "Accept-Language": locale.pack.language },
+    cache: "no-store", credentials: "omit", signal: AbortSignal.any([session.signal, AbortSignal.timeout(20000)]),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  let value: unknown;
+  try { value = await response.json(); } catch {
+    if (captured === epoch && response.ok) faults.add(key);
+    throw new Error(t("The service returned an incompatible response. Refresh the page or contact the maintainer."));
+  }
+  if (captured !== epoch) throw new DOMException("Obsolete request", "AbortError");
+  if (!response.ok) {
+    const error = errorSchema.safeParse(value);
+    throw new Error(error.success ? error.data.error.message ?? t("Refresh the packet and check your access.") : t("Refresh the packet and check your access."));
+  }
+  const decoded = schema.safeParse(value);
+  if (!decoded.success) { faults.add(key); controls(); throw new Error(t("The service returned an incompatible response. Refresh the page or contact the maintainer.")); }
+  return decoded.data;
+}
+function handle(error: unknown) {
+  if (error instanceof DOMException && error.name === "AbortError") return;
+  el.status.textContent = error instanceof Error ? error.message : t("Refresh the packet and check your access.");
+  el.status.classList.add("error");
+}
+function resetDraft(value: ClinicalDetail) {
+  detail = value; draft = structuredClone(value.packet); dirty = false; shownField = null; choices.clear();
+  fields.forEach(field => choices.set(field, value.assessment.traceability.evidence[field]?.document_id ?? null));
+  el.comment.value = ""; el.ack.checked = false; el.exportResult.textContent = "";
+}
+function showSource(field: Field) {
+  shownField = field; const d = detail, citation = d?.assessment.traceability.evidence[field];
+  el.sourceText.replaceChildren();
+  const doc = d?.packet.documents.find(item => item.document_id === citation?.document_id);
+  if (!doc || !citation || !d) { el.sourceLabel.textContent = t("No accepted source link"); return; }
+  el.sourceLabel.textContent = t(labels[field]) + " · " + doc.document_id + " · " + t("Version") + " " + locale.number(d.revision) + " · " + locale.number(citation.start) + "–" + locale.number(citation.end);
+  const points = [...doc.text];
+  el.sourceText.append(document.createTextNode(points.slice(0, citation.start).join("")), node("mark", points.slice(citation.start, citation.end).join("")), document.createTextNode(points.slice(citation.end).join("")));
+}
+function changed() { dirty = true; el.ack.checked = false; controls(); el.step.textContent = t("Save a corrected version before reviewing. Both reviews will restart."); }
+function renderDetail() {
+  const d = detail, p = draft;
+  el.detail.hidden = !d; el.empty.hidden = Boolean(d);
+  if (!d || !p) return;
+  const editable = identity?.role === "coordinator" && d.is_current && !busy && faults.size === 0;
+  el.title.textContent = d.synthetic_referral_id + " · " + t("Version") + " " + locale.number(d.revision);
+  el.state.textContent = t(states[d.state]);
+  el.step.textContent = t(!d.is_current ? "Historical version. Open the current version to continue." : dirty ? "Save a corrected version before reviewing. Both reviews will restart." : !d.assessment.administrative_ready || !d.assessment.traceability.source_ready ? "Clarify missing fields or source links, then save a corrected version." : !d.workflow.coordinator_review ? "Coordinator: inspect the four source links, write a note and accept them." : !d.review ? "Clinician: inspect this version and complete the administrative review." : "Both reviews are recorded. The clinician can download this synthetic snapshot.");
+  el.historyNote.textContent = d.workflow.correction_comment;
+  el.history.replaceChildren();
+  for (const [id, label] of [[d.workflow.parent_id, "Previous version"], [d.workflow.successor_id, "Next version"]] as const) if (id) {
+    const button = node("button", t(label)); button.onclick = () => { if (!busy) void openPacket(id); }; el.history.append(button);
+  }
+  el.issues.replaceChildren();
+  d.assessment.issues.forEach(issue => {
+    const item = node("li", t(issueMessages[issue.code] ?? issue.message ?? issue.code));
+    item.append(node("small", " " + issue.pointers.join(" · "))); el.issues.append(item);
+  });
+  d.assessment.traceability.missing_sources.forEach(field => el.issues.append(node("li", t("Source link missing") + ": " + t(labels[field]))));
+  el.fields.replaceChildren();
+  const values = fieldValues(p);
+  fields.forEach(field => {
+    const wrapper = node("div"); wrapper.className = "field";
+    const label = node("label", t(labels[field])); label.htmlFor = "field-" + field;
+    const input = node("input"); input.id = label.htmlFor; input.value = values[field] ?? ""; input.dir = "auto";
+    input.maxLength = field === "authored_on" ? 10 : 120; input.readOnly = !editable || field === "patient_id";
+    input.oninput = () => { if (field !== "patient_id") p.referral[field] = input.value || null; changed(); };
+    const selectLabel = node("label", t("Source document")); selectLabel.htmlFor = "source-" + field;
+    const select = node("select"); select.id = selectLabel.htmlFor; select.disabled = !editable;
+    const none = node("option", t("Unknown source")); none.value = ""; select.append(none);
+    p.documents.forEach(doc => { const option = node("option", doc.document_id); option.value = doc.document_id; select.append(option); });
+    select.value = choices.get(field) ?? "";
+    select.onchange = () => { choices.set(field, select.value || null); changed(); };
+    const button = node("button", t("Inspect accepted source")); button.disabled = !d.assessment.traceability.evidence[field];
+    button.onclick = () => showSource(field);
+    wrapper.append(label, input, selectLabel, select, button); el.fields.append(wrapper);
+  });
+  el.documents.replaceChildren();
+  p.documents.forEach((doc, index) => {
+    const wrapper = node("div"); wrapper.className = "document";
+    wrapper.append(node("h3", doc.document_id + " · " + t(doc.kind === "referral_letter" ? "Referral letter" : "Attachment")));
+    const label = node("label", t("Document patient reference")); label.htmlFor = "subject-" + index;
+    const subject = node("input"); subject.id = label.htmlFor; subject.value = doc.patient_reference ?? ""; subject.readOnly = !editable; subject.dir = "ltr"; subject.maxLength = 52;
+    subject.oninput = () => { doc.patient_reference = subject.value || null; changed(); };
+    const textLabel = node("label", t("Document text")); textLabel.htmlFor = "document-" + index;
+    const textarea = node("textarea"); textarea.id = textLabel.htmlFor; textarea.value = doc.text; textarea.rows = 5; textarea.maxLength = 8000; textarea.dir = "auto"; textarea.readOnly = !editable;
+    textarea.oninput = () => { doc.text = textarea.value; changed(); };
+    wrapper.append(label, subject, textLabel, textarea); el.documents.append(wrapper);
+  });
+  el.reviews.replaceChildren();
+  if (d.workflow.coordinator_review) el.reviews.append(node("p", t("Coordinator review") + ": " + d.workflow.coordinator_review.comment));
+  if (d.review) el.reviews.append(node("p", t("Clinician administrative review") + ": " + d.review.comment));
+  if (shownField) showSource(shownField);
+  else { el.sourceLabel.textContent = t("Choose Inspect accepted source beside a field."); el.sourceText.replaceChildren(); }
+  controls();
+}
+async function refreshQueue() {
+  const captured = epoch, request = ++queueSequence, requestedOffset = offset;
+  const data = await api("packets/?offset=" + offset + "&limit=10", clinicalQueueSchema, "queue");
+  if (captured !== epoch || request !== queueSequence || requestedOffset !== offset) return;
+  faults.delete("queue"); total = data.total; el.queue.replaceChildren();
+  for (const row of data.results.filter(row => row.traceable)) {
+    const button = node("button", row.synthetic_referral_id); button.className = "packet";
+    button.dataset["packetId"] = row.packet_id;
+    button.setAttribute("aria-current", String(row.packet_id === detail?.packet_id));
+    button.append(node("small", row.language.toUpperCase() + " · " + t("Version") + " " + locale.number(row.revision) + " · " + t(row.is_current ? states[row.state] : "Historical version")));
+    button.onclick = () => { if (!busy) void openPacket(row.packet_id); }; el.queue.append(button);
+  }
+  el.page.textContent = total ? locale.number(offset + 1) + "–" + locale.number(Math.min(offset + 10, total)) + " / " + locale.number(total) : t("No packets");
+  controls();
+}
+async function openPacket(id: string) {
+  const captured = epoch, request = ++sequence;
+  busy = true; controls();
+  try {
+    const value = await api("packets/" + id + "/", clinicalDetailSchema, "detail");
+    await verifyClinicalDetail(value);
+    if (captured !== epoch || request !== sequence) return;
+    if (value.packet_id !== id) throw new Error(t("Refresh the packet and check your access."));
+    faults.delete("detail"); faults.delete("export"); resetDraft(value); message("Packet loaded.");
+    el.queue.querySelectorAll<HTMLElement>("button").forEach(button => button.setAttribute("aria-current", String(button.dataset["packetId"] === value.packet_id)));
+  } catch (error) {
+    if (captured === epoch && request === sequence) { faults.add("detail"); handle(error); }
+  } finally {
+    if (captured === epoch && request === sequence) { busy = false; renderDetail(); controls(); }
+  }
+}
+function context(d: ClinicalDetail) { return { expected_version: d.version, input_sha256: d.input_sha256, assessment_sha256: d.assessment.assessment_sha256 }; }
+function requestId(key: string, body: unknown) {
+  const identity = key + canonicalJSON(body);
+  let id = requests.get(identity);
+  if (!id) { id = crypto.randomUUID(); if (requests.size >= 30) requests.clear(); requests.set(identity, id); }
+  return id;
+}
+async function draftEvidence(p: Packet): Promise<Evidence> {
+  const evidence: Evidence = { patient_id: null, referrer: null, receiving_service: null, authored_on: null };
+  const values = fieldValues(p);
+  for (const field of fields) {
+    const doc = p.documents.find(doc => doc.document_id === choices.get(field)), value = values[field];
+    if (!doc || value === null) continue;
+    const position = doc.text.indexOf(value);
+    if (position < 0) throw new Error(t("The selected source must contain the exact field value."));
+    const start = [...doc.text.slice(0, position)].length;
+    evidence[field] = { document_id: doc.document_id, document_sha256: await digest(doc), start, end: start + [...value].length };
+  }
+  return evidence;
+}
+async function mutate(action: "source-review" | "complete" | "revisions" | "export") {
+  const d = detail, p = draft, captured = epoch;
+  if (!d || !p || busy || faults.size || !d.is_current) return;
+  busy = true; controls(); renderDetail();
+  try {
+    let body: Record<string, unknown> = { ...context(d) };
+    if (action !== "export") body["comment"] = el.comment.value;
+    if (action === "revisions") body = { ...body, packet: structuredClone(p), evidence: await draftEvidence(p) };
+    body["request_id"] = requestId(action + d.packet_id, body);
+    const path = "packets/" + d.packet_id + "/" + action + "/";
+    if (action === "export") {
+      const artifact = await api(path, clinicalExportSchema, "export", body);
+      try { await verifyExport(artifact, d); } catch (error) { faults.add("export"); throw error; }
+      if (captured !== epoch) return;
+      faults.delete("export");
+      const url = URL.createObjectURL(new Blob([canonicalJSON(artifact)], { type: "application/json;charset=utf-8" }));
+      const anchor = node("a"); anchor.href = url; anchor.download = "synthetic-referral-" + d.packet_id + "-v" + d.revision + ".json"; anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      el.exportResult.textContent = t("Downloaded a synthetic snapshot with both reviews and its checksum.");
+    } else {
+      const value = await api(path, clinicalDetailSchema, "detail", body);
+      try { await verifyClinicalDetail(value); } catch (error) { faults.add("detail"); throw error; }
+      if (captured !== epoch) return;
+      if (action !== "revisions" ? value.packet_id !== d.packet_id : value.workflow.parent_id !== d.packet_id) throw new Error(t("Refresh the packet and check your access."));
+      faults.delete("detail"); resetDraft(value); await refreshQueue();
+    }
+    message("Saved.");
+  } catch (error) { if (captured === epoch) { handle(error); } }
+  finally { if (captured === epoch) { busy = false; renderDetail(); controls(); } }
+}
+function disconnect() {
+  epoch++; sequence++; session.abort(); session = new AbortController();
+  token = ""; identity = null; detail = null; draft = null; dirty = busy = false; offset = total = 0;
+  choices.clear(); faults.clear(); requests.clear(); el.token.value = ""; el.comment.value = ""; el.ack.checked = false;
+  el.queue.replaceChildren(); el.fields.replaceChildren(); el.documents.replaceChildren(); el.reviews.replaceChildren(); el.sourceText.replaceChildren();
+  el.workspace.hidden = true; el.login.hidden = false; el.disconnect.hidden = true; el.exportResult.textContent = "";
+  el.connect.disabled = false;
+  message("Disconnected."); controls();
+}
+// A token is captured before disconnect clears the password field.
+el.form.onsubmit = event => {
+  event.preventDefault();
+  const value = el.token.value;
+  if (!/^[a-f0-9]{40}$/.test(value) || busy) return;
+  disconnect(); token = value; busy = true; el.connect.disabled = true; const captured = epoch;
+  void (async () => {
+    try {
+      identity = await api("me/", clinicalIdentitySchema, "identity");
+      if (captured !== epoch) return;
+      faults.delete("identity"); el.identity.textContent = identity.organization + " · " + t(identity.role === "coordinator" ? "Coordinator" : "Clinician");
+      el.workspace.hidden = false; el.login.hidden = true; el.disconnect.hidden = false;
+      await refreshQueue(); message("Select a packet");
+    } catch (error) { if (captured === epoch) { disconnect(); handle(error); } }
+    finally { if (captured === epoch) { busy = false; el.connect.disabled = false; controls(); } }
+  })();
+};
+el.disconnect.onclick = disconnect;
+el.discard.onclick = () => { if (!busy && detail) { resetDraft(detail); renderDetail(); } };
+el.refresh.onclick = () => { if (!busy) void (async () => { try { await refreshQueue(); if (detail) await openPacket(detail.packet_id); } catch (error) { handle(error); } })(); };
+el.previous.onclick = () => { if (!busy && offset) { offset -= 10; void refreshQueue().catch(handle); } };
+el.next.onclick = () => { if (!busy && offset + 10 < total) { offset += 10; void refreshQueue().catch(handle); } };
+el.comment.oninput = controls; el.ack.onchange = controls;
+el.save.onclick = () => { if (!el.save.disabled) void mutate("revisions"); };
+el.accept.onclick = () => { if (!el.accept.disabled) void mutate("source-review"); };
+el.complete.onclick = () => { if (!el.complete.disabled) void mutate("complete"); };
+el.export.onclick = () => { if (!el.export.disabled) void mutate("export"); };
+el.language.onchange = () => {
+  const language = languageSchema.parse(el.language.value), captured = epoch, request = ++languageSequence;
+  void (async () => {
+    try {
+      const response = await fetch("/api/i18n/" + language + "/", { cache: "no-store", credentials: "omit", signal: session.signal });
+      if (!response.ok) throw new Error(t("Refresh the packet and check your access."));
+      const pack = decode(catalogSchema, await response.json());
+      if (captured !== epoch || pack.language !== language || request !== languageSequence) return;
+      locale.setPack(pack); translate();
+      const url = new URL(location.href); url.searchParams.set("lang", language); history.replaceState(null, "", url);
+      if (identity) el.identity.textContent = identity.organization + " · " + t(identity.role === "coordinator" ? "Coordinator" : "Clinician");
+      renderDetail(); if (identity) { await refreshQueue(); message(detail ? "Packet loaded." : "Select a packet"); }
+    } catch (error) { if (captured === epoch) handle(error); }
+  })();
+};
+translate(); controls(); el.connect.disabled = false;

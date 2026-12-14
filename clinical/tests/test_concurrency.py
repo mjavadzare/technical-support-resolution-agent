@@ -6,10 +6,18 @@ from uuid import uuid4
 from django.db import connection, connections
 from django.test import TransactionTestCase, override_settings
 
-from clinical.models import AdministrativeReview, ClinicalOrganization, ReferralPacket
+from clinical.fixtures import traceable_example
+from clinical.models import (
+    AdministrativeReview,
+    ClinicalOrganization,
+    CoordinatorReview,
+    PacketExport,
+    ReferralPacket,
+)
 from clinical.services import assessment_for, complete_packet, import_packet
 from clinical.tests.test_api import principal
 from clinical.tests.test_contract import complete_packet as authored_packet
+from clinical.workflow import create_snapshot, export_packet, review_sources
 
 
 @skipUnless(connection.vendor == "postgresql", "Clinical row-lock checks require PostgreSQL.")
@@ -59,3 +67,62 @@ class ClinicalConcurrencyTests(TransactionTestCase):
         self.assertEqual(AdministrativeReview.objects.count(), 1)
         packet.refresh_from_db()
         self.assertEqual((packet.state, packet.version), ("administratively_complete", 2))
+
+    def traceable(self):
+        payload, evidence = traceable_example()
+        return create_snapshot(
+            self.coordinator, request_id=str(uuid4()), packet=payload, evidence=evidence
+        )[0]
+
+    def context(self, packet):
+        packet.refresh_from_db()
+        return {
+            "request_id": str(uuid4()),
+            "expected_version": packet.version,
+            "input_sha256": packet.input_sha256,
+            "assessment_sha256": assessment_for(packet)["assessment_sha256"],
+        }
+
+    def test_same_source_review_and_export_replays_have_one_record_each(self):
+        packet = self.traceable()
+        body = self.context(packet) | {"comment": "Synthetic concurrent source review."}
+        results = self.parallel(lambda: review_sources(self.coordinator, packet.pk, **body))
+        self.assertEqual(sum(created for _, created in results), 1)
+        self.assertEqual(CoordinatorReview.objects.count(), 1)
+        complete_packet(
+            self.clinician,
+            packet.pk,
+            **(self.context(packet) | {"comment": "Synthetic clinician administrative review."}),
+        )
+        body = self.context(packet)
+        results = self.parallel(lambda: export_packet(self.clinician, packet.pk, **body))
+        self.assertEqual(sum(created for _, created in results), 1)
+        self.assertEqual(len({artifact.pk for artifact, _ in results}), 1)
+        self.assertEqual(PacketExport.objects.count(), 1)
+
+    def test_concurrent_different_corrections_cannot_fork_the_snapshot_chain(self):
+        import copy
+
+        from clinical.services import ClinicalPolicyError
+
+        packet = self.traceable()
+        body = self.context(packet)
+        payload = copy.deepcopy(packet.payload)
+        payload["documents"][1]["text"] += " Synthetic correction."
+
+        def attempt():
+            try:
+                create_snapshot(
+                    self.coordinator,
+                    parent_id=packet.pk,
+                    **(body | {"request_id": str(uuid4())}),
+                    packet=payload,
+                    evidence=packet.evidence,
+                    comment="Concurrent synthetic correction.",
+                )
+                return "created"
+            except ClinicalPolicyError as error:
+                return error.policy_code
+
+        self.assertCountEqual(self.parallel(attempt), ["created", "CLINICAL_PACKET_SUPERSEDED"])
+        self.assertEqual(ReferralPacket.objects.filter(parent=packet).count(), 1)
