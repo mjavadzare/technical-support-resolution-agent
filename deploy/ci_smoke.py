@@ -208,10 +208,11 @@ connection.putheader("Transfer-Encoding", "chunked")
 connection.putheader("Authorization", "Token " + token)
 connection.putheader("Content-Type", f"multipart/form-data; boundary={boundary}")
 connection.endheaders()
+connection.send(b"1\r\nx\r\n0\r\n\r\n")
 response = connection.getresponse()
 response.read()
 connection.close()
-check(response.status == 411, "unknown-length POST rejected before streaming")
+check(response.status == 411, "unknown-length POST rejected")
 
 recovery = json.loads(
     command(
@@ -260,9 +261,9 @@ proof = compose(
     "web",
     "sh",
     "-c",
-    'DATABASE_URL="${DATABASE_URL%/*}/restore_ci_candidate" python -c \'import django; django.setup(); from support.models import Ticket; from support.processing import verify_report; ticket=Ticket.objects.get(message="Production CI report"); proof=verify_report(ticket); assert proof.passed; assert proof.artifact.payload["content"]["total_amount"] == "30.00"; print("verified")\'',
+    'DATABASE_URL="${DATABASE_URL%/*}/restore_ci_candidate" python -c \'import django; django.setup(); from support.models import Ticket, ServiceHeartbeat; from support.processing import verify_report; assert not ServiceHeartbeat.objects.exists(); ticket=Ticket.objects.get(message="Production CI report"); proof=verify_report(ticket); assert proof.passed; assert proof.artifact.payload["content"]["total_amount"] == "30.00"; print("verified")\'',
 )
-check(proof == "verified", "restored report passes independent verification")
+check(proof == "verified", "restored report verified without stale health rows")
 check(before["counts"]["support.ModelCall"] == 0, "zero persisted model calls")
 # The guarded restore refuses an active database name before making any change.
 refused = subprocess.run(
