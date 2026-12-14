@@ -31,6 +31,16 @@ class ReplacementSerializer(StrictSerializer):
     expected_job_version = serializers.IntegerField(min_value=1)
 
 
+class SelfPilotFeedbackSerializer(StrictSerializer):
+    request_id = serializers.UUIDField()
+    expected_job_id = serializers.UUIDField()
+    expected_ticket_version = serializers.IntegerField(min_value=1)
+    expected_job_version = serializers.IntegerField(min_value=1)
+    outcome = serializers.ChoiceField(choices=["completed", "blocked"])
+    clarity_rating = serializers.IntegerField(min_value=1, max_value=5)
+    notes = serializers.CharField(min_length=10, max_length=2000)
+
+
 class TicketToolSerializer(StrictSerializer):
     ticket_id = serializers.UUIDField(required=False)
 

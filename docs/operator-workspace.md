@@ -51,7 +51,9 @@ Human reviews are append-only `Feedback` records. They bind the operator, latest
 
 Unsaved review fields survive refreshes. If the job or ticket changes, saving the old context returns `STALE_REVIEW` and preserves the draft. Review the changes before choosing **Load current context**, which resets the form to the investigation's draft. Saving a review retains the submitted request for safe replay; changing fields creates a new request. To begin another review, load current context first.
 
-Handoffs and customer replies are **local records/drafts**. Saving a handoff names a target and escalates the ticket; it does not contact that person or service. A saved customer draft can be copied for delivery through an authorized channel. Corrected-upload linking remains an open S03 capability; waiting for a replacement is not a verified resolution.
+Handoffs and customer replies are **local records/drafts**. Saving a handoff names a target and escalates the ticket; it does not contact that person or service. A saved customer draft can be copied for delivery through an authorized channel.
+
+For a case waiting on an actual CSV validation error, **Correct the CSV** accepts an authorized replacement. The original job remains in history, a new immutable input is linked to the same ticket, and only independent verification can resolve it. A repeated request reuses the recorded job. Unknown outcomes suspend redispatch and block further corrections pending reconciliation. Historical investigations no longer prefill the current review. See [corrected input](corrected-input.md) and the [maintainer self-test](self-pilot.md).
 
 ## API surface and access
 
@@ -62,12 +64,14 @@ Handoffs and customer replies are **local records/drafts**. Saving a handoff nam
 | `GET /api/operator/tickets/{ticket_id}/?offset=0&limit=20` | Read-only case, latest 10 runs/actions/attempts, latest 20 reviews and a page of evidence |
 | `GET /api/operator/tickets/{ticket_id}/?focus={evidence_id}` | Locate a citation's actual evidence page within that ticket; unavailable IDs return 404 |
 | `POST /api/operator/tickets/{ticket_id}/feedback/` | Strict, version-bound append-only human review |
+| `GET/POST /api/tickets/{ticket_id}/replacements/` | Bounded input history / authorized multipart correction with request UUID and expected job/ticket versions |
+| `GET/POST /api/operator/pilots/{session_id}/` | Declared participant's private self-test progress / immutable version-bound feedback |
 
 Evidence pages contain at most 50 observations. Run and review totals indicate bounded history truncation; older records remain stored. Queue/evidence offsets are bounded at 100,000. Existing observation, investigation and approval/execution APIs remain unchanged.
 
 All operator endpoints recheck current membership; customers and foreign-organization principals cannot use them. Private responses and the public application shell set `Cache-Control: no-store`. The shell contains no private case data or tokens. CSP restricts scripts, styles and connections to the same origin; framing is denied, and untrusted text is rendered as text rather than HTML.
 
-The token remains in JavaScript memory only: no cookies, local/session storage, URL parameters or embedded HTML credentials. Disconnect aborts requests and clears private DOM content and form fields; a reload requires reconnecting. Requests omit cookies. This developer-operated token flow and Django development static serving are not a deployed identity solution. TLS, production static serving, identity provisioning/SSO, revocation operations and deployment checks remain Phase 8 gates.
+The token remains in JavaScript memory only: no cookies, local/session storage, URL parameters or embedded HTML credentials. Disconnect aborts requests and clears private DOM content and form fields; a reload requires reconnecting. Requests omit cookies. The Phase 8 Docker bundle adds TLS, manifest assets, scoped provisioning and revocation. Hosting, organizational SSO and observed production operation remain separate gates.
 
 ## Verification
 

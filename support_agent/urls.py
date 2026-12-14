@@ -7,6 +7,7 @@ from support.operator_views import (
     OperatorIdentityView,
     OperatorQueueView,
     OperatorTicketView,
+    SelfPilotView,
 )
 from support.views import (
     ActionExecuteView,
@@ -26,6 +27,7 @@ from support.views import (
 urlpatterns = [
     path("", dashboard, name="workspace"),
     path("api/operator/me/", OperatorIdentityView.as_view()),
+    path("api/operator/pilots/<uuid:session_id>/", SelfPilotView.as_view()),
     path("api/operator/tickets/", OperatorQueueView.as_view()),
     path("api/operator/tickets/<uuid:ticket_id>/", OperatorTicketView.as_view()),
     path("api/operator/tickets/<uuid:ticket_id>/feedback/", OperatorFeedbackView.as_view()),

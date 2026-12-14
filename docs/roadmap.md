@@ -12,7 +12,7 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 | 6 | Operator product | Complete | Operators can investigate, review, approve, correct, and record an internal handoff through the UI |
 | 7 | Quality and cost optimization | Offline study implemented; live/holdout gates pending | Controlled experiments report quality, latency, and cost tradeoffs |
 | 8 | Deployment and operational readiness | Docker/CI candidate validated; hosted gate deferred | Access, recovery, monitoring, release, and backup/restore checks pass |
-| 9 | Real-user pilot | Not started | Real usage and at least one feedback-to-release cycle are documented |
+| 9 | Real-user pilot | Self-test tooling ready; maintainer feedback and external-user gates pending | Real usage and at least one feedback-to-release cycle are documented |
 | 10 | Hiring presentation | Not started | Public reproducibility, English demo, architecture explanation, and measured case study are ready |
 
 Documentation and decision records are maintained throughout. Phase 10 consolidates the evidence rather than postponing documentation until the end.
@@ -56,9 +56,9 @@ Phase 2 verification is recorded in [its validation record](phase-2-validation.m
 | P6-04 | Demo without model access | Four cases in one isolated organization, labeled synthetic proposal and zero model requests |
 | P6-05 | Verification | Browser interactions, PostgreSQL concurrency checks, real Redis/Celery recovery and Docker asset serving |
 
-The Phase 6 handoff is an internal saved record. External delivery and S03 corrected-upload linking remain explicit follow-up work; this completion does not claim the full replacement-upload lifecycle or a production deployment.
+The Phase 6 handoff is an internal saved record. S03 corrected-upload linking was subsequently implemented for the Phase 9 self-test. External delivery remains separate work; a saved handoff does not establish delivery.
 
-Before the Phase 9 pilot, either implement and verify S03 replacement-upload linking (preserved original job, authorized replacement and independently verified new report), or explicitly narrow the pilot to the supported lifecycle. External handoff/message delivery also requires an integration decision and explicit operator authorization; saved records do not establish delivery.
+The Phase 9 prerequisite is implemented through the [corrected-input lifecycle](corrected-input.md): preserved original job, authorized replacement, independently verified new report and replay-safe reconciliation. External handoff/message delivery requires an integration decision and explicit operator authorization.
 
 ## Phase 7 implementation record
 
@@ -88,5 +88,9 @@ The maintainer selected Docker and CI without hosting/model costs. This containe
 - After Phase 6: end-to-end operator workflow in the controlled environment.
 - After Phase 8's hosted gate: a deployed candidate for the pilot; Docker/CI acceptance alone does not establish this.
 - After Phase 9: a product with documented real-use evidence.
+
+## Phase 9 scope
+
+Only the maintainer is currently available to participate. The [predeclared self-test](self-pilot.md) provides a fresh isolated fixture, UI correction/history, append-only participant feedback and a sanitized summary. Automated browser/API acceptance uses separate `automated_acceptance` sessions. No automated run counts as participant evidence. Feedback collection and one observation-to-release-to-retest cycle remain pending until the maintainer actually performs them. External users, live model measurements, hosting and the holdout remain deferred gates.
 
 No release is described as production-proven before real operation has been observed. Broader ticket integrations, autonomous approvals, multi-agent decomposition, and advanced anomaly detection require a later decision informed by pilot findings.

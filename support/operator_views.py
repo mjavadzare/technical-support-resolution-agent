@@ -8,9 +8,15 @@ from rest_framework.response import Response
 from support.access import membership_for, ticket_for, tickets_for
 from support.actions import require_operator
 from support.feedback import record_feedback
-from support.models import Feedback, Ticket, Verification
+from support.models import Feedback, SelfPilotSession, Ticket, Verification
+from support.pilot import session_data, session_for, submit_pilot_feedback
 from support.replacements import replacement_data
-from support.serializers import EvidencePageSerializer, FeedbackSerializer, QueueSerializer
+from support.serializers import (
+    EvidencePageSerializer,
+    FeedbackSerializer,
+    QueueSerializer,
+    SelfPilotFeedbackSerializer,
+)
 from support.views import PrivateAPIView, operator_action_data
 
 
@@ -53,6 +59,13 @@ class OperatorIdentityView(PrivateAPIView):
     def get(self, request):
         require_operator(request.user)
         membership = membership_for(request.user)
+        pilot = (
+            SelfPilotSession.objects.filter(
+                participant=request.user, organization=membership.organization
+            )
+            .order_by("-created_at")
+            .first()
+        )
         return Response(
             {
                 "username": request.user.get_username(),
@@ -60,6 +73,9 @@ class OperatorIdentityView(PrivateAPIView):
                 "role": membership.role,
                 "model_configured": bool(settings.OPENAI_API_KEY and settings.OPENAI_MODEL),
                 "simulator_enabled": settings.SIMULATOR_ENABLED,
+                "execution_mode": "inline" if settings.CELERY_TASK_ALWAYS_EAGER else "worker",
+                "csv_max_bytes": settings.CSV_MAX_BYTES,
+                "self_pilot_id": str(pilot.pk) if pilot else None,
             }
         )
 
@@ -215,3 +231,17 @@ class OperatorFeedbackView(PrivateAPIView):
             feedback_data(Feedback.objects.select_related("operator").get(pk=feedback.pk)),
             status=201 if created else 200,
         )
+
+
+class SelfPilotView(PrivateAPIView):
+    def get(self, request, session_id):
+        return Response(session_data(session_for(request.user, session_id)))
+
+    def post(self, request, session_id):
+        session_for(request.user, session_id)
+        serializer = SelfPilotFeedbackSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        session, created = submit_pilot_feedback(
+            request.user, session_id, **serializer.validated_data
+        )
+        return Response(session_data(session), status=201 if created else 200)

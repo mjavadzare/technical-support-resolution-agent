@@ -388,3 +388,34 @@ class Feedback(IdentifiedModel):
                 name="valid_feedback_disposition",
             ),
         ]
+
+
+class SelfPilotSession(IdentifiedModel):
+    organization = models.ForeignKey(Organization, on_delete=models.PROTECT)
+    participant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    ticket = models.OneToOneField(Ticket, on_delete=models.PROTECT, related_name="self_pilot")
+    plan_version = models.CharField(max_length=32, default="self-pilot-v1")
+    release_id = models.CharField(max_length=40)
+    collection_method = models.CharField(
+        max_length=32,
+        default="self_test",
+        choices=[("self_test", "Self test"), ("automated_acceptance", "Automated acceptance")],
+    )
+    feedback_request_id = models.UUIDField(null=True)
+    feedback_hash = models.CharField(max_length=64, blank=True)
+    outcome = models.CharField(
+        max_length=16, blank=True, choices=[("completed", "Completed"), ("blocked", "Blocked")]
+    )
+    clarity_rating = models.PositiveSmallIntegerField(null=True)
+    feedback_notes = models.CharField(max_length=2000, blank=True)
+    feedback_at = models.DateTimeField(null=True)
+    measurements = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(clarity_rating__isnull=True)
+                | Q(clarity_rating__gte=1, clarity_rating__lte=5),
+                name="valid_pilot_clarity_rating",
+            )
+        ]

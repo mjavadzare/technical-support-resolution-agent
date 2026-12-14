@@ -25,6 +25,7 @@ from support.models import (
     ReplacementUpload,
     ReportArtifact,
     Runbook,
+    SelfPilotSession,
     Ticket,
 )
 
@@ -54,6 +55,7 @@ def business_state_digest():
         InvestigationRun,
         Feedback,
         ReplacementUpload,
+        SelfPilotSession,
     ]
     snapshot = {model._meta.label: list(model.objects.order_by("pk").values()) for model in models}
     return hashlib.sha256(

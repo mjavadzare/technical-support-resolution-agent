@@ -32,6 +32,20 @@
     <div id="workspace" hidden>
       <div class="workspace-heading"><div><p class="eyebrow">OPERATIONS</p><h1>Resolution desk</h1><p class="muted">The evidence, the decision, and what happened next.</p></div><p id="model-status" class="model-status"></p></div>
       <div id="metrics" class="metrics" aria-label="Organization ticket counts"></div>
+      <section id="pilot-panel" class="panel section-panel" aria-labelledby="pilot-heading" hidden>
+        <div class="panel-heading"><h2 id="pilot-heading">Your self-test</h2><button id="open-pilot" class="secondary">Open self-test case</button></div>
+        <p id="pilot-description" class="muted small"></p>
+        <ol class="pilot-steps"><li>Inspect the missing amount column and collect its evidence.</li><li>Upload the corrected CSV below and check the new report verification.</li><li>Save a human review with your own summary and reason.</li><li>Record your experience, including anything that blocked you.</li></ol>
+        <p id="pilot-progress" class="context-note"></p>
+        <form id="pilot-form">
+          <div class="form-row"><div><label for="pilot-outcome">Workflow outcome</label><select id="pilot-outcome"><option value="completed">I completed the workflow</option><option value="blocked">I was blocked</option></select></div><div><label for="pilot-rating">Next-step clarity</label><select id="pilot-rating" required><option value="">Choose a rating</option><option value="1">1 · Very unclear</option><option value="2">2 · Unclear</option><option value="3">3 · Mixed</option><option value="4">4 · Clear</option><option value="5">5 · Very clear</option></select></div></div>
+          <label for="pilot-notes">Concrete issue or observation</label><textarea id="pilot-notes" rows="2" minlength="10" maxlength="2000" required placeholder="Describe what you experienced in your own words."></textarea>
+          <p id="pilot-context" class="muted small">Open the self-test case to record your experience.</p>
+          <div class="panel-actions"><button id="save-pilot" class="primary" type="submit">Submit self-test feedback</button><button id="reset-pilot" class="quiet" type="button">Load current feedback context</button></div>
+          <p class="muted small">Submit once after testing. Your notes stay private; a shareable summary excludes notes and credentials.</p>
+        </form>
+        <div id="pilot-result" hidden></div>
+      </section>
       <div class="workspace-grid">
         <aside class="queue panel" aria-labelledby="queue-heading">
           <div class="panel-heading"><h2 id="queue-heading">Case queue</h2><button id="refresh-queue" class="quiet">Refresh</button></div>
@@ -58,6 +72,12 @@
               <p class="muted small">Collect evidence and verify reports without a model call.</p>
             </section>
             <section class="panel section-panel" aria-labelledby="recovery-heading"><div class="panel-heading"><h3 id="recovery-heading">Recovery</h3><span class="muted small">Approval and execution are separate steps</span></div><div id="actions"></div><div id="verification"></div></section>
+            <section id="replacement-panel" class="panel section-panel" aria-labelledby="replacement-heading" hidden>
+              <div class="panel-heading"><h3 id="replacement-heading">Correct the CSV</h3></div>
+              <p class="muted">Upload a corrected file for this case. The original input and failed attempt stay in history. Resolution requires a verified new report.</p>
+              <p class="small"><a href="{% static 'support/corrected-sample.csv' %}" download>Download the corrected self-test sample</a> · 3 rows, total amount 30.00. Use your own corrected file for other cases.</p>
+              <form id="replacement-form"><label for="replacement-file">Corrected CSV file</label><input id="replacement-file" type="file" accept=".csv,text/csv" required><p id="replacement-context" class="muted small"></p><button id="upload-replacement" class="primary" type="submit">Upload corrected CSV</button></form>
+            </section>
             <section id="evidence-section" class="panel section-panel" aria-labelledby="evidence-heading"><div class="panel-heading"><h3 id="evidence-heading">Evidence library</h3><span id="evidence-summary" class="muted small"></span></div><p class="muted small">Inspect stored observations and compare their job version with the current case.</p><div id="evidence-list"></div><nav class="pagination" aria-label="Evidence pages"><button id="evidence-prev" class="quiet">Newer</button><button id="evidence-next" class="quiet">Older</button></nav></section>
             <section id="review-section" class="panel section-panel" aria-labelledby="review-heading">
               <div class="panel-heading"><h3 id="review-heading">Human review</h3><button id="reset-review" class="quiet">Load current context</button></div>
@@ -72,7 +92,7 @@
                 <div class="panel-actions"><button id="save-review" class="primary" type="submit">Save review</button><span class="muted small">Does not send a customer message</span></div>
               </form>
             </section>
-            <section class="panel section-panel" aria-labelledby="history-heading"><div class="panel-heading"><h3 id="history-heading">Case history</h3></div><div id="review-history"></div><div id="attempt-history"></div><details><summary>Investigation history</summary><div id="run-history"></div></details></section>
+            <section class="panel section-panel" aria-labelledby="history-heading"><div class="panel-heading"><h3 id="history-heading">Case history</h3></div><div id="replacement-history"></div><div id="review-history"></div><div id="attempt-history"></div><details><summary>Investigation history</summary><div id="run-history"></div></details></section>
             <p id="updated" class="muted small update-note"></p>
           </div>
         </section>

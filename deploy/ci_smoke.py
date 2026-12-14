@@ -8,6 +8,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 COMPOSE = [
@@ -99,7 +100,7 @@ check(
 )
 assets = re.findall(rb'(?:src|href)="(/static/[^\"]+)"', shell)
 check(
-    len(assets) == 2
+    len(assets) == 3
     and all(
         re.search(rb"\.[a-f0-9]{12}\.", asset) and request(asset.decode())[0] == 200
         for asset in assets
@@ -231,6 +232,131 @@ check(
     and recovery["attempts"] == 2
     and recovery["replay_created_attempts"] == 0,
     "scheduled approved retry verified once",
+)
+
+# A declared automated fixture exercises the self-test UI's API contract through TLS/real worker.
+# It must never be reported as a human participant result.
+pilot_file = "/app/artifacts/ci-self-pilot.json"
+command("prepare_self_pilot", "--automated-fixture", "--credentials-file", pilot_file)
+pilot_access = json.loads(
+    compose(
+        "exec",
+        "-T",
+        "web",
+        "python",
+        "-c",
+        f"from pathlib import Path; print(Path('{pilot_file}').read_text())",
+    )
+)
+pilot_token = pilot_access["operator_token"]
+pilot_case = f"/api/operator/tickets/{pilot_access['ticket_id']}/"
+pilot_path = f"/api/operator/pilots/{pilot_access['session_id']}/"
+current = json.loads(request(pilot_case, token=pilot_token)[2])
+fields = {
+    "request_id": str(uuid.uuid4()),
+    "expected_job_id": current["job"]["job_id"],
+    "expected_ticket_version": current["ticket"]["version"],
+    "expected_job_version": current["job"]["version"],
+}
+parts = [
+    f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'
+    for key, value in fields.items()
+]
+parts.append(
+    f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="corrected.csv"\r\nContent-Type: text/csv\r\n\r\nrecord_id,category,amount\nr-001,books,12.50\nr-002,books,7.50\nr-003,tools,10.00\n\r\n--{boundary}--\r\n'
+)
+corrected_body = "".join(parts).encode()
+replacement_path = f"/api/tickets/{pilot_access['ticket_id']}/replacements/"
+
+
+def correct_upload():
+    return request(
+        replacement_path,
+        token=pilot_token,
+        data=corrected_body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+
+
+check(correct_upload()[0] == 201, "corrected upload accepted through trusted TLS")
+wait(lambda: json.loads(request(pilot_case, token=pilot_token)[2])["ticket"]["state"] == "resolved")
+current = json.loads(request(pilot_case, token=pilot_token)[2])
+check(
+    current["verification"]["passed"]
+    and len(current["replacements"]) == 1
+    and current["replacements"][0]["previous_job_id"] == fields["expected_job_id"]
+    and current["job"]["job_id"] != fields["expected_job_id"],
+    "worker verifies corrected report and preserves previous input lineage",
+)
+replayed = correct_upload()
+check(
+    replayed[0] == 200 and json.loads(replayed[2])["job_id"] == current["job"]["job_id"],
+    "corrected upload response replay reuses one job",
+)
+check(
+    request(pilot_path, token=token)[0] == 404, "self-test feedback private to declared participant"
+)
+review = {
+    "request_id": str(uuid.uuid4()),
+    "expected_ticket_version": current["ticket"]["version"],
+    "expected_job_version": current["job"]["version"],
+    "run_id": None,
+    "verdict": "correct",
+    "disposition": "keep",
+    "summary": "Automated acceptance checked the three-row report.",
+    "reason": "Fixture values sum to 30.00; this is not participant feedback.",
+}
+check(
+    request(
+        pilot_case + "feedback/",
+        token=pilot_token,
+        data=json.dumps(review).encode(),
+        headers={"Content-Type": "application/json"},
+    )[0]
+    == 201,
+    "current-input operator review accepted",
+)
+current = json.loads(request(pilot_case, token=pilot_token)[2])
+feedback = {
+    "request_id": str(uuid.uuid4()),
+    "expected_job_id": current["job"]["job_id"],
+    "expected_ticket_version": current["ticket"]["version"],
+    "expected_job_version": current["job"]["version"],
+    "outcome": "completed",
+    "clarity_rating": 3,
+    "notes": "Automated API contract exercise; not a usability rating.",
+}
+status, _, result = request(
+    pilot_path,
+    token=pilot_token,
+    data=json.dumps(feedback).encode(),
+    headers={"Content-Type": "application/json"},
+)
+automated_result = json.loads(result)
+check(
+    status == 201
+    and automated_result["collection_method"] == "automated_acceptance"
+    and automated_result["measurements"]["model_calls"] == 0,
+    "automated self-test exercise labeled separately with zero model calls",
+)
+summary_file = "/app/artifacts/ci-self-pilot-summary.json"
+command("export_self_pilot", pilot_access["session_id"], "--output", summary_file)
+summary = json.loads(
+    compose(
+        "exec",
+        "-T",
+        "web",
+        "python",
+        "-c",
+        f"from pathlib import Path; print(Path('{summary_file}').read_text())",
+    )
+)
+check(
+    not summary["participant_evidence"]
+    and "feedback_notes" not in summary
+    and "operator_token" not in summary
+    and not summary["external_user_pilot"],
+    "shareable summary excludes private notes and claims no participant evidence",
 )
 command("operator_access", "revoke", "--username", "ci-other")
 check(request("/api/operator/me/", token=other_token)[0] == 401, "revoked token rejected")

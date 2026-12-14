@@ -1,6 +1,6 @@
 # Scenario specifications
 
-All identifiers and observations below are authored examples. The simulator, S01 approved recovery and operator workspace are implemented. S03 replacement-job linking remains later work; the current implementation can diagnose invalid input, record operator corrections and a reply draft, and wait for a corrected upload.
+All identifiers and observations below are authored examples. The simulator, S01 approved recovery, operator workspace and S03 corrected-upload lifecycle are implemented. See the [replacement contract](corrected-input.md) for preserved input history, authorization, replay and durable verification. This records implementation, not external-user or model-quality evidence.
 
 ## S01: transient processing failure
 

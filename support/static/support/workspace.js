@@ -25,6 +25,11 @@
     APPROVAL_EXPIRED: "This approval expired. Investigate again to obtain a fresh proposal.",
     ACTION_EXPIRED: "This proposal expired. Investigate again to obtain a fresh proposal.",
     INVALID_ARGUMENT: "Check the required fields and selected disposition, then try again.",
+    STALE_REPLACEMENT: "This case changed. Refresh and check its current input before submitting another correction.",
+    INPUT_UNCHANGED: "This is the same input as the failed CSV. Choose a corrected file.",
+    REPLACEMENT_PENDING: "A corrected upload is still being reconciled. Follow its status in case history before continuing.",
+    SELF_TEST_INCOMPLETE: "First complete the corrected upload, check its verification, and save your own human review. Choose ‘I was blocked’ if you could not finish.",
+    REPLACEMENT_LIMIT: "This case has reached its correction limit. Record the issue and ask engineering to review it.",
   };
   let token = "", epoch = 0, controller = new AbortController(), identity = null;
   let selected = null, detail = null, detailSequence = 0, queueSequence = 0;
@@ -32,6 +37,7 @@
   let queueRows = [], reviewContext = null, reviewRequest = null, noticeTimer;
   let filterState = "all", filterQuery = "";
   let queueSignature = "", actionsRenderedAt = 0;
+  let replacementRequest = null, pilot = null, pilotContext = null, pilotRequest = null, pilotSequence = 0;
   const approvalComments = new Map(), openEvidence = new Set();
 
   function notice(message, error = false) {
@@ -48,6 +54,7 @@
     controller = new AbortController();
     token = ""; identity = null; selected = null; detail = null; busy = false;
     reviewContext = null; reviewRequest = null; queueRows = []; queueSignature = "";
+    replacementRequest = null; pilot = null; pilotContext = null; pilotRequest = null;
     approvalComments.clear(); openEvidence.clear();
     $("token").value = "";
     $("connect").disabled = false;
@@ -59,6 +66,8 @@
     // Remove private data from the DOM as well as the in-memory state.
     for (const id of ["queue-list", "queue-summary", "metrics", "finding", "actions", "evidence-list", "verification", "review-history", "attempt-history", "run-history", "job-facts", "validation-errors", "case-title", "case-meta", "ticket-reference", "ticket-state", "review-context", "updated"]) $(id).replaceChildren();
     $("review-form").reset();
+    $("replacement-form").reset(); $("pilot-form").reset(); $("pilot-panel").hidden = true;
+    for (const id of ["replacement-history", "replacement-context", "pilot-description", "pilot-progress", "pilot-context", "pilot-result"]) $(id).replaceChildren();
     $("case-detail").hidden = true;
     $("empty-case").hidden = false;
     $("token").focus();
@@ -66,10 +75,11 @@
 
   async function api(path, { method = "GET", body } = {}) {
     const session = epoch;
+    const multipart = body instanceof FormData;
     const response = await fetch(path, {
       method, credentials: "omit", cache: "no-store", signal: controller.signal,
-      headers: { Accept: "application/json", Authorization: `Token ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      headers: { Accept: "application/json", Authorization: `Token ${token}`, ...(body === undefined || multipart ? {} : { "Content-Type": "application/json" }) },
+      ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
     });
     if (session !== epoch) throw new DOMException("Session changed", "AbortError");
     const data = await response.json();
@@ -123,6 +133,7 @@
   async function selectCase(id) {
     selected = id; detail = null; evidenceOffset = 0; reviewContext = null; reviewRequest = null;
     approvalComments.clear(); openEvidence.clear();
+    replacementRequest = null; $("replacement-form").reset();
     $("case-detail").hidden = true; $("empty-case").hidden = false;
     $("empty-case").replaceChildren(node("p", "Loading case…", "muted"));
     renderQueue();
@@ -146,6 +157,7 @@
     }
     detail = result;
     renderDetail();
+    if (!reviewContext) resetReview();
   }
 
   function fact(label, value) {
@@ -158,7 +170,7 @@
 
   function renderDetail() {
     const { ticket, job, investigations, evidence, feedback } = detail;
-    const latest = investigations[0], result = latest?.result?.investigation_result;
+    const latest = investigations.find((run) => run.is_current), result = latest?.result?.investigation_result;
     $("empty-case").hidden = true; $("case-detail").hidden = false;
     $("ticket-reference").textContent = `CASE ${short(ticket.ticket_id)}`;
     $("case-title").textContent = ticket.message;
@@ -183,6 +195,15 @@
     $("job-facts").replaceChildren(fact("Job status", human(job.state)), fact("Current attempt", job.attempt_number || "None"), fact("Job version", job.version), fact("Failure", job.failure_code ? human(job.failure_code) : "None"), fact("Input SHA-256", short(job.input_sha256)), fact("Environment", job.simulated ? "Simulated fault" : "No injected fault"));
     $("validation-errors").replaceChildren();
     if (job.validation_errors.length) $("validation-errors").append(rawDetails("CSV validation errors", job.validation_errors));
+    $("replacement-panel").hidden = ticket.state !== "waiting_on_customer" || job.failure_code !== "INPUT_VALIDATION_FAILED";
+    $("replacement-context").textContent = `Current input ${short(job.input_sha256)} · Maximum ${Math.floor(identity.csv_max_bytes / 1024)} KiB. A failed connection can be retried with the same file and request.`;
+    $("replacement-history").replaceChildren(...detail.replacements.map((replacement) => {
+      const item = node("article", undefined, "history-item");
+      item.append(node("h4", "Corrected upload"), badge(replacement.outcome), node("p", `Previous job ${short(replacement.previous_job_id)} → New job ${short(replacement.job_id)} · ${date(replacement.created_at)}`, "small"));
+      item.append(rawDetails("Input history and verification reference", replacement));
+      if (replacement.outcome === "unknown") item.append(node("p", "Processing outcome is unknown. Do not upload again; engineering must reconcile this attempt.", "context-note"));
+      return item;
+    }));
     renderActions(); renderVerification(); renderEvidence();
     $("review-history").replaceChildren();
     if (!feedback.length) $("review-history").append(node("p", "No operator reviews recorded.", "muted small"));
@@ -204,12 +225,13 @@
       item.append(node("span", `Attempt ${attempt.number} · ${date(attempt.queued_at)}`), badge(attempt.state)); return item;
     }));
     $("run-history").replaceChildren(...investigations.map((run) => {
-      const item = node("p", `${short(run.run_id)} · ${human(run.state)} · ${run.model} · ${date(run.created_at)}`, "small"); return item;
+      const item = node("p", `${run.is_current ? "Current input" : "Historical input"} · ${short(run.run_id)} · ${human(run.state)} · ${run.model} · ${date(run.created_at)}`, "small"); return item;
     }), node("p", `Showing ${investigations.length} of ${detail.investigation_count} runs.`, "muted small"));
     $("updated").textContent = `Updated ${new Date().toLocaleTimeString()} · Refreshes every 5 seconds while this tab is visible`;
     updateButtons();
     if (reviewContext) $("review-context").textContent = `Reviewing ticket v${reviewContext.ticketVersion}, job v${reviewContext.jobVersion}.${reviewContext.ticketVersion !== ticket.version || reviewContext.jobVersion !== job.version ? " This case changed. Your draft is preserved; load current context after reviewing the changes." : ""}`;
     $("evidence-summary").textContent = `${evidence.total} stored observations`;
+    renderPilot();
   }
 
   function writeButton(label, className, handler) {
@@ -303,10 +325,15 @@
     if (!detail) return;
     const activeRun = detail.investigations.some((run) => ["pending", "running"].includes(run.state));
     const activeExecution = detail.actions.some((action) => action.execution && !action.execution.finished_at);
-    $("investigate").disabled = busy || !identity?.model_configured || activeRun || activeExecution;
+    $("investigate").disabled = busy || !identity?.model_configured || activeRun || activeExecution || detail.replacement_pending;
     $("investigate").title = identity?.model_configured ? "Uses the configured model API and budget" : "No model is configured; no model API requests will be made";
     $("observe").disabled = busy; $("verify").disabled = busy;
-    $("save-review").disabled = busy || activeRun || activeExecution;
+    $("save-review").disabled = busy || activeRun || activeExecution || detail.replacement_pending;
+    $("upload-replacement").disabled = busy || activeRun || activeExecution || detail.replacement_pending;
+    $("replacement-file").disabled = busy || detail.replacement_pending;
+    $("save-pilot").disabled = busy || !pilot || pilot.feedback_submitted || selected !== pilot.ticket_id;
+    $("reset-pilot").disabled = busy;
+    $("open-pilot").disabled = busy;
     $("reset-review").disabled = busy;
     for (const button of document.querySelectorAll("[data-write]")) button.disabled = busy || button.dataset.expired === "true";
   }
@@ -322,7 +349,7 @@
 
   function resetReview() {
     if (!detail) return;
-    const latest = detail.investigations[0], result = latest?.result?.investigation_result;
+    const latest = detail.investigations.find((run) => run.is_current), result = latest?.result?.investigation_result;
     reviewContext = { ticketId: selected, ticketVersion: detail.ticket.version, jobVersion: detail.job.version, runId: latest?.run_id || null };
     reviewRequest = null;
     $("review-form").reset();
@@ -340,13 +367,41 @@
       await action();
       if (epoch !== session) return;
       if (selected === ticket) await loadDetail();
-      await loadQueue(); notice(message);
+      await Promise.all([loadQueue(), loadPilot()]); notice(message);
     } catch (error) {
       report(error);
       if (epoch === session && selected === ticket) { try { await loadDetail(); } catch (refreshError) { report(refreshError); } }
     } finally {
       if (epoch === session) { busy = false; updateButtons(); renderQueue(); }
     }
+  }
+
+  async function loadPilot() {
+    if (!identity?.self_pilot_id) return;
+    const sequence = ++pilotSequence;
+    const result = await api(`/api/operator/pilots/${identity.self_pilot_id}/`);
+    if (sequence !== pilotSequence) return;
+    pilot = result; renderPilot();
+  }
+
+  function renderPilot() {
+    $("pilot-panel").hidden = !pilot;
+    if (!pilot) return;
+    $("pilot-description").textContent = `${pilot.collection_method === "automated_acceptance" ? "Automated acceptance fixture" : "Maintainer self-test"} · Authored sample · ${human(identity.execution_mode)} execution · Release ${short(pilot.release_id)}. This does not measure model quality or external-user adoption.`;
+    const measured = pilot.measurements;
+    $("pilot-progress").textContent = `${measured.replacement_uploads} corrected uploads · ${measured.verified_replacements} verified corrections · ${measured.participant_reviews} of your current-input reviews · ${measured.model_calls} model calls. Elapsed time includes idle time.`;
+    $("pilot-form").hidden = pilot.feedback_submitted;
+    $("pilot-result").hidden = !pilot.feedback_submitted;
+    if (pilot.feedback_submitted) $("pilot-result").replaceChildren(node("p", `Feedback recorded: ${human(pilot.outcome)} · Clarity ${pilot.clarity_rating}/5.`, "finding-summary"), node("p", pilot.feedback_notes));
+    if (!pilotContext && detail && selected === pilot.ticket_id) resetPilotContext();
+    if (pilotContext) $("pilot-context").textContent = `Feedback context: ticket v${pilotContext.expected_ticket_version}, job v${pilotContext.expected_job_version}.${detail && selected === pilot.ticket_id && detail.ticket.version !== pilotContext.expected_ticket_version ? " The case changed. Load current feedback context before submitting." : ""}`;
+    if (detail) updateButtons();
+  }
+
+  function resetPilotContext() {
+    if (!pilot || !detail || selected !== pilot.ticket_id) return;
+    pilotContext = { expected_job_id: detail.job.job_id, expected_ticket_version: detail.ticket.version, expected_job_version: detail.job.version };
+    pilotRequest = null;
   }
 
   for (const state of states) { const option = node("option", human(state)); option.value = state; $("state-filter").append(option); }
@@ -366,6 +421,7 @@
       notice(""); queueOffset = 0; filterState = "all"; filterQuery = "";
       $("filter-form").reset(); await loadQueue();
       if (queueRows.length) await selectCase(queueRows[0].ticket_id);
+      await loadPilot();
     } catch (error) { if (epoch === session) { disconnect(); report(error); } else if (error.code === "UNAUTHENTICATED") report(error); }
     finally { if (epoch === session) $("connect").disabled = false; }
   });
@@ -402,8 +458,34 @@
     };
     operation(async () => { await api(`/api/operator/tickets/${selected}/feedback/`, { method: "POST", body: reviewRequest }); }, "Review saved to case history. No customer message or external handoff was sent.");
   });
+  $("replacement-file").addEventListener("change", () => { replacementRequest = null; });
+  $("replacement-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const file = $("replacement-file").files[0];
+    if (!file || !detail) return;
+    if (file.size > identity.csv_max_bytes) { notice("The file exceeds the CSV upload limit. Choose a smaller file.", true); return; }
+    if (!replacementRequest) {
+      replacementRequest = new FormData();
+      for (const [key, value] of Object.entries({ request_id: crypto.randomUUID(), expected_job_id: detail.job.job_id, expected_ticket_version: detail.ticket.version, expected_job_version: detail.job.version })) replacementRequest.append(key, value);
+      replacementRequest.append("file", file);
+    }
+    operation(async () => {
+      await api(`/api/tickets/${selected}/replacements/`, { method: "POST", body: replacementRequest });
+      replacementRequest = null; $("replacement-form").reset(); reviewContext = null; reviewRequest = null;
+      $("review-form").reset();
+    }, "Corrected upload accepted. Follow processing and independent report verification in this case.");
+  });
+  $("open-pilot").addEventListener("click", () => { if (pilot && !busy) selectCase(pilot.ticket_id).catch(report); });
+  $("reset-pilot").addEventListener("click", async () => { try { await loadDetail(); resetPilotContext(); renderPilot(); } catch (error) { report(error); } });
+  $("pilot-form").addEventListener("input", () => { pilotRequest = null; });
+  $("pilot-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!pilotContext || selected !== pilot?.ticket_id) return;
+    if (!pilotRequest) pilotRequest = { request_id: crypto.randomUUID(), ...pilotContext, outcome: $("pilot-outcome").value, clarity_rating: Number($("pilot-rating").value), notes: $("pilot-notes").value.trim() };
+    operation(async () => { await api(`/api/operator/pilots/${pilot.session_id}/`, { method: "POST", body: pilotRequest }); }, "Your self-test feedback was recorded.");
+  });
   setInterval(() => {
     if (!token || busy || document.hidden) return;
-    Promise.all([loadQueue(), loadDetail()]).catch(report);
+    Promise.all([loadQueue(), loadDetail(), loadPilot()]).catch(report);
   }, 5000);
 })();
