@@ -1,0 +1,38 @@
+{
+  "schema_version": "clinical-c2-native-download-validation-v1",
+  "source": {
+    "revision": "5975852b2171597c9ea4e0fb2d3eb622e4d237d8",
+    "working_tree_dirty": false,
+    "requirements_sha256": "a755baf12b6ddea182f72480380a8e9b91f8bc49f109d4c18f9b8e0df71bfcf0"
+  },
+  "classification": "authored_synthetic_automated_acceptance",
+  "clinical_quality_evidence": false,
+  "real_clinician_participants": 0,
+  "model_calls": 0,
+  "fixture_preparation": "separate synthetic fixture; automated service-level coordinator and clinician-role reviews",
+  "browser_actions": "prepared export in clinical workspace; clicked same-origin attachment link; received OS file path",
+  "browser_file_download_verified": true,
+  "filename": "synthetic-referral-63666061-42ba-4586-b7bd-9e05d6707e37-v1.json",
+  "file_bytes": 4720,
+  "file_sha256": "e40245bc5a99d068bab435c5b6abbedef2be1c7df08b47cbb406829629631b76",
+  "body_sha256": "2a377d970a3fecb75bbb2339427a64b5e879f8101143b914a91d21afe4225af1",
+  "body_matches_immutable_stored_export": true,
+  "download_authorization": {
+    "scope": "one artifact",
+    "signed_cookie": true,
+    "httponly": true,
+    "same_site": "Strict",
+    "lifetime_seconds": 60,
+    "token_in_url": false
+  },
+  "local_tests": {
+    "python_total": 294,
+    "sqlite_skipped_postgresql_tests": 14,
+    "node_total": 10,
+    "cross_runtime_contract_checks": 50
+  },
+  "limits": [
+    "synthetic engineering evidence only",
+    "no clinical-quality or real-patient deployment claim"
+  ]
+}

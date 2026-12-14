@@ -6,6 +6,8 @@ The implemented workflow is a synthetic engineering sandbox. No real clinician p
 
 The original workflow observation references 46879fb21972228dc70cf5cbe9a924afe255488a. The native-download follow-up and final CI source are recorded separately in the [reference evidence](evidence/clinical-c2-v1/README.md), preserving the earlier observation without relabeling it.
 
+The final implementation revision 5975852b2171597c9ea4e0fb2d3eb622e4d237d8 passed [CI run 49397677161](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49397677161): all three jobs succeeded, including 294 Python tests on PostgreSQL, 10 Node tests and 41 production-container checks. Backup/restore and the ordinary support worker flows passed with no model requests.
+
 Local SQLite execution passed 294 Python tests with 14 PostgreSQL-only skips, and 10 Node tests. CI uses PostgreSQL and runs the lock/constraint checks. The clinical serializer test validates 50 actual API responses and intentional corruptions across English, Persian, Dutch, German and Japanese; these are correlated contract checks, not 50 independent clinical cases. Node checks include exact Unicode/canonical hashing. Ruff, strict TypeScript, generated-bundle parity and migration checks passed. The existing C1 acceptance demo still passes 171 checks over 15 authored examples with no model or network calls.
 
 The four clinical PostgreSQL tests cover C1 import/completion contention, concurrent identical C2 source reviews/exports, and competing correction requests. Production checks verify both clinical API and browser routes return 404. Docker builds both browser bundles, while the ordinary support workflow remains intact.

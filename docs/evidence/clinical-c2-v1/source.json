@@ -1,0 +1,36 @@
+{
+  "schema_version": "clinical-c2-source-reference-v1",
+  "classification": "automated_synthetic_engineering_validation",
+  "real_clinician_participants": 0,
+  "clinical_quality_evidence": false,
+  "checksum_encoding": "UTF-8 with LF newlines",
+  "files": [
+    {
+      "path": "report.json",
+      "sha256": "7e40053004aa7ced4a29208317bbc32fe21f6604363d2deec9261a148e6c4ce3",
+      "source_revision": "46879fb21972228dc70cf5cbe9a924afe255488a"
+    },
+    {
+      "path": "native-download.json",
+      "sha256": "e4c16388afd8c0ee011987ff8f644afa8b4261c1cf574e73bd80b6ed3b1ca2d2",
+      "source_revision": "5975852b2171597c9ea4e0fb2d3eb622e4d237d8"
+    }
+  ],
+  "ci": {
+    "run_id": 49397677161,
+    "url": "https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49397677161",
+    "source_revision": "5975852b2171597c9ea4e0fb2d3eb622e4d237d8",
+    "conclusion": "success",
+    "jobs": [
+      "postgres-tests",
+      "compose-smoke",
+      "production-smoke"
+    ],
+    "python_tests": 294,
+    "node_tests": 10,
+    "production_checks": 41,
+    "clinical_c1_acceptance_checks": 171,
+    "model_requests": 0
+  },
+  "observations": "The original workflow report retains its failed blob-download observation. The later native-download report closes file-save verification with an actual OS file and a stored-export checksum comparison."
+}

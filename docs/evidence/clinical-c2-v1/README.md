@@ -1,6 +1,6 @@
 # Clinical C2 synthetic engineering reference
 
-report.json captures the original clean workflow revision, no model calls and three synthetic Persian snapshot states from the automated browser exercise. It predates the native download fix. A separate native-download follow-up records the actual browser-saved file and checksum; source.json records exact source/CI references and checksums.
+[report.json](report.json) captures the original clean workflow revision, no model calls and three synthetic Persian snapshot states from the automated browser exercise. It predates the native download fix. [native-download.json](native-download.json) records the actual browser-saved file and checksum; [source.json](source.json) records exact source/CI references and normalized UTF-8/LF checksums.
 
 The coordinator and clinician roles were both operated automatically. No real clinician or patient participated. This is workflow and traceability evidence, not medical or linguistic validation. No private credentials, original application database, real patient records or full job advertisement are included.
 

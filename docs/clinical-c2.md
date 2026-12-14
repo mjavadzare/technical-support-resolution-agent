@@ -6,7 +6,7 @@ This workflow adds immutable packet snapshots to C1. It is a local synthetic san
 
 Each C2 packet contains the original structured input and a source map for four administrative fields: patient identifier, referrer, receiving service and authored date. A citation identifies a document by its complete canonical SHA-256 and a half-open Unicode code-point range in its text. The literal substring must equal the field value and the document must declare the same synthetic patient. Null citations remain explicit unknowns and block source review. This proves exact attribution, not semantic entailment or clinical correctness. Document metadata is submitted input, never inferred clinical fact.
 
-Document version IDs combine the immutable packet UUID and document ID. The source manifest also records the snapshot revision, canonical document hash and JSON pointer. Each revision retains complete input bytes as canonical JSON values, source references and a correction reason. This is snapshot versioning: an unchanged document also receives a new snapshot-scoped version ID. No claim of deduplicated document storage is made.
+Document version IDs combine the immutable packet UUID and document ID. The source manifest also records the snapshot revision, canonical document hash and JSON pointer. Each revision retains the submitted JSON values, unchanged document text, source references and a correction reason. Transport whitespace and key order are not retained; input hashes use canonical JSON. This is snapshot versioning: an unchanged document also receives a new snapshot-scoped version ID. No claim of deduplicated document storage is made.
 
 ## Review and correction
 
