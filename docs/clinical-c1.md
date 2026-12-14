@@ -1,6 +1,6 @@
 # C1: synthetic referral contract and administrative review
 
-C1 is an implemented JSON API and isolated, reproducible demonstration. It covers administrative completeness and explicit source identity. Clinical document interpretation, treatment, urgency, eligibility, delivery and patient use are outside this phase. The clinical browser workspace is planned for C2; the existing support workspace remains available separately.
+C1 is an implemented JSON API and isolated, reproducible demonstration. It covers administrative completeness and explicit source identity. Clinical document interpretation, treatment, urgency, eligibility, delivery and patient use are outside this phase. The subsequent [C2 workspace](clinical-c2.md) implements source review, versioned corrections and synthetic export; the support workspace remains available separately.
 
 [Validation and CI](clinical-c1-validation.md) record the measured scope; [the reference report](evidence/clinical-c1-v1/README.md) preserves a clean-source run.
 
@@ -52,7 +52,7 @@ Input is immutable. The canonical full-packet hash preserves exact text and valu
 
 Initial state is `needs_clarification` or `ready_for_clinician_review`. A successful explicit clinician-role review transitions the latter to `administratively_complete` and increments version once. It records the exact input, version, assessment context and comment in an append-only review. `clinical_validity` remains `not_assessed`, including after completion.
 
-The assessment context includes the input hash, local schema/checklist/pipeline fingerprints, source manifests and quality checks. A policy/pipeline change invalidates a cached review context. Changed archived review context returns an error; reopening/versioned replacement belongs to C2. PostgreSQL row locks and uniqueness constraints protect concurrent imports and completion replays. Idempotency does not authorize replay by a different or revoked principal.
+The assessment context includes the input hash, local schema/checklist/pipeline fingerprints, source manifests and quality checks. A policy/pipeline change invalidates a cached review context; changed archived review context returns an error. C2 adds source-linked correction snapshots and fresh reviews. Governed migration of approvals across policy releases remains operational work for C6. PostgreSQL row locks and uniqueness constraints protect concurrent imports and completion replays. Idempotency does not authorize replay by a different or revoked principal.
 
 ## Data infrastructure evidence
 
