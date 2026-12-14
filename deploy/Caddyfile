@@ -1,5 +1,12 @@
 {
     auto_https disable_redirects
+    servers {
+        strict_sni_host on
+    }
+}
+
+http://:80 {
+    respond "Unknown host" 400
 }
 
 http://localhost:80 {
