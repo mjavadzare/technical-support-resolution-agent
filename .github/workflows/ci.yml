@@ -108,6 +108,8 @@ jobs:
           python -c "import urllib.request; base='http://127.0.0.1:8000'; shell=urllib.request.urlopen(base+'/'); assert 'no-store' in shell.headers['Cache-Control']; assert b'Operator API token' in shell.read(); [urllib.request.urlopen(base+p).read() for p in ['/static/support/locale.js','/static/support/workspace.js','/static/support/workspace.css']]; print('Operator shell and assets served')"
       - name: Exercise a real Celery worker
         run: docker compose exec -T web python manage.py smoke_demo --broker --timeout 30
+      - name: Verify multilingual CSV profiles through the real worker
+        run: docker compose exec -T web python manage.py smoke_languages --broker --timeout 30
       - name: Verify approved retry and response replay through the real worker
         run: docker compose exec -T web python manage.py smoke_recovery --broker --timeout 30
       - name: Check evaluation inside the non-root container

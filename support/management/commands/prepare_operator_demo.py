@@ -9,6 +9,8 @@ from django.core.management.base import BaseCommand
 from rest_framework.authtoken.models import Token
 
 from support.demo import INVALID_INPUT, VALID_INPUT, ensure_runbooks
+from support.i18n import LANGUAGES, text
+from support.locale_formats import sample_csv
 from support.models import Job
 from support.processing import submit_upload
 
@@ -18,6 +20,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--broker", action="store_true")
+        parser.add_argument("--language", choices=LANGUAGES, default="en")
         parser.add_argument("--timeout", type=int, default=30)
         parser.add_argument(
             "--credentials-file", type=Path, default=Path("artifacts/operator-demo.json")
@@ -25,12 +28,14 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         path = options["credentials_file"]
+        language = options["language"]
         call_command(
             "smoke_recovery",
             prepare_only=True,
             broker=options["broker"],
             timeout=options["timeout"],
             credentials_file=path,
+            language=language,
             stdout=io.StringIO(),
         )
         credentials = json.loads(path.read_text(encoding="utf-8"))
@@ -62,7 +67,11 @@ class Command(BaseCommand):
                 "Please check whether my monthly report is ready.",
             ),
         ]:
-            ticket = submit_upload(user, raw, message, fault)
+            if language != "en":
+                raw = sample_csv(language, invalid=name == "invalid_csv")
+            ticket = submit_upload(
+                user, raw, text(message, language), fault, language=language, csv_locale=language
+            )
             cases[name] = {"ticket_id": str(ticket.pk), "job_id": str(ticket.job_id)}
         credentials["cases"] = cases
         path.write_text(json.dumps(credentials, indent=2) + "\n", encoding="utf-8")

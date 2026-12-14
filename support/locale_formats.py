@@ -70,7 +70,7 @@ def sample_csv(locale, *, invalid=False):
     writer = csv.writer(output, delimiter=";" if locale in {"nl", "de"} else ",")
     writer.writerow(HEADERS[locale][:2] if invalid else HEADERS[locale])
     for index, (category, amount) in enumerate(
-        [(categories[0], "12.50"), (categories[1], "7.50"), (categories[0], "10.00")], 1
+        [(categories[0], "12.50"), (categories[0], "7.50"), (categories[1], "10.00")], 1
     ):
         row = [str(index), category, display_decimal(amount, locale)]
         writer.writerow(row[:2] if invalid else row)

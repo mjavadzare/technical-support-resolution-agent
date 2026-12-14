@@ -107,6 +107,23 @@ check(
     ),
     "manifest assets served by WhiteNoise",
 )
+language_smoke = json.loads(command("smoke_languages", "--broker", "--isolated-production"))
+check(
+    language_smoke["model_requests"] == 0
+    and language_smoke["execution"] == "worker"
+    and {row["language"] for row in language_smoke["languages"]} == {"en", "fa", "nl", "de", "ja"}
+    and all(row["verified"] for row in language_smoke["languages"]),
+    "all five CSV language profiles verified by the real worker",
+)
+for language in ("en", "fa", "nl", "de", "ja"):
+    status, localized_headers, localized_shell = request("/", headers={"Accept-Language": language})
+    check(
+        status == 200
+        and localized_headers["Content-Language"] == language
+        and f'lang="{language}"'.encode() in localized_shell
+        and request(f"/api/samples/{language}/")[0] == 200,
+        f"localized shell and sample served over TLS ({language})",
+    )
 check(
     request("/", headers={"X-Forwarded-Proto": "http", "X-Forwarded-Host": "attacker.invalid"})[0]
     == 200,

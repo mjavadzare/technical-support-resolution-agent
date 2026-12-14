@@ -16,6 +16,8 @@ from support.agent.protocol import Decision
 from support.agent.results import finalize
 from support.approvals import review_action
 from support.demo import VALID_INPUT, ensure_organization, ensure_principal
+from support.i18n import LANGUAGES, text
+from support.locale_formats import sample_csv
 from support.models import Action, InvestigationRun, Job, Membership, Runbook
 from support.processing import submit_upload
 from support.recovery import execute_retry
@@ -26,6 +28,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--broker", action="store_true")
+        parser.add_argument("--language", choices=LANGUAGES, default="en")
         parser.add_argument("--timeout", type=int, default=30)
         parser.add_argument("--prepare-only", action="store_true")
         parser.add_argument("--maintenance", action="store_true")
@@ -56,14 +59,17 @@ class Command(BaseCommand):
             )
         timeout = max(1, min(options["timeout"], 60))
         label = uuid.uuid4().hex[:12]
+        language = options["language"]
         organization = ensure_organization(f"recovery-smoke-{label}")
         user = ensure_principal(f"recovery-smoke-{label}", organization, Membership.Role.OPERATOR)
         with transaction.atomic():
             ticket = submit_upload(
                 user,
-                VALID_INPUT,
-                "Synthetic approved recovery smoke",
+                VALID_INPUT if language == "en" else sample_csv(language),
+                text("Synthetic approved recovery smoke", language),
                 Job.Fault.NONE if isolated else Job.Fault.TRANSIENT,
+                language=language,
+                csv_locale=language,
             )
             if isolated:
                 # Trusted CI fixture only, committed before the outbox publishes.
@@ -81,8 +87,11 @@ class Command(BaseCommand):
             organization=organization,
             slug="retry",
             failure_code="DEPENDENCY_UNAVAILABLE",
-            title="Smoke retry policy",
-            content="One retry after operator approval and fresh eligibility checks.",
+            title=text("Smoke retry policy", language),
+            content=text(
+                "One retry after operator approval and fresh eligibility checks.", language
+            ),
+            language=language,
         )
         run = InvestigationRun.objects.create(
             ticket=ticket,
@@ -91,7 +100,7 @@ class Command(BaseCommand):
             model="synthetic-control-plane-no-model",
             prompt_version="control-plane-smoke-v1",
             budget=copy.deepcopy(settings.INVESTIGATION_BUDGET),
-            configuration={"synthetic_fixture": True, "model_requests": 0},
+            configuration={"synthetic_fixture": True, "model_requests": 0, "language": language},
             deadline_at=timezone.now() + timedelta(seconds=90),
         )
         client = InvestigationClient(run)
@@ -109,9 +118,14 @@ class Command(BaseCommand):
                 evidence_ids=[observation["evidence_id"] for observation in observations],
                 job_version=job.version,
                 validation_field=None,
-                summary="Synthetic control-plane decision grounded in the dependency event and scoped runbook.",
-                uncertainty="Smoke fixture only; not an LLM quality measurement.",
-                customer_reply_draft="A dependency retry requires operator approval.",
+                summary=text(
+                    "Synthetic control-plane decision grounded in the dependency event and scoped runbook.",
+                    language,
+                ),
+                uncertainty=text("Smoke fixture only; not an LLM quality measurement.", language),
+                customer_reply_draft=text(
+                    "A dependency retry requires operator approval.", language
+                ),
             ),
         )
         action = Action.objects.get(run=run)
@@ -163,13 +177,23 @@ class Command(BaseCommand):
         ):
             raise CommandError("The approved retry did not produce a verified resolution.")
         content = execution.verification.artifact.payload["content"]
+        book_category, tool_category = {
+            "en": ("books", "tools"),
+            "fa": ("کتاب", "ابزار"),
+            "nl": ("boeken", "gereedschap"),
+            "de": ("Bücher", "Werkzeuge"),
+            "ja": ("書籍", "工具"),
+        }[language]
         expected = {
             "row_count": 3,
             "total_amount": "30.00",
-            "categories": [
-                {"category": "books", "row_count": 2, "total_amount": "20.00"},
-                {"category": "tools", "row_count": 1, "total_amount": "10.00"},
-            ],
+            "categories": sorted(
+                [
+                    {"category": book_category, "row_count": 2, "total_amount": "20.00"},
+                    {"category": tool_category, "row_count": 1, "total_amount": "10.00"},
+                ],
+                key=lambda row: row["category"],
+            ),
         }
         if content != expected:
             raise CommandError(

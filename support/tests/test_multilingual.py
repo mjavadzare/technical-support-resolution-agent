@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import re
 import string
@@ -9,7 +10,8 @@ from unittest.mock import patch
 import httpx
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.core.management import call_command
+from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from openai import OpenAI
 from rest_framework.test import APIClient
 
@@ -315,3 +317,36 @@ class MultilingualServiceTests(TestCase):
             replace_upload(customer, ticket.pk, raw, **{**args, "csv_locale": "nl"})
         self.assertEqual(error.exception.policy_code, "IDEMPOTENCY_CONFLICT")
         self.assertEqual(bytes(job.input_bytes), raw)
+
+
+@override_settings(
+    CELERY_TASK_ALWAYS_EAGER=True, SIMULATOR_ENABLED=True, OPENAI_API_KEY="", OPENAI_MODEL=""
+)
+class LanguageSmokeTests(TransactionTestCase):
+    def test_command_covers_all_languages_without_model_requests(self):
+        output = io.StringIO()
+        call_command("smoke_languages", stdout=output)
+        result = json.loads(output.getvalue())
+        self.assertEqual({row["language"] for row in result["languages"]}, set(LANGUAGES))
+        self.assertEqual(result["model_requests"], 0)
+        self.assertTrue(all(row["verified"] for row in result["languages"]))
+
+    def test_native_approved_retry_uses_native_server_replies(self):
+        for language in ["fa", "nl", "de", "ja"]:
+            output = io.StringIO()
+            call_command("smoke_recovery", language=language, stdout=output)
+            ticket = Ticket.objects.filter(language=language, state="resolved").latest("created_at")
+            action = ticket.actions.get()
+            self.assertEqual(
+                action.execution.result["customer_reply_draft"],
+                text("Your report was regenerated and passed verification.", language),
+            )
+            self.assertTrue(verify_report(ticket).passed)
+
+    def test_live_credentials_are_rejected_before_creating_fixtures(self):
+        from django.core.management.base import CommandError
+
+        before = Organization.objects.count()
+        with override_settings(OPENAI_API_KEY="never-use-this"), self.assertRaises(CommandError):
+            call_command("smoke_languages", stdout=io.StringIO())
+        self.assertEqual(Organization.objects.count(), before)
