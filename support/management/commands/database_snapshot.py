@@ -19,7 +19,9 @@ class Command(BaseCommand):
                 with connection.cursor() as cursor:
                     cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
             snapshot, counts = {}, {}
-            for model in sorted(apps.get_models(), key=lambda item: item._meta.label):
+            for model in sorted(
+                apps.get_models(include_auto_created=True), key=lambda item: item._meta.label
+            ):
                 if model._meta.label == "support.ServiceHeartbeat":
                     continue  # Transient runtime health is not business recovery evidence.
                 rows = list(model.objects.order_by("pk").values())

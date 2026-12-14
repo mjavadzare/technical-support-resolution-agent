@@ -1,6 +1,8 @@
 import io
 import json
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management import call_command
 from django.test import TransactionTestCase
 from django.utils import timezone
@@ -28,3 +30,12 @@ class DatabaseSnapshotTests(TransactionTestCase):
         organization.name = "changed"
         organization.save()
         self.assertNotEqual(second["sha256"], self.snapshot()["sha256"])
+
+    def test_auth_many_to_many_links_are_part_of_the_restore_digest(self):
+        user = get_user_model().objects.create_user("restore-user")
+        group = Group.objects.create(name="restore-group")
+        before = self.snapshot()
+        user.groups.add(group)
+        after = self.snapshot()
+        self.assertNotEqual(before["sha256"], after["sha256"])
+        self.assertEqual(after["counts"]["auth.User_groups"], 1)
