@@ -19,7 +19,7 @@ Documentation and decision records are maintained throughout. Phase 10 consolida
 
 ## Next direction: clinical referral preparation
 
-The maintainer selected a medical/clinical domain rather than the building-specific research direction. [Clinical referral preparation](clinical-direction.md) defines separate C1–C7 phases, starting with synthetic administrative packet completeness, traceable documents and human review. This is a proposed new module, not a claim that the existing CSV support product handles clinical records. The [job-skill mapping](job-skills-mapping.md) separates implemented engineering evidence from unimplemented requirements.
+The maintainer selected a medical/clinical domain rather than the building-specific research direction. [Clinical referral preparation](clinical-direction.md) defines separate C1–C7 phases. [C1](clinical-c1.md) implements a separate synthetic-only domain/API, administrative completeness, source manifests and bound human review with a disposable demo. C2 adds the clinical browser/source-review workflow. The [job-skill mapping](job-skills-mapping.md) and [TU/e infrastructure mapping](clinical-data-infrastructure.md) separate implemented evidence from future requirements.
 
 Shared infrastructure now includes strict TypeScript at the operator API boundary and [paired evaluation review gates](regression-gates.md). The present 15-template benchmark cannot satisfy the declared uncertainty threshold; no model/profile is promoted from that evidence. API and hosting spend remain deferred.
 

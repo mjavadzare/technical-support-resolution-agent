@@ -2,6 +2,8 @@
 
 Reviewed 2026-12-14. This maps engineering work to the supplied advertisements; it does not claim every qualification, guarantee employment or establish clinical readiness.
 
+The additional maintainer-supplied TU/e OHS-IMPACT postdoctoral advertisement is covered in [the clinical data-infrastructure mapping](clinical-data-infrastructure.md). C1 implements the first relevant ingestion, provenance and quality controls; multimodal interpretation and federation are not claimed.
+
 Sources: [Anthropic, Model-to-Product Behavior Engineering](https://job-boards.greenhouse.io/anthropic/jobs/5487188008), [Highlight, AI Engineer](https://jobvision.ir/jobs/1653579/) and the maintainer-provided text of [TU Delft HBC PhD](https://www.linkedin.com/jobs/view/4500249855/). Anthropic and Jobvision were read on their original pages. LinkedIn redirected to login, so the supplied copy is the evidence for that listing. Listings can change or close.
 
 | Skill requested | Current evidence | Next justified use / remaining gap |

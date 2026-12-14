@@ -1,6 +1,6 @@
 # Clinical referral preparation: proposed next product phase
 
-Status: design only, selected after the maintainer preferred a medical/clinical direction. The running product remains the support-resolution simulator. No clinical module, medical-quality result or patient deployment is implemented by this decision.
+Status: [C1 is implemented](clinical-c1.md) as a synthetic-only domain/API module with a disposable acceptance demo. C2–C7 remain planned. The browser workspace remains the support-resolution simulator; the clinical review interface is planned for C2. No medical-quality result or patient deployment is established.
 
 ## Intended user and outcome
 
@@ -31,6 +31,8 @@ A single bounded extraction agent plus deterministic checks is the starting desi
 | C5: Multilingual operator quality | English, Persian, Dutch, German and Japanese review flows; language-specific extraction cases | Human language/clinical review and per-language measurements; translated UI alone is insufficient |
 | C6: Interoperability and operations | Profile-validated FHIR sandbox adapter, access lifecycle, audit/export controls and recovery drills | Test-server contract checks; no arbitrary attachment URL fetches; scoped access and logging checks; failed exports reconcile without duplicates |
 | C7: Supervised validation | Observed workflow study with consenting qualified reviewers and a defined deployment setting | Measured task completion, corrections, failure response and review time; real-data/privacy/security/clinical approvals resolved before any patient use |
+
+The additional TU/e OHS-IMPACT advertisement is mapped in [the clinical data-infrastructure plan](clinical-data-infrastructure.md). C1 now includes source manifests, quality counters and versioned pipeline provenance. Registry/multimodal and federated processing remain later, separately validated extensions.
 
 C1–C3 development can use synthetic fixtures, scripted model responses and local Docker with no API or hosting spend. Actual model-language quality and clinician usefulness require later measurements; mocks cannot close those gates. Do not consume or relabel the support benchmark holdout for clinical tuning.
 

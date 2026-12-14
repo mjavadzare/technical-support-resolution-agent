@@ -8,7 +8,7 @@ Resolve follows a failed CSV upload through investigation, a proposed retry or c
 
 **Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [English demo](docs/demo-script.md) · [hiring/interview kit](docs/hiring-kit.md).
 
-**Next direction:** [clinical referral preparation, phases C1–C7](docs/clinical-direction.md) · [job requirements and current evidence](docs/job-skills-mapping.md). Clinical work is a proposed separate module; the running demo remains the support simulator.
+**Clinical direction:** [C1 synthetic referral API and free demo](docs/clinical-c1.md) · [phases C1–C7](docs/clinical-direction.md) · [job requirements and current evidence](docs/job-skills-mapping.md) · [TU/e data-infrastructure mapping](docs/clinical-data-infrastructure.md). C1 is a separate synthetic sandbox; its browser review interface is planned for C2. The existing browser demo remains the support simulator.
 
 ## Run the reviewer demo
 
