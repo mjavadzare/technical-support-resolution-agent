@@ -1,0 +1,8 @@
+{
+  "policy_version": "known-split-review-v1",
+  "confidence": 0.95,
+  "max_template_regression_probability": 0.05,
+  "max_observed_case_regressions": 0,
+  "max_candidate_critical_failures": 0,
+  "scope": "Known authored support fixtures; conditional statistical diagnostic, not production or clinical validation."
+}

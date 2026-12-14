@@ -67,4 +67,6 @@ CI runs the full suite on PostgreSQL, executes the baseline in a separate databa
 
 ## Phase 4 model comparison
 
+For paired regression analysis of already collected reports, use [the review-gate command](regression-gates.md). It requires current grader fingerprints and complete matched known splits; small authored samples explicitly block promotion eligibility. The command does not run a model or consume holdout.
+
 The [investigator guide](investigator.md#compare-with-the-rules-baseline) documents the shared-loop candidate, free plan command, explicit paid-run switch, case limits, and usage reporting. It uses this same recommendation oracle with observation tools only. Live-model quality has not been measured; scripted provider tests establish integration behavior. The model adapter records provider usage when available, while dollar cost remains unknown. The paid command excludes holdout and defaults to development cases.

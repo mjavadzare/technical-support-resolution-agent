@@ -66,6 +66,11 @@ jobs:
           python manage.py evaluate_baseline --settings=support_agent.evaluation_settings --output artifacts/ci-baseline --fail-on-incorrect
       - name: Compare context encoders without model requests or holdout
         run: python manage.py evaluate_context --settings=support_agent.evaluation_settings --output artifacts/ci-context --fail-on-regression
+      - name: Exercise paired regression gates without claiming model quality
+        run: |
+          python manage.py evaluate_baseline --settings=support_agent.evaluation_settings --output artifacts/ci-baseline-repeat --fail-on-incorrect
+          python manage.py compare_evaluations --reference artifacts/ci-baseline --candidate artifacts/ci-baseline-repeat --output artifacts/ci-regression.json --fail-on-regression
+          python -c "import json; r=json.load(open('artifacts/ci-regression.json')); assert r['paired_cases']==45; assert r['template_regression']['units']==15; assert r['gates']['no_observed_regressions']; assert r['gates']['committed_sources']; assert not r['gates']['precision_sufficient']; assert not r['eligible_for_review']; print('Small authored sample correctly blocks promotion')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -77,7 +82,10 @@ jobs:
         if: always()
         with:
           name: rules-baseline-${{ github.sha }}
-          path: artifacts/ci-baseline
+          path: |
+            artifacts/ci-baseline
+            artifacts/ci-baseline-repeat
+            artifacts/ci-regression.json
           if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-artifact@v4

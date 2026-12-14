@@ -48,6 +48,15 @@ def source_metadata():
     }
 
 
+def grader_digest():
+    """Freeze the harness separately so candidate/prompt changes can be compared."""
+    digest = hashlib.sha256()
+    for name in ["oracle.py", "types.py", "client.py", "environment.py", "dataset.py", "runner.py"]:
+        digest.update(name.encode() + b"\0")
+        digest.update((settings.BASE_DIR / "evaluation" / name).read_text("utf-8").encode() + b"\0")
+    return digest.hexdigest()
+
+
 def _run_case(case, candidate, max_calls):
     with transaction.atomic():
         arranged = arrange_case(case, timezone.now())
@@ -214,6 +223,8 @@ def evaluate(
             (settings.BASE_DIR / "requirements.txt").read_text(encoding="utf-8").encode("utf-8")
         ).hexdigest(),
         "implementation_sha256": implementation_digest(),
+        "grader_sha256": grader_digest(),
+        "uses_models": getattr(candidate, "uses_models", None),
         **source_metadata(),
     }
     results = [_run_case(case, candidate, max_calls) for case in cases]

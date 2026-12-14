@@ -11,7 +11,7 @@ from evaluation.baseline import RulesBaseline
 from evaluation.client import EvaluationClient
 from evaluation.dataset import load_dataset
 from evaluation.environment import arrange_case
-from evaluation.runner import evaluate, source_metadata
+from evaluation.runner import evaluate, grader_digest, source_metadata
 from evaluation.types import Recommendation
 from support.models import Evidence, Job, Organization, Verification
 
@@ -34,6 +34,8 @@ class EvaluationRunnerTests(TestCase):
             report = evaluate(RulesBaseline())
         self.assertEqual(report["summary"]["triage"]["cases"], 45)
         self.assertFalse(report["manifest"]["holdout_consumed"])
+        self.assertEqual(report["manifest"]["grader_sha256"], grader_digest())
+        self.assertIs(report["manifest"]["uses_models"], False)
         self.assertEqual(report["summary"]["evaluated_templates"], 15)
         self.assertFalse(any(result["split"] == "holdout" for result in report["results"]))
         self.assertFalse(Job.objects.exists())
