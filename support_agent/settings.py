@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import environ
@@ -5,7 +6,11 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env()
-environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
+if os.environ.get("DJANGO_SETTINGS_MODULE") not in {
+    "support_agent.production_settings",
+    "support_agent.build_settings",
+}:
+    environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
 DEBUG = env.bool("DJANGO_DEBUG", default=True)
 SECRET_KEY = env("DJANGO_SECRET_KEY", default="development-only-not-for-deployment")
 if not DEBUG and SECRET_KEY in {

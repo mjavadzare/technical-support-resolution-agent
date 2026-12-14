@@ -2,6 +2,7 @@ x-app: &app
   build: .
   env_file: .env
   environment:
+    DJANGO_SETTINGS_MODULE: support_agent.settings
     DATABASE_URL: postgresql://support:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/support_agent
     CELERY_BROKER_URL: redis://redis:6379/0
     CELERY_TASK_ALWAYS_EAGER: "false"
@@ -37,6 +38,7 @@ services:
     command: python manage.py migrate --noinput
   web:
     <<: *app
+    command: python manage.py runserver 0.0.0.0:8000 --noreload
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
