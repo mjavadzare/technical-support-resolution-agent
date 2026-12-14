@@ -2488,5 +2488,23 @@
     "Wijzigingen verwerpen",
     "Änderungen verwerfen",
     "編集を破棄"
+  ],
+  "Prepare reviewed packet": [
+    "آماده‌سازی خروجی پرونده",
+    "Gecontroleerd dossier voorbereiden",
+    "Geprüfte Unterlagen vorbereiten",
+    "確認済みパケットを準備"
+  ],
+  "Download JSON snapshot": [
+    "دانلود نسخهٔ JSON",
+    "JSON-momentopname downloaden",
+    "JSON-Momentaufnahme herunterladen",
+    "JSONスナップショットをダウンロード"
+  ],
+  "Snapshot ready with both reviews and its checksum. Use the download link.": [
+    "خروجی همراه با هر دو بازبینی و هش آن آماده است. از لینک دانلود استفاده کنید.",
+    "Momentopname met beide controles en controlesom gereed. Gebruik de downloadlink.",
+    "Momentaufnahme mit beiden Prüfungen und Prüfsumme bereit. Den Downloadlink verwenden.",
+    "両方の確認記録とチェックサムを含むスナップショットを準備しました。ダウンロードリンクを使ってください。"
   ]
 }

@@ -42,9 +42,10 @@
             <h2 data-i18n="Human review">{% tr "Human review" %}</h2><div id="reviews"></div>
             <label for="comment" data-i18n="Review note or correction reason">{% tr "Review note or correction reason" %}</label><textarea id="comment" rows="3" minlength="10" maxlength="2000" dir="auto"></textarea>
             <label class="ack"><input type="checkbox" id="ack"><span data-i18n="I inspected the source links and administrative issues for this exact version.">{% tr "I inspected the source links and administrative issues for this exact version." %}</span></label>
-            <div class="tools actions"><button id="save-revision" data-i18n="Create corrected version">{% tr "Create corrected version" %}</button><button id="accept-sources" data-i18n="Accept source links">{% tr "Accept source links" %}</button><button id="complete" data-i18n="Complete administrative review">{% tr "Complete administrative review" %}</button><button id="export" data-i18n="Download reviewed packet">{% tr "Download reviewed packet" %}</button></div>
+            <div class="tools actions"><button id="save-revision" data-i18n="Create corrected version">{% tr "Create corrected version" %}</button><button id="accept-sources" data-i18n="Accept source links">{% tr "Accept source links" %}</button><button id="complete" data-i18n="Complete administrative review">{% tr "Complete administrative review" %}</button><button id="export" data-i18n="Prepare reviewed packet">{% tr "Prepare reviewed packet" %}</button></div>
             <button id="discard" type="button" data-i18n="Discard edits">{% tr "Discard edits" %}</button>
             <p id="export-result"></p>
+            <a id="download-export" hidden download data-i18n="Download JSON snapshot">{% tr "Download JSON snapshot" %}</a>
           </section>
         </section>
       </div>

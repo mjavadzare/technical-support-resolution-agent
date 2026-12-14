@@ -31,6 +31,7 @@ const el = {
   accept: element("accept-sources", HTMLButtonElement), complete: element("complete", HTMLButtonElement),
   export: element("export", HTMLButtonElement), exportResult: element("export-result", HTMLElement),
   discard: element("discard", HTMLButtonElement),
+  download: element("download-export", HTMLAnchorElement),
 };
 const locale = createResolveLocale(decode(catalogSchema, JSON.parse(element("locale-catalog", HTMLScriptElement).textContent ?? "")));
 const t = locale.t;
@@ -50,6 +51,7 @@ const issueMessages: Record<string, string> = {
 let token = "", identity: ClinicalIdentity | null = null, detail: ClinicalDetail | null = null;
 let draft: Packet | null = null, dirty = false, busy = false, offset = 0, total = 0, epoch = 0, sequence = 0, queueSequence = 0;
 let session = new AbortController(), languageSequence = 0;
+let downloadURL: string | null = null;
 const choices = new Map<Field, string | null>(), faults = new Set<string>(), requests = new Map<string, string>();
 let shownField: Field | null = null;
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
@@ -107,9 +109,14 @@ function handle(error: unknown) {
   el.status.classList.add("error");
 }
 function resetDraft(value: ClinicalDetail) {
+  clearDownload();
   detail = value; draft = structuredClone(value.packet); dirty = false; shownField = null; choices.clear();
   fields.forEach(field => choices.set(field, value.assessment.traceability.evidence[field]?.document_id ?? null));
   el.comment.value = ""; el.ack.checked = false; el.exportResult.textContent = "";
+}
+function clearDownload() {
+  if (downloadURL) URL.revokeObjectURL(downloadURL);
+  downloadURL = null; el.download.hidden = true; el.download.removeAttribute("href");
 }
 function showSource(field: Field) {
   shownField = field; const d = detail, citation = d?.assessment.traceability.evidence[field];
@@ -243,10 +250,12 @@ async function mutate(action: "source-review" | "complete" | "revisions" | "expo
       try { await verifyExport(artifact, d); } catch (error) { faults.add("export"); throw error; }
       if (captured !== epoch) return;
       faults.delete("export");
-      const url = URL.createObjectURL(new Blob([canonicalJSON(artifact)], { type: "application/json;charset=utf-8" }));
-      const anchor = node("a"); anchor.href = url; anchor.download = "synthetic-referral-" + d.packet_id + "-v" + d.revision + ".json"; anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      el.exportResult.textContent = t("Downloaded a synthetic snapshot with both reviews and its checksum.");
+      clearDownload();
+      downloadURL = URL.createObjectURL(new Blob([canonicalJSON(artifact)], { type: "application/json;charset=utf-8" }));
+      el.download.href = downloadURL;
+      el.download.download = "synthetic-referral-" + d.packet_id + "-v" + d.revision + ".json";
+      el.download.hidden = false;
+      el.exportResult.textContent = t("Snapshot ready with both reviews and its checksum. Use the download link.");
     } else {
       const value = await api(path, clinicalDetailSchema, "detail", body);
       try { await verifyClinicalDetail(value); } catch (error) { faults.add("detail"); throw error; }
@@ -259,6 +268,7 @@ async function mutate(action: "source-review" | "complete" | "revisions" | "expo
   finally { if (captured === epoch) { busy = false; renderDetail(); controls(); } }
 }
 function disconnect() {
+  clearDownload();
   epoch++; sequence++; session.abort(); session = new AbortController();
   token = ""; identity = null; detail = null; draft = null; dirty = busy = false; offset = total = 0;
   choices.clear(); faults.clear(); requests.clear(); el.token.value = ""; el.comment.value = ""; el.ack.checked = false;
