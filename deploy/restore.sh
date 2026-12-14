@@ -3,7 +3,8 @@ set -eu
 : "${BACKUP_DIRECTORY:?Set BACKUP_DIRECTORY to /backups/backup-ID}"
 : "${RESTORE_DATABASE:?Set a new database name beginning restore_}"
 case "$RESTORE_DATABASE" in restore_*) ;; *) echo 'Only a new restore_ database is allowed.' >&2; exit 1 ;; esac
-case "$RESTORE_DATABASE" in *[!a-z0-9_]*|????????????????????????????????????????????????????????????????*) echo 'Invalid restore database name.' >&2; exit 1 ;; esac
+case "$RESTORE_DATABASE" in *[!a-z0-9_]*) echo 'Invalid restore database name.' >&2; exit 1 ;; esac
+test "${#RESTORE_DATABASE}" -le 63
 directory=$(realpath "$BACKUP_DIRECTORY")
 case "$directory" in /backups/backup-*) ;; *) echo 'Backup must be in /backups/backup-*.' >&2; exit 1 ;; esac
 test -f "$directory/READY"

@@ -2,7 +2,8 @@
 set -eu
 umask 077
 directory=$(mktemp -d /backups/backup-XXXXXXXXXXXX)
-pg_dump --format=custom --no-owner --no-privileges --file "$directory/database.dump.partial"
+pg_dump --format=custom --no-owner --no-privileges \
+    --exclude-table-data=public.support_serviceheartbeat --file "$directory/database.dump.partial"
 mv "$directory/database.dump.partial" "$directory/database.dump"
 cd "$directory"
 sha256sum database.dump > SHA256SUMS

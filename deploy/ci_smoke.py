@@ -107,9 +107,14 @@ check(
 )
 check(request("/", headers={"Host": "attacker.invalid"})[0] >= 400, "unknown Host rejected")
 check(request("/api/operator/me/")[0] == 401, "anonymous operator rejected")
-check(
-    request("/api/uploads/", data=b"x" * (2 * 1024 * 1024 + 1))[0] == 413, "oversize body rejected"
-)
+connection = http.client.HTTPSConnection("localhost", 8443, context=context, timeout=10)
+connection.putrequest("POST", "/api/uploads/")
+connection.putheader("Content-Length", str(2 * 1024 * 1024 + 1))
+connection.endheaders()
+response = connection.getresponse()
+response.read()
+connection.close()
+check(response.status == 413, "oversize body rejected before transfer")
 check(request("/health/operations/")[0] == 200, "maintenance and real worker healthy")
 role = compose(
     "exec",
@@ -196,22 +201,17 @@ check(
     ),
     "application logs omit credentials and query strings",
 )
-# The proxy also caps streaming/chunked bodies, where Content-Length is absent.
+# An unknown-length POST is rejected before a WSGI parser consumes a streaming body.
 connection = http.client.HTTPSConnection("localhost", 8443, context=context, timeout=10)
-connection.request(
-    "POST",
-    "/api/uploads/",
-    body=iter([body, b"x" * (2 * 1024 * 1024)]),
-    headers={
-        "Authorization": "Token " + token,
-        "Content-Type": f"multipart/form-data; boundary={boundary}",
-    },
-    encode_chunked=True,
-)
+connection.putrequest("POST", "/api/uploads/")
+connection.putheader("Transfer-Encoding", "chunked")
+connection.putheader("Authorization", "Token " + token)
+connection.putheader("Content-Type", f"multipart/form-data; boundary={boundary}")
+connection.endheaders()
 response = connection.getresponse()
 response.read()
 connection.close()
-check(response.status in {400, 413}, "streaming upload bounded")
+check(response.status == 411, "unknown-length POST rejected before streaming")
 
 recovery = json.loads(
     command(

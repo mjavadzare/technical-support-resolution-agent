@@ -1,7 +1,7 @@
 import json
 
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from support.actions import PolicyError
@@ -25,7 +25,7 @@ class Command(BaseCommand):
                 | Q(state="pending_approval", expires_at__lte=timezone.now())
                 | Q(execution__isnull=False, execution__finished_at__isnull=True)
             )
-            .order_by("created_at", "id")
+            .order_by(F("execution__last_reconciled_at").asc(nulls_first=True), "created_at", "id")
             .values_list("pk", flat=True)[: options["limit"]]
         )
         resumed, published, errors = 0, 0, 0

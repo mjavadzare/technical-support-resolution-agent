@@ -128,3 +128,26 @@ class RecoveryCommandTests(TestCase):
             (self.action.state, self.action.error_code), ("invalidated", "APPROVER_REVOKED")
         )
         self.assertFalse(ActionExecution.objects.exists())
+
+    def test_unknown_execution_does_not_starve_new_approval_in_bounded_recovery(self):
+        self.execute()
+        execution = ActionExecution.objects.get(action=self.action)
+        execution.deadline_at = timezone.now() - timedelta(seconds=1)
+        execution.save(update_fields=["deadline_at"])
+        self.recover()
+        self.action.refresh_from_db()
+        self.assertEqual(self.action.state, "unknown")
+        user, ticket, action = make_proposal()
+        review_action(
+            user,
+            ticket.pk,
+            action.pk,
+            decision="approve",
+            request_hash=action.request_hash,
+            expected_job_version=action.expected_job_version,
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("recover_actions", limit=1, stdout=io.StringIO())
+        action.refresh_from_db()
+        self.assertEqual(action.state, "succeeded")
+        self.assertEqual(ticket.job.attempts.count(), 2)

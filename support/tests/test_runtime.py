@@ -5,6 +5,7 @@ import subprocess
 import sys
 from unittest.mock import Mock
 
+from django.core.exceptions import DisallowedHost
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
@@ -13,12 +14,27 @@ from support.runtime import RequestBoundaryMiddleware, SafeJSONFormatter
 
 @override_settings(REQUEST_MAX_BYTES=100)
 class RuntimeBoundaryTests(SimpleTestCase):
+    @override_settings(ALLOWED_HOSTS=["localhost"])
+    def test_unknown_host_is_rejected_before_application(self):
+        downstream = Mock(return_value=HttpResponse())
+        with self.assertRaises(DisallowedHost):
+            RequestBoundaryMiddleware(downstream)(
+                RequestFactory().get("/", HTTP_HOST="attacker.invalid")
+            )
+        downstream.assert_not_called()
+
     def test_limit_rejects_before_application_reads_body(self):
         downstream = Mock(return_value=HttpResponse())
         middleware = RequestBoundaryMiddleware(downstream)
         for length, expected in [("101", 413), ("9" * 5000, 413), ("-1", 400), ("nan", 400)]:
             request = RequestFactory().post("/api/uploads/", CONTENT_LENGTH=length)
             self.assertEqual(middleware(request).status_code, expected)
+        downstream.assert_not_called()
+
+    def test_post_without_a_known_length_is_rejected_before_body_read(self):
+        downstream = Mock(return_value=HttpResponse())
+        request = RequestFactory().generic("POST", "/api/uploads/", CONTENT_LENGTH="")
+        self.assertEqual(RequestBoundaryMiddleware(downstream)(request).status_code, 411)
         downstream.assert_not_called()
 
     def test_request_id_is_generated_and_logs_omit_sensitive_values(self):

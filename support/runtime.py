@@ -41,7 +41,9 @@ class RequestBoundaryMiddleware:
         started = time.monotonic()
         request_id = str(uuid.uuid4())
         length = request.META.get("CONTENT_LENGTH", "")
-        if length and (not length.isascii() or not length.isdecimal()):
+        if request.method == "POST" and not length:
+            response = JsonResponse({"error": "CONTENT_LENGTH_REQUIRED"}, status=411)
+        elif length and (not length.isascii() or not length.isdecimal()):
             response = JsonResponse({"error": "INVALID_CONTENT_LENGTH"}, status=400)
         elif length and (len(length) > 10 or int(length) > settings.REQUEST_MAX_BYTES):
             response = JsonResponse({"error": "REQUEST_TOO_LARGE"}, status=413)
