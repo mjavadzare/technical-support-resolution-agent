@@ -2,10 +2,12 @@
 
 (() => {
   const $ = (id) => document.getElementById(id);
+  const locale = window.ResolveLocale;
+  const t = locale.t, num = locale.number, date = locale.date;
+  let lastCounts = {};
   const states = ["open", "investigating", "awaiting_approval", "executing", "verifying", "waiting_on_customer", "resolved", "escalated"];
-  const human = (value) => String(value ?? "Unknown").replaceAll("_", " ");
+  const human = (value) => t(String(value ?? "Unknown").replaceAll("_", " "));
   const short = (value) => String(value ?? "").slice(0, 8);
-  const date = (value) => value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Pending";
   const node = (tag, text, className) => {
     const item = document.createElement(tag);
     if (text !== undefined) item.textContent = text;
@@ -29,7 +31,7 @@
     INPUT_UNCHANGED: "This is the same input as the failed CSV. Choose a corrected file.",
     REPLACEMENT_PENDING: "A corrected upload is still being reconciled. Follow its status in case history before continuing.",
     SELF_TEST_INCOMPLETE: "First complete the corrected upload, check its verification, and save your own human review. Choose ‘I was blocked’ if you could not finish.",
-    REPLACEMENT_LIMIT: "This case has reached its correction limit. Record the issue and ask engineering to review it.",
+    REPLACEMENT_LIMIT_REACHED: "This case has reached its correction limit. Record the issue and ask engineering to review it.",
   };
   let token = "", epoch = 0, controller = new AbortController(), identity = null;
   let selected = null, detail = null, detailSequence = 0, queueSequence = 0;
@@ -42,7 +44,7 @@
 
   function notice(message, error = false) {
     clearTimeout(noticeTimer);
-    $("notice").textContent = message;
+    $("notice").textContent = t(message);
     $("notice").className = error ? "error" : "";
     $("notice").hidden = !message;
     if (!error) noticeTimer = setTimeout(() => { $("notice").hidden = true; }, 9000);
@@ -78,7 +80,7 @@
     const multipart = body instanceof FormData;
     const response = await fetch(path, {
       method, credentials: "omit", cache: "no-store", signal: controller.signal,
-      headers: { Accept: "application/json", Authorization: `Token ${token}`, ...(body === undefined || multipart ? {} : { "Content-Type": "application/json" }) },
+      headers: { Accept: "application/json", "Accept-Language": locale.pack.language, Authorization: `Token ${token}`, ...(body === undefined || multipart ? {} : { "Content-Type": "application/json" }) },
       ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
     });
     if (session !== epoch) throw new DOMException("Session changed", "AbortError");
@@ -87,7 +89,7 @@
     if (!response.ok) {
       const code = data.error?.code || "REQUEST_FAILED";
       if (response.status === 401) disconnect();
-      const error = new Error(errorMessages[code] || `The request could not be completed (${human(code)}). Refresh the case and review its current state.`);
+      const error = new Error(t(errorMessages[code] || data.error?.message || "The request could not be completed. Check the details and try again."));
       error.code = code;
       throw error;
     }
@@ -107,15 +109,25 @@
     if (signature === queueSignature) return;
     queueSignature = signature;
     queueRows = result.results; queueTotal = result.total;
+    lastCounts = result.counts;
+    renderMetrics();
+    renderQueueSummary();
+    renderQueue();
+    $("queue-prev").disabled = queueOffset === 0;
+    $("queue-next").disabled = queueOffset + 25 >= queueTotal;
+  }
+
+  function renderMetrics() {
+    const result = { counts: lastCounts };
     $("metrics").replaceChildren(...[
       [Object.values(result.counts).reduce((a, b) => a + b, 0), "Total cases"],
       [result.counts.awaiting_approval || 0, "Awaiting approval"],
       [result.counts.resolved || 0, "Verified resolutions"],
-    ].map(([value, title]) => { const item = node("div", undefined, "metric"); item.append(node("span", title), node("strong", value)); return item; }));
-    $("queue-summary").textContent = queueTotal ? `${queueOffset + 1}–${queueOffset + queueRows.length} of ${queueTotal} matching cases` : "No matching cases. Try another filter.";
-    renderQueue();
-    $("queue-prev").disabled = queueOffset === 0;
-    $("queue-next").disabled = queueOffset + 25 >= queueTotal;
+    ].map(([value, title]) => { const item = node("div", undefined, "metric"); item.append(node("span", t(title)), node("strong", num(value))); return item; }));
+  }
+
+  function renderQueueSummary() {
+    $("queue-summary").textContent = queueTotal ? t("{start}–{end} of {total} matching cases", { start: num(queueOffset + 1), end: num(queueOffset + queueRows.length), total: num(queueTotal) }) : t("No matching cases. Try another filter.");
   }
 
   function renderQueue() {
@@ -135,7 +147,7 @@
     approvalComments.clear(); openEvidence.clear();
     replacementRequest = null; $("replacement-form").reset();
     $("case-detail").hidden = true; $("empty-case").hidden = false;
-    $("empty-case").replaceChildren(node("p", "Loading case…", "muted"));
+    $("empty-case").replaceChildren(node("p", t("Loading case…"), "muted"));
     renderQueue();
     await loadDetail();
     if (selected === id && detail) { resetReview(); $("case-title").focus({ preventScroll: true }); }
@@ -152,110 +164,111 @@
         const deadline = new Date(action.state === "authorized" ? action.approval?.expires_at : action.expires_at).getTime();
         return ["authorized", "pending_approval"].includes(action.state) && deadline > actionsRenderedAt && deadline <= now;
       })) { renderActions(); updateButtons(); }
-      $("updated").textContent = `Updated ${new Date().toLocaleTimeString()} · Refreshes every 5 seconds while this tab is visible`;
+      $("updated").textContent = t("Updated {time} · Refreshes every 5 seconds while this tab is visible", { time: new Date().toLocaleTimeString(locale.pack.format_locale) });
       return;
     }
+    if (!detail) $("csv-locale").value = result.job.csv_locale;
     detail = result;
     renderDetail();
     if (!reviewContext) resetReview();
   }
 
   function fact(label, value) {
-    const item = node("div", undefined, "fact"); item.append(node("span", label), node("strong", value)); return item;
+    const item = node("div", undefined, "fact"); item.append(node("span", t(label)), node("strong", value)); return item;
   }
 
   function rawDetails(label, data) {
-    const item = node("details"); item.append(node("summary", label), node("pre", JSON.stringify(data, null, 2))); return item;
+    const item = node("details"); item.append(node("summary", t(label)), node("pre", JSON.stringify(data, null, 2))); return item;
   }
 
   function renderDetail() {
     const { ticket, job, investigations, evidence, feedback } = detail;
     const latest = investigations.find((run) => run.is_current), result = latest?.result?.investigation_result;
     $("empty-case").hidden = true; $("case-detail").hidden = false;
-    $("ticket-reference").textContent = `CASE ${short(ticket.ticket_id)}`;
+    $("ticket-reference").textContent = t("CASE {id}", { id: short(ticket.ticket_id) });
     $("case-title").textContent = ticket.message;
-    $("case-meta").textContent = `${ticket.requester} · Opened ${date(ticket.created_at)} · Ticket v${ticket.version}`;
+    $("case-meta").textContent = t("{user} · Opened {date} · Ticket v{version}", { user: ticket.requester, date: date(ticket.created_at), version: num(ticket.version) });
     $("ticket-state").replaceChildren(badge(ticket.state));
     const finding = $("finding"); finding.replaceChildren();
     if (latest) {
       const source = node("div", undefined, "source-label");
-      source.append(badge(latest.state), node("span", latest.synthetic ? "Synthetic control-plane fixture · zero model requests" : latest.model, "muted small"));
+      source.append(badge(latest.state), node("span", latest.synthetic ? t("Synthetic control-plane fixture · zero model requests") : latest.model, "muted small"));
       finding.append(source);
       if (result) {
         finding.append(node("p", result.summary, "finding-summary"));
-        finding.append(node("p", `Uncertainty: ${result.uncertainty}`, "context-note"));
-        finding.append(node("p", `Recorded outcome: ${human(result.outcome)} · Job v${result.job_version}`, "muted small"));
-        if (result.job_version !== job.version) finding.append(node("p", "Historical finding: the job has changed since this investigation.", "context-note"));
+        finding.append(node("p", t("Uncertainty: {value}", { value: result.uncertainty }), "context-note"));
+        finding.append(node("p", t("Recorded outcome: {outcome} · Job v{version}", { outcome: human(result.outcome), version: num(result.job_version) }), "muted small"));
+        if (result.job_version !== job.version) finding.append(node("p", t("Historical finding: the job has changed since this investigation."), "context-note"));
       } else {
-        finding.append(node("p", latest.error_code ? human(latest.error_code) : latest.state === "paused" ? "Processing is still within its waiting window." : "Waiting for an investigation result.", "muted"));
+        finding.append(node("p", latest.error_code ? human(latest.error_code) : latest.state === "paused" ? t("Processing is still within its waiting window.") : t("Waiting for an investigation result."), "muted"));
       }
-      if (latest.dispatch_error) finding.append(node("p", "The investigation is waiting for dispatch. Check worker and broker recovery.", "context-note"));
-      finding.append(node("p", `${latest.tool_calls} tool calls · ${latest.usage.calls} model calls · Input tokens: ${latest.usage.input_tokens ?? "unmeasured"} · Output tokens: ${latest.usage.output_tokens ?? "unmeasured"}`, "muted small"));
-    } else finding.append(node("p", "No investigation yet. Collect the current evidence to review this case without a model call.", "muted"));
-    $("job-facts").replaceChildren(fact("Job status", human(job.state)), fact("Current attempt", job.attempt_number || "None"), fact("Job version", job.version), fact("Failure", job.failure_code ? human(job.failure_code) : "None"), fact("Input SHA-256", short(job.input_sha256)), fact("Environment", job.simulated ? "Simulated fault" : "No injected fault"));
+      if (latest.dispatch_error) finding.append(node("p", t("The investigation is waiting for dispatch. Check worker and broker recovery."), "context-note"));
+      finding.append(node("p", t("{tools} tool calls · {calls} model calls · Input tokens: {input} · Output tokens: {output}", { tools: num(latest.tool_calls), calls: num(latest.usage.calls), input: latest.usage.input_tokens == null ? t("unmeasured") : num(latest.usage.input_tokens), output: latest.usage.output_tokens == null ? t("unmeasured") : num(latest.usage.output_tokens) }), "muted small"));
+    } else finding.append(node("p", t("No investigation yet. Collect the current evidence to review this case without a model call."), "muted"));
+    $("job-facts").replaceChildren(fact("Job status", human(job.state)), fact("Current attempt", job.attempt_number ? num(job.attempt_number) : t("None")), fact("Job version", num(job.version)), fact("Failure", job.failure_code ? human(job.failure_code) : t("None")), fact("Input SHA-256", short(job.input_sha256)), fact("Environment", job.simulated ? t("Simulated fault") : t("No injected fault")));
     $("validation-errors").replaceChildren();
     if (job.validation_errors.length) $("validation-errors").append(rawDetails("CSV validation errors", job.validation_errors));
     $("replacement-panel").hidden = ticket.state !== "waiting_on_customer" || job.failure_code !== "INPUT_VALIDATION_FAILED";
-    $("replacement-context").textContent = `Current input ${short(job.input_sha256)} · Maximum ${Math.floor(identity.csv_max_bytes / 1024)} KiB. A failed connection can be retried with the same file and request.`;
+    $("replacement-context").textContent = t("Current input {hash} · Maximum {limit} KiB. A failed connection can be retried with the same file and request.", { hash: short(job.input_sha256), limit: num(Math.floor(identity.csv_max_bytes / 1024)) });
     $("replacement-history").replaceChildren(...detail.replacements.map((replacement) => {
       const item = node("article", undefined, "history-item");
-      item.append(node("h4", "Corrected upload"), badge(replacement.outcome), node("p", `Previous job ${short(replacement.previous_job_id)} → New job ${short(replacement.job_id)} · ${date(replacement.created_at)}`, "small"));
+      item.append(node("h4", t("Corrected upload")), badge(replacement.outcome), node("p", t("Previous job {previous} → New job {current} · {date}", { previous: short(replacement.previous_job_id), current: short(replacement.job_id), date: date(replacement.created_at) }), "small"));
       item.append(rawDetails("Input history and verification reference", replacement));
-      if (replacement.outcome === "unknown") item.append(node("p", "Processing outcome is unknown. Do not upload again; engineering must reconcile this attempt.", "context-note"));
+      if (replacement.outcome === "unknown") item.append(node("p", t("Processing outcome is unknown. Do not upload again; engineering must reconcile this attempt."), "context-note"));
       return item;
     }));
     renderActions(); renderVerification(); renderEvidence();
     $("review-history").replaceChildren();
-    if (!feedback.length) $("review-history").append(node("p", "No operator reviews recorded.", "muted small"));
+    if (!feedback.length) $("review-history").append(node("p", t("No operator reviews recorded."), "muted small"));
     for (const review of feedback) {
       const item = node("article", undefined, "history-item");
-      item.append(node("h4", `${human(review.verdict)} · ${review.operator}`), node("small", `${date(review.created_at)} · ${human(review.disposition)}`), node("p", review.summary), node("p", `Reason: ${review.reason}`));
-      if (review.handoff_target) item.append(node("p", `Handoff target: ${review.handoff_target}`));
+      item.append(node("h4", `${human(review.verdict)} · ${review.operator}`), node("small", `${date(review.created_at)} · ${human(review.disposition)}`), node("p", review.summary), node("p", t("Reason: {value}", { value: review.reason })));
+      if (review.handoff_target) item.append(node("p", t("Handoff target: {value}", { value: review.handoff_target })));
       if (review.customer_reply_draft) {
         item.append(rawDetails("Saved customer reply draft", review.customer_reply_draft));
-        const copy = node("button", "Copy saved draft", "quiet");
+        const copy = node("button", t("Copy saved draft"), "quiet");
         copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(review.customer_reply_draft); notice("Saved draft copied. No message was sent."); } catch { notice("Copy is unavailable in this browser. Open the saved draft and select its text.", true); } });
         item.append(copy);
       }
       $("review-history").append(item);
     }
-    if (detail.feedback_count > feedback.length) $("review-history").append(node("p", `Showing the latest ${feedback.length} of ${detail.feedback_count} reviews. Older reviews remain stored.`, "muted small"));
+    if (detail.feedback_count > feedback.length) $("review-history").append(node("p", t("Showing the latest {shown} of {total} reviews. Older reviews remain stored.", { shown: num(feedback.length), total: num(detail.feedback_count) }), "muted small"));
     $("attempt-history").replaceChildren(...detail.attempts.map((attempt) => {
       const item = node("div", undefined, "attempt-row");
-      item.append(node("span", `Attempt ${attempt.number} · ${date(attempt.queued_at)}`), badge(attempt.state)); return item;
+      item.append(node("span", t("Attempt {number} · {date}", { number: num(attempt.number), date: date(attempt.queued_at) })), badge(attempt.state)); return item;
     }));
     $("run-history").replaceChildren(...investigations.map((run) => {
-      const item = node("p", `${run.is_current ? "Current input" : "Historical input"} · ${short(run.run_id)} · ${human(run.state)} · ${run.model} · ${date(run.created_at)}`, "small"); return item;
-    }), node("p", `Showing ${investigations.length} of ${detail.investigation_count} runs.`, "muted small"));
-    $("updated").textContent = `Updated ${new Date().toLocaleTimeString()} · Refreshes every 5 seconds while this tab is visible`;
+      const item = node("p", `${run.is_current ? t("Current input") : t("Historical input")} · ${short(run.run_id)} · ${human(run.state)} · ${run.model} · ${date(run.created_at)}`, "small"); return item;
+    }), node("p", t("Showing {shown} of {total} runs.", { shown: num(investigations.length), total: num(detail.investigation_count) }), "muted small"));
+    $("updated").textContent = t("Updated {time} · Refreshes every 5 seconds while this tab is visible", { time: new Date().toLocaleTimeString(locale.pack.format_locale) });
     updateButtons();
-    if (reviewContext) $("review-context").textContent = `Reviewing ticket v${reviewContext.ticketVersion}, job v${reviewContext.jobVersion}.${reviewContext.ticketVersion !== ticket.version || reviewContext.jobVersion !== job.version ? " This case changed. Your draft is preserved; load current context after reviewing the changes." : ""}`;
-    $("evidence-summary").textContent = `${evidence.total} stored observations`;
-    renderPilot();
+    if (reviewContext) $("review-context").textContent = t("Reviewing ticket v{ticket}, job v{job}.", { ticket: num(reviewContext.ticketVersion), job: num(reviewContext.jobVersion) }) + (reviewContext.ticketVersion !== ticket.version || reviewContext.jobVersion !== job.version ? " " + t("This case changed. Your draft is preserved; load current context after reviewing the changes.") : "");
+    $("evidence-summary").textContent = t("{total} stored observations", { total: num(evidence.total) });
+    renderPilot(); updateSampleLink();
   }
 
   function writeButton(label, className, handler) {
-    const button = node("button", label, className); button.dataset.write = "true";
+    const button = node("button", t(label), className); button.dataset.write = "true";
     button.addEventListener("click", handler); button.disabled = busy; return button;
   }
 
   function renderActions() {
     actionsRenderedAt = Date.now();
     const list = $("actions"); list.replaceChildren();
-    if (!detail.actions.length) { list.append(node("p", "No recovery action proposed. A finding or handoff does not dispatch work.", "muted")); return; }
+    if (!detail.actions.length) { list.append(node("p", t("No recovery action proposed. A finding or handoff does not dispatch work."), "muted")); return; }
     for (const action of detail.actions) {
       const card = node("article", undefined, "action-card");
-      const title = node("div", undefined, "action-title"); title.append(node("strong", "Retry report job"), badge(action.state));
-      card.append(title, node("p", action.reason), node("p", `Job v${action.expected_job_version} · Proposal expires ${date(action.expires_at)}`, "action-meta"));
+      const title = node("div", undefined, "action-title"); title.append(node("strong", t("Retry report job")), badge(action.state));
+      card.append(title, node("p", action.reason), node("p", t("Job v{version} · Proposal expires {date}", { version: num(action.expected_job_version), date: date(action.expires_at) }), "action-meta"));
       const citations = node("div", undefined, "evidence-links");
       for (const id of action.evidence_ids) {
-        const link = node("button", `Evidence ${short(id)}`);
+        const link = node("button", t("Evidence {id}", { id: short(id) }));
         link.addEventListener("click", () => findEvidence(id).catch(report)); citations.append(link);
       }
       card.append(citations);
       const expired = new Date(action.expires_at) <= new Date();
       if (action.state === "pending_approval" && !expired) {
-        const label = node("label", "Review comment (optional)");
+        const label = node("label", t("Review comment (optional)"));
         const input = node("input"); input.id = `comment-${action.action_id}`; input.maxLength = 1000;
         input.value = approvalComments.get(action.action_id) || "";
         label.htmlFor = input.id;
@@ -267,20 +280,20 @@
           }, decision === "approve" ? "Approval saved. Review the authorization, then execute when ready." : "Proposal rejected. No retry was dispatched.")));
         }
         card.append(label, input, controls);
-      } else if (action.state === "pending_approval" && expired) card.append(node("p", "Proposal expired. A fresh investigation is required before approval.", "context-note"));
-      if (action.approval) card.append(node("p", `${human(action.approval.decision)} recorded · Approval expires ${date(action.approval.expires_at)}${action.approval.comment ? ` · ${action.approval.comment}` : ""}`, "small"));
+      } else if (action.state === "pending_approval" && expired) card.append(node("p", t("Proposal expired. A fresh investigation is required before approval."), "context-note"));
+      if (action.approval) card.append(node("p", t("{decision} recorded · Approval expires {date}", { decision: human(action.approval.decision), date: date(action.approval.expires_at) }) + (action.approval.comment ? ` · ${action.approval.comment}` : ""), "small"));
       if (action.state === "authorized") {
         const button = writeButton("Execute approved retry", "primary", () => operation(async () => {
           await api(`/api/tickets/${selected}/actions/${action.action_id}/execute/`, { method: "POST", body: { request_hash: action.request_hash } });
         }, "Recovery accepted. Follow the execution and verification below."));
-        if (new Date(action.approval?.expires_at) <= new Date()) { button.disabled = true; button.dataset.expired = "true"; card.append(node("p", "Approval expired. Obtain a fresh proposal.", "context-note")); }
+        if (new Date(action.approval?.expires_at) <= new Date()) { button.disabled = true; button.dataset.expired = "true"; card.append(node("p", t("Approval expired. Obtain a fresh proposal."), "context-note")); }
         card.append(button);
       }
       if (action.error_code) card.append(node("p", human(action.error_code), "context-note"));
       if (action.execution) {
-        card.append(node("p", `Execution ${short(action.execution.execution_id)} · Dispatch ${human(action.execution.dispatch.state)} · Deadline ${date(action.execution.deadline_at)}`, "small"));
+        card.append(node("p", t("Execution {id} · Dispatch {state} · Deadline {date}", { id: short(action.execution.execution_id), state: human(action.execution.dispatch.state), date: date(action.execution.deadline_at) }), "small"));
         if (action.execution.result) card.append(rawDetails("Execution result and verification proof", action.execution.result));
-        if (action.state === "unknown") card.append(node("p", "The execution outcome is unknown. Hand this case to engineering for reconciliation; do not submit another retry.", "context-note"));
+        if (action.state === "unknown") card.append(node("p", t("The execution outcome is unknown. Hand this case to engineering for reconciliation; do not submit another retry."), "context-note"));
       }
       list.append(card);
     }
@@ -289,10 +302,11 @@
   function renderVerification() {
     const host = $("verification"), proof = detail.verification;
     host.replaceChildren();
-    if (!proof) { host.append(node("p", "No report verification recorded for the current job version.", "muted small")); return; }
+    if (!proof) { host.append(node("p", t("No report verification recorded for the current job version."), "muted small")); return; }
     const item = node("div", undefined, `proof${proof.passed ? "" : " failed"}`);
-    item.append(node("strong", proof.passed ? "Report verified by the backend" : "Report verification did not pass"), node("p", `${date(proof.created_at)} · Verification ${short(proof.verification_id)}`, "small"), rawDetails("Verification checks", proof.checks));
-    if (proof.passed && detail.ticket.state !== "resolved") item.append(node("p", "Report verification is available. The ticket remains in its current workflow state.", "small"));
+    item.append(node("strong", proof.passed ? t("Report verified by the backend") : t("Report verification did not pass")), node("p", t("{date} · Verification {id}", { date: date(proof.created_at), id: short(proof.verification_id) }), "small"), rawDetails("Verification checks", proof.checks));
+    if (proof.passed && detail.report_summary) item.append(node("p", t("{rows} rows · Total amount {amount}", { rows: num(detail.report_summary.row_count), amount: locale.decimal(detail.report_summary.total_amount) })));
+    if (proof.passed && detail.ticket.state !== "resolved") item.append(node("p", t("Report verification is available. The ticket remains in its current workflow state."), "small"));
     host.append(item);
   }
 
@@ -301,13 +315,13 @@
     $("evidence-list").replaceChildren(...page.results.map((evidence) => {
       const item = node("details", undefined, "evidence-row"); item.id = `evidence-${evidence.id}`;
       const summary = node("summary", human(evidence.tool_name));
-      if (evidence.job_version !== detail.job.version) summary.append(node("span", "Historical", "badge warn"));
-      item.append(summary, node("p", `${short(evidence.id)} · Job v${evidence.job_version} · ${date(evidence.created_at)} · ${evidence.run_id ? `Run ${short(evidence.run_id)}` : "Operator observation"}`, "evidence-meta"), node("pre", JSON.stringify(evidence.observation, null, 2)));
+      if (evidence.job_version !== detail.job.version) summary.append(node("span", t("Historical"), "badge warn"));
+      item.append(summary, node("p", t("{id} · Job v{version} · {date} · {source}", { id: short(evidence.id), version: num(evidence.job_version), date: date(evidence.created_at), source: evidence.run_id ? t("Run {id}", { id: short(evidence.run_id) }) : t("Operator observation") }), "evidence-meta"), node("pre", JSON.stringify(evidence.observation, null, 2)));
       item.open = openEvidence.has(evidence.id);
       item.addEventListener("toggle", () => { if (item.isConnected) { if (item.open) openEvidence.add(evidence.id); else openEvidence.delete(evidence.id); } });
       return item;
     }));
-    if (!page.results.length) $("evidence-list").append(node("p", "No stored evidence yet. Collect current evidence to get started.", "muted"));
+    if (!page.results.length) $("evidence-list").append(node("p", t("No stored evidence yet. Collect current evidence to get started."), "muted"));
     $("evidence-prev").disabled = page.offset === 0;
     $("evidence-next").disabled = page.offset + page.limit >= page.total;
   }
@@ -326,10 +340,14 @@
     const activeRun = detail.investigations.some((run) => ["pending", "running"].includes(run.state));
     const activeExecution = detail.actions.some((action) => action.execution && !action.execution.finished_at);
     $("investigate").disabled = busy || !identity?.model_configured || activeRun || activeExecution || detail.replacement_pending;
-    $("investigate").title = identity?.model_configured ? "Uses the configured model API and budget" : "No model is configured; no model API requests will be made";
+    $("investigate").title = identity?.model_configured ? t("Uses the configured model API and budget") : t("No model is configured; no model API requests will be made");
     $("observe").disabled = busy; $("verify").disabled = busy;
     $("save-review").disabled = busy || activeRun || activeExecution || detail.replacement_pending;
     $("upload-replacement").disabled = busy || activeRun || activeExecution || detail.replacement_pending;
+    $("language").disabled = busy;
+    $("csv-locale").disabled = busy || detail.replacement_pending;
+    $("download-report").hidden = !detail.verification?.passed;
+    $("download-report").disabled = busy;
     $("replacement-file").disabled = busy || detail.replacement_pending;
     $("save-pilot").disabled = busy || !pilot || pilot.feedback_submitted || selected !== pilot.ticket_id;
     $("reset-pilot").disabled = busy;
@@ -355,7 +373,7 @@
     $("review-form").reset();
     $("review-summary").value = result?.summary || "";
     $("reply-draft").value = result?.customer_reply_draft || "";
-    $("review-context").textContent = `Reviewing ticket v${reviewContext.ticketVersion}, job v${reviewContext.jobVersion}.`;
+    $("review-context").textContent = t("Reviewing ticket v{ticket}, job v{job}.", { ticket: num(reviewContext.ticketVersion), job: num(reviewContext.jobVersion) });
     syncReviewFields();
   }
 
@@ -387,14 +405,14 @@
   function renderPilot() {
     $("pilot-panel").hidden = !pilot;
     if (!pilot) return;
-    $("pilot-description").textContent = `${pilot.collection_method === "automated_acceptance" ? "Automated acceptance fixture" : "Maintainer self-test"} · Authored sample · ${human(identity.execution_mode)} execution · Release ${short(pilot.release_id)}. This does not measure model quality or external-user adoption.`;
+    $("pilot-description").textContent = t("{kind} · Authored sample · {mode} execution · Release {release}. This does not measure model quality or external-user adoption.", { kind: t(pilot.collection_method === "automated_acceptance" ? "Automated acceptance fixture" : "Maintainer self-test"), mode: human(identity.execution_mode), release: short(pilot.release_id) });
     const measured = pilot.measurements;
-    $("pilot-progress").textContent = `${measured.replacement_uploads} corrected uploads · ${measured.verified_replacements} verified corrections · ${measured.participant_reviews} of your current-input reviews · ${measured.model_calls} model calls. Elapsed time includes idle time.`;
+    $("pilot-progress").textContent = t("{uploads} corrected uploads · {verified} verified corrections · {reviews} of your current-input reviews · {calls} model calls. Elapsed time includes idle time.", { uploads: num(measured.replacement_uploads), verified: num(measured.verified_replacements), reviews: num(measured.participant_reviews), calls: num(measured.model_calls) });
     $("pilot-form").hidden = pilot.feedback_submitted;
     $("pilot-result").hidden = !pilot.feedback_submitted;
-    if (pilot.feedback_submitted) $("pilot-result").replaceChildren(node("p", `Feedback recorded: ${human(pilot.outcome)} · Clarity ${pilot.clarity_rating}/5.`, "finding-summary"), node("p", pilot.feedback_notes));
+    if (pilot.feedback_submitted) $("pilot-result").replaceChildren(node("p", t("Feedback recorded: {outcome} · Clarity {rating}/5.", { outcome: human(pilot.outcome), rating: num(pilot.clarity_rating) }), "finding-summary"), node("p", pilot.feedback_notes));
     if (!pilotContext && detail && selected === pilot.ticket_id) resetPilotContext();
-    if (pilotContext) $("pilot-context").textContent = `Feedback context: ticket v${pilotContext.expected_ticket_version}, job v${pilotContext.expected_job_version}.${detail && selected === pilot.ticket_id && detail.ticket.version !== pilotContext.expected_ticket_version ? " The case changed. Load current feedback context before submitting." : ""}`;
+    if (pilotContext) $("pilot-context").textContent = t("Feedback context: ticket v{ticket}, job v{job}.", { ticket: num(pilotContext.expected_ticket_version), job: num(pilotContext.expected_job_version) }) + (detail && selected === pilot.ticket_id && detail.ticket.version !== pilotContext.expected_ticket_version ? " " + t("The case changed. Load current feedback context before submitting.") : "");
     if (detail) updateButtons();
   }
 
@@ -403,6 +421,62 @@
     pilotContext = { expected_job_id: detail.job.job_id, expected_ticket_version: detail.ticket.version, expected_job_version: detail.job.version };
     pilotRequest = null;
   }
+
+  function updateSampleLink() {
+    $("sample-download").href = `/api/samples/${$("csv-locale").value || locale.pack.language}/`;
+  }
+
+  function applyStaticLanguage() {
+    const expanded = [...document.querySelectorAll("details[open]")];
+    document.documentElement.lang = locale.pack.language;
+    document.documentElement.dir = locale.pack.direction;
+    for (const input of document.querySelectorAll("input,textarea,select")) input.setCustomValidity("");
+    for (const item of document.querySelectorAll("[data-i18n]")) item.textContent = t(item.dataset.i18n);
+    for (const attr of ["placeholder", "aria-label"]) {
+      for (const item of document.querySelectorAll(`[data-i18n-${attr}]`)) item.setAttribute(attr, t(item.getAttribute(`data-i18n-${attr}`)));
+    }
+    for (const option of $("state-filter").options) option.textContent = option.value === "all" ? t("All states") : human(option.value);
+    if (identity) {
+      $("environment").textContent = t(identity.simulator_enabled ? "SIMULATOR" : "OPERATOR");
+      $("model-status").textContent = t(identity.model_configured ? "AI investigation uses the configured model API." : "Model API disabled · Evidence and human review are available.");
+      renderMetrics(); renderQueueSummary(); renderQueue();
+    }
+    if (detail) renderDetail();
+    for (const item of expanded) { if (item.isConnected) item.open = true; }
+    renderPilot();
+  }
+
+  $("language").addEventListener("change", async () => {
+    const previous = locale.pack.language, language = $("language").value;
+    $("language").disabled = true;
+    try {
+      const response = await fetch(`/api/i18n/${language}/`, { credentials: "omit", cache: "no-store" });
+      if (!response.ok) throw new Error("Language could not be loaded. Try again.");
+      const pack = await response.json();
+      if (pack.language !== language || !pack.messages) throw new Error("Language could not be loaded. Try again.");
+      locale.setPack(pack); applyStaticLanguage();
+      const url = new URL(location.href); url.searchParams.set("lang", language); history.replaceState(null, "", url);
+      queueSignature = "";
+      if (token) await Promise.all([loadQueue(), loadDetail(), loadPilot()]);
+      notice("Language changed. Your drafts and selected file are preserved.");
+    } catch (error) { $("language").value = locale.pack.language || previous; report(error); }
+    finally { $("language").disabled = busy; }
+  });
+
+  $("download-report").addEventListener("click", () => operation(async () => {
+    const response = await fetch(`/api/jobs/${detail.job.job_id}/report.csv`, { credentials: "omit", cache: "no-store", signal: controller.signal, headers: { Authorization: `Token ${token}`, "Accept-Language": locale.pack.language } });
+    if (!response.ok) throw new Error(t("Report download failed."));
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a"); link.href = url; link.download = `report-${locale.pack.language}.csv`; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, ""));
+
+  document.addEventListener("invalid", (event) => {
+    if (event.target.setCustomValidity) event.target.setCustomValidity(t(event.target.validity.valueMissing ? "This field is required." : "Please check this value."));
+  }, true);
+  for (const name of ["input", "change"]) document.addEventListener(name, (event) => {
+    if (event.target.setCustomValidity) event.target.setCustomValidity("");
+  });
 
   for (const state of states) { const option = node("option", human(state)); option.value = state; $("state-filter").append(option); }
   $("connect-form").addEventListener("submit", async (event) => {
@@ -414,10 +488,10 @@
     try {
       identity = await api("/api/operator/me/");
       $("identity").textContent = `${identity.username} · ${identity.organization}`;
-      $("environment").textContent = identity.simulator_enabled ? "SIMULATOR" : "OPERATOR";
+      $("environment").textContent = t(identity.simulator_enabled ? "SIMULATOR" : "OPERATOR");
       $("environment").hidden = false; $("disconnect").hidden = false;
       $("access").hidden = true; $("workspace").hidden = false;
-      $("model-status").textContent = identity.model_configured ? "AI investigation uses the configured model API." : "Model API disabled · Evidence and human review are available.";
+      $("model-status").textContent = t(identity.model_configured ? "AI investigation uses the configured model API." : "Model API disabled · Evidence and human review are available.");
       notice(""); queueOffset = 0; filterState = "all"; filterQuery = "";
       $("filter-form").reset(); await loadQueue();
       if (queueRows.length) await selectCase(queueRows[0].ticket_id);
@@ -459,6 +533,7 @@
     operation(async () => { await api(`/api/operator/tickets/${selected}/feedback/`, { method: "POST", body: reviewRequest }); }, "Review saved to case history. No customer message or external handoff was sent.");
   });
   $("replacement-file").addEventListener("change", () => { replacementRequest = null; });
+  $("csv-locale").addEventListener("change", () => { replacementRequest = null; updateSampleLink(); });
   $("replacement-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const file = $("replacement-file").files[0];
@@ -468,6 +543,7 @@
       replacementRequest = new FormData();
       for (const [key, value] of Object.entries({ request_id: crypto.randomUUID(), expected_job_id: detail.job.job_id, expected_ticket_version: detail.ticket.version, expected_job_version: detail.job.version })) replacementRequest.append(key, value);
       replacementRequest.append("file", file);
+      replacementRequest.append("csv_locale", $("csv-locale").value);
     }
     operation(async () => {
       await api(`/api/tickets/${selected}/replacements/`, { method: "POST", body: replacementRequest });
@@ -484,6 +560,7 @@
     if (!pilotRequest) pilotRequest = { request_id: crypto.randomUUID(), ...pilotContext, outcome: $("pilot-outcome").value, clarity_rating: Number($("pilot-rating").value), notes: $("pilot-notes").value.trim() };
     operation(async () => { await api(`/api/operator/pilots/${pilot.session_id}/`, { method: "POST", body: pilotRequest }); }, "Your self-test feedback was recorded.");
   });
+  applyStaticLanguage();
   setInterval(() => {
     if (!token || busy || document.hidden) return;
     Promise.all([loadQueue(), loadDetail(), loadPilot()]).catch(report);

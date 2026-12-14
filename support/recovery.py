@@ -19,6 +19,7 @@ from support.actions import (
     retry_evidence,
 )
 from support.approvals import check_request
+from support.i18n import text
 from support.models import (
     Action,
     ActionExecution,
@@ -195,7 +196,10 @@ def _reconcile_locked(job, ticket, action, execution):
             {
                 "evidence_id": str(observed.pk),
                 "source": "report_check",
-                "summary": "Backend checked the retry report against its job, attempt and immutable input.",
+                "summary": text(
+                    "Backend checked the retry report against its job, attempt and immutable input.",
+                    ticket.language,
+                ),
             }
         )
         success, reason = verification.passed, "verification_failed"
@@ -228,7 +232,10 @@ def _reconcile_locked(job, ticket, action, execution):
         {
             "evidence_id": str(observed.pk),
             "source": "action_result",
-            "summary": "The control service reconciled the one attempt committed for this approved action.",
+            "summary": text(
+                "The control service reconciled the one attempt committed for this approved action.",
+                ticket.language,
+            ),
         }
     )
     result = {
@@ -239,18 +246,31 @@ def _reconcile_locked(job, ticket, action, execution):
         "observed_at": timestamp(now),
         "outcome": "resolved" if success else "escalated",
         "diagnosis": "processing_completed" if success else "insufficient_evidence",
-        "summary": "The approved retry produced an independently verified report."
+        "summary": text(
+            "The approved retry produced an independently verified report.", ticket.language
+        )
         if success
-        else "The approved retry failed processing or report verification; operator attention is required.",
-        "uncertainty": "This result describes the persisted simulator attempt and checks at the recorded time.",
+        else text(
+            "The approved retry failed processing or report verification; operator attention is required.",
+            ticket.language,
+        ),
+        "uncertainty": text(
+            "This result describes the persisted simulator attempt and checks at the recorded time.",
+            ticket.language,
+        ),
         "evidence": evidence,
         "proposed_action": None,
         "customer_action": None,
         "escalation_reason": None if success else reason,
         "verification": proof,
-        "customer_reply_draft": "Your report was regenerated and passed verification."
+        "customer_reply_draft": text(
+            "Your report was regenerated and passed verification.", ticket.language
+        )
         if success
-        else "The retry did not establish a correct report. We have escalated the case for review.",
+        else text(
+            "The retry did not establish a correct report. We have escalated the case for review.",
+            ticket.language,
+        ),
     }
     schema = json.loads(
         (settings.BASE_DIR / "contracts/investigation-result.schema.json").read_text(

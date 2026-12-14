@@ -9,6 +9,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from support.access import ticket_for
 from support.actions import bound_evidence, propose_retry, require_operator
 from support.agent.protocol import AgentStop
+from support.i18n import text
 from support.models import Action, InvestigationRun, Job, Ticket, Verification
 from support.observations import timestamp
 from support.processing import verify_report
@@ -214,7 +215,12 @@ def finalize(run_id, decision):
                 "source": SOURCES.get(row.tool_name, "tool_error")
                 if row.status == "ok"
                 else "tool_error",
-                "summary": f"Stored {row.tool_name} observation at job version {row.job_version}.",
+                "summary": text(
+                    "Stored {tool} observation at job version {version}.",
+                    run.configuration.get("language", ticket.language),
+                    tool=row.tool_name,
+                    version=row.job_version,
+                ),
             }
             for row in rows
         ],

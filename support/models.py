@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from support.i18n import LANGUAGE_CHOICES
+from support.search import search_text
 
 
 class IdentifiedModel(models.Model):
@@ -111,9 +112,18 @@ class Ticket(IdentifiedModel):
     requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     job = models.OneToOneField(Job, on_delete=models.PROTECT, related_name="ticket")
     message = models.TextField(max_length=4000)
+    search_message = models.TextField(default="", editable=False)
     language = models.CharField(max_length=2, choices=LANGUAGE_CHOICES, default="en")
     state = models.CharField(max_length=32, choices=State.choices, default=State.OPEN)
     version = models.PositiveIntegerField(default=1)
+
+    def save(self, *args, **kwargs):
+        fields = kwargs.get("update_fields")
+        if fields is None or "message" in fields:
+            self.search_message = search_text(self.message)
+            if fields is not None:
+                kwargs["update_fields"] = [*fields, "search_message"]
+        return super().save(*args, **kwargs)
 
 
 class JobEvent(IdentifiedModel):

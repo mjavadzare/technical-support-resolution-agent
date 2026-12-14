@@ -12,6 +12,7 @@ from support.i18n import localized_issues
 from support.models import Feedback, SelfPilotSession, Ticket, Verification
 from support.pilot import session_data, session_for, submit_pilot_feedback
 from support.replacements import replacement_data
+from support.search import search_text
 from support.serializers import (
     EvidencePageSerializer,
     FeedbackSerializer,
@@ -94,7 +95,7 @@ class OperatorQueueView(PrivateAPIView):
         if values["state"] != "all":
             rows = rows.filter(state=values["state"])
         if values["q"]:
-            rows = rows.filter(message__icontains=values["q"])
+            rows = rows.filter(search_message__contains=search_text(values["q"]))
         total = rows.count()
         start, limit = values["offset"], values["limit"]
         return Response(
@@ -209,6 +210,12 @@ class OperatorTicketView(PrivateAPIView):
                     "checks": verification.checks,
                     "created_at": verification.created_at,
                 },
+                "report_summary": {
+                    "row_count": verification.artifact.payload["content"]["row_count"],
+                    "total_amount": verification.artifact.payload["content"]["total_amount"],
+                }
+                if verification and verification.passed and verification.artifact
+                else None,
                 "feedback": [feedback_data(item) for item in feedback[:20]],
                 "feedback_count": feedback.count(),
                 "replacements": [

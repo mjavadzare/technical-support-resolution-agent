@@ -1450,5 +1450,485 @@
     "Gebruik veld en foutcode van de validator. Verplichte kolommen zijn record_id, category en amount. Leg de correctie uit en vraag een nieuwe upload. Bewaar oorspronkelijke invoer en mislukte poging. Ongewijzigde ongeldige invoer herhalen helpt niet.",
     "Verwenden Sie Feld und Fehlercode der Validierung. Pflichtspalten sind record_id, category und amount. Erklären Sie die Korrektur und fordern Sie einen Ersatz-Upload an. Bewahren Sie Original und fehlgeschlagenen Versuch. Unveränderte ungültige Eingaben erneut auszuführen hilft nicht.",
     "検証器のフィールド名とエラーコードを使います。必須列は record_id、category、amount です。必要な修正を説明し、差し替えを依頼してください。元の入力と失敗した試行を保持します。無効な入力をそのまま再試行しても直りません。"
+  ],
+  "{start}–{end} of {total} matching cases": [
+    "{start} تا {end} از {total} تیکت مطابق",
+    "{start}–{end} van {total} passende tickets",
+    "{start}–{end} von {total} passenden Tickets",
+    "該当 {total} 件中 {start}～{end} 件"
+  ],
+  "Updated {time} · Refreshes every 5 seconds while this tab is visible": [
+    "به‌روزرسانی {time} · در زمان باز بودن زبانه، هر ۵ ثانیه تازه می‌شود",
+    "Bijgewerkt {time} · Vernieuwt elke 5 seconden als dit tabblad zichtbaar is",
+    "Aktualisiert {time} · Aktualisierung alle 5 Sekunden bei sichtbarem Tab",
+    "更新 {time}・タブの表示中は 5 秒ごとに更新"
+  ],
+  "CASE {id}": [
+    "تیکت {id}",
+    "TICKET {id}",
+    "TICKET {id}",
+    "チケット {id}"
+  ],
+  "{user} · Opened {date} · Ticket v{version}": [
+    "{user} · ثبت {date} · نسخهٔ تیکت {version}",
+    "{user} · Geopend {date} · Ticket v{version}",
+    "{user} · Erstellt {date} · Ticket v{version}",
+    "{user}・作成 {date}・チケット v{version}"
+  ],
+  "Uncertainty: {value}": [
+    "عدم قطعیت: {value}",
+    "Onzekerheid: {value}",
+    "Unsicherheit: {value}",
+    "不確実な点：{value}"
+  ],
+  "Recorded outcome: {outcome} · Job v{version}": [
+    "نتیجهٔ ثبت‌شده: {outcome} · نسخهٔ اجرا {version}",
+    "Vastgelegd resultaat: {outcome} · Taak v{version}",
+    "Erfasstes Ergebnis: {outcome} · Auftrag v{version}",
+    "記録された結果：{outcome}・ジョブ v{version}"
+  ],
+  "{tools} tool calls · {calls} model calls · Input tokens: {input} · Output tokens: {output}": [
+    "{tools} فراخوانی ابزار · {calls} فراخوانی مدل · توکن ورودی: {input} · توکن خروجی: {output}",
+    "{tools} toolaanroepen · {calls} modelaanroepen · Invoertokens: {input} · Uitvoertokens: {output}",
+    "{tools} Werkzeugaufrufe · {calls} Modellaufrufe · Eingabetoken: {input} · Ausgabetoken: {output}",
+    "ツール {tools} 回・モデル {calls} 回・入力トークン：{input}・出力トークン：{output}"
+  ],
+  "Current input {hash} · Maximum {limit} KiB. A failed connection can be retried with the same file and request.": [
+    "ورودی فعلی {hash} · حداکثر {limit} کیبی‌بایت. پس از خطای اتصال می‌توانید همان فایل و درخواست را دوباره ارسال کنید.",
+    "Huidige invoer {hash} · Maximaal {limit} KiB. Bij verbindingsfout kunt u hetzelfde bestand en verzoek opnieuw gebruiken.",
+    "Aktuelle Eingabe {hash} · Höchstens {limit} KiB. Bei Verbindungsfehler dieselbe Datei mit derselben Anfrage erneut senden.",
+    "現在の入力 {hash}・上限 {limit} KiB。接続に失敗した場合は同じファイルと要求で再送できます。"
+  ],
+  "Previous job {previous} → New job {current} · {date}": [
+    "اجرای قبلی {previous} ← اجرای جدید {current} · {date}",
+    "Vorige taak {previous} → Nieuwe taak {current} · {date}",
+    "Voriger Auftrag {previous} → Neuer Auftrag {current} · {date}",
+    "旧ジョブ {previous} → 新ジョブ {current}・{date}"
+  ],
+  "Reason: {value}": [
+    "دلیل: {value}",
+    "Reden: {value}",
+    "Begründung: {value}",
+    "理由：{value}"
+  ],
+  "Handoff target: {value}": [
+    "مقصد ارجاع: {value}",
+    "Overdrachtsdoel: {value}",
+    "Übergabeziel: {value}",
+    "引き継ぎ先：{value}"
+  ],
+  "Showing the latest {shown} of {total} reviews. Older reviews remain stored.": [
+    "نمایش {shown} بازبینی جدید از {total} مورد. موارد قدیمی‌تر همچنان ذخیره‌اند.",
+    "De nieuwste {shown} van {total} beoordelingen. Oudere blijven bewaard.",
+    "Die neuesten {shown} von {total} Prüfungen. Ältere bleiben gespeichert.",
+    "{total} 件中、最新 {shown} 件を表示。過去のレビューも保存されています。"
+  ],
+  "Attempt {number} · {date}": [
+    "تلاش {number} · {date}",
+    "Poging {number} · {date}",
+    "Versuch {number} · {date}",
+    "試行 {number}・{date}"
+  ],
+  "Showing {shown} of {total} runs.": [
+    "نمایش {shown} بررسی از {total} مورد.",
+    "{shown} van {total} onderzoeken weergegeven.",
+    "{shown} von {total} Untersuchungen angezeigt.",
+    "{total} 件中 {shown} 件の調査を表示。"
+  ],
+  "Reviewing ticket v{ticket}, job v{job}.": [
+    "بازبینی نسخهٔ تیکت {ticket} و نسخهٔ اجرا {job}.",
+    "Beoordeling van ticket v{ticket}, taak v{job}.",
+    "Prüfung von Ticket v{ticket}, Auftrag v{job}.",
+    "チケット v{ticket}、ジョブ v{job} をレビュー中。"
+  ],
+  "This case changed. Your draft is preserved; load current context after reviewing the changes.": [
+    "تیکت تغییر کرده است. پیش‌نویس حفظ شده؛ پس از بررسی تغییرها، وضعیت فعلی را دریافت کنید.",
+    "Dit ticket is gewijzigd. Uw concept blijft behouden; laad de huidige context na controle.",
+    "Dieses Ticket hat sich geändert. Ihr Entwurf bleibt erhalten; laden Sie nach der Prüfung den aktuellen Stand.",
+    "チケットが変更されました。下書きは保持されています。変更を確認して現在の状態を読み込んでください。"
+  ],
+  "{total} stored observations": [
+    "{total} مشاهدهٔ ذخیره‌شده",
+    "{total} opgeslagen waarnemingen",
+    "{total} gespeicherte Beobachtungen",
+    "保存済みの観測結果 {total} 件"
+  ],
+  "Job v{version} · Proposal expires {date}": [
+    "نسخهٔ اجرا {version} · انقضای پیشنهاد {date}",
+    "Taak v{version} · Voorstel verloopt {date}",
+    "Auftrag v{version} · Vorschlag läuft ab am {date}",
+    "ジョブ v{version}・提案の期限 {date}"
+  ],
+  "Evidence {id}": [
+    "شاهد {id}",
+    "Bewijs {id}",
+    "Beleg {id}",
+    "証拠 {id}"
+  ],
+  "{decision} recorded · Approval expires {date}": [
+    "{decision} ثبت شد · انقضای تأیید {date}",
+    "{decision} vastgelegd · Goedkeuring verloopt {date}",
+    "{decision} erfasst · Freigabe läuft ab am {date}",
+    "{decision} を記録・承認の期限 {date}"
+  ],
+  "Execution {id} · Dispatch {state} · Deadline {date}": [
+    "اجرای اقدام {id} · ارسال {state} · مهلت {date}",
+    "Uitvoering {id} · Verzending {state} · Deadline {date}",
+    "Ausführung {id} · Zustellung {state} · Frist {date}",
+    "実行 {id}・配信 {state}・期限 {date}"
+  ],
+  "{date} · Verification {id}": [
+    "{date} · راستی‌آزمایی {id}",
+    "{date} · Verificatie {id}",
+    "{date} · Verifizierung {id}",
+    "{date}・検証 {id}"
+  ],
+  "{id} · Job v{version} · {date} · {source}": [
+    "{id} · نسخهٔ اجرا {version} · {date} · {source}",
+    "{id} · Taak v{version} · {date} · {source}",
+    "{id} · Auftrag v{version} · {date} · {source}",
+    "{id}・ジョブ v{version}・{date}・{source}"
+  ],
+  "Run {id}": [
+    "بررسی {id}",
+    "Onderzoek {id}",
+    "Untersuchung {id}",
+    "調査 {id}"
+  ],
+  "{kind} · Authored sample · {mode} execution · Release {release}. This does not measure model quality or external-user adoption.": [
+    "{kind} · نمونهٔ تألیفی · اجرای {mode} · نسخهٔ {release}. این آزمایش کیفیت مدل یا پذیرش کاربران بیرونی را نمی‌سنجد.",
+    "{kind} · Geschreven voorbeeld · Uitvoering {mode} · Release {release}. Dit meet geen modelkwaliteit of gebruik door externe gebruikers.",
+    "{kind} · Verfasstes Beispiel · Ausführung {mode} · Version {release}. Dies misst weder Modellqualität noch externe Nutzung.",
+    "{kind}・作成済みサンプル・実行方式 {mode}・リリース {release}。モデル品質や外部利用者の採用率は測定していません。"
+  ],
+  "{uploads} corrected uploads · {verified} verified corrections · {reviews} of your current-input reviews · {calls} model calls. Elapsed time includes idle time.": [
+    "{uploads} فایل اصلاح‌شده · {verified} اصلاح تأییدشده · {reviews} بازبینی شما برای ورودی فعلی · {calls} فراخوانی مدل. زمان سپری‌شده شامل زمان بیکاری است.",
+    "{uploads} correcties · {verified} geverifieerd · {reviews} eigen beoordelingen van huidige invoer · {calls} modelaanroepen. Verstreken tijd omvat wachttijd.",
+    "{uploads} Korrekturen · {verified} verifiziert · {reviews} eigene Prüfungen der aktuellen Eingabe · {calls} Modellaufrufe. Die Dauer umfasst Leerlaufzeit.",
+    "修正アップロード {uploads} 件・検証済み {verified} 件・現在の入力への自分のレビュー {reviews} 件・モデル {calls} 回。経過時間には待機時間も含みます。"
+  ],
+  "Feedback recorded: {outcome} · Clarity {rating}/5.": [
+    "بازخورد ثبت شد: {outcome} · وضوح {rating} از ۵.",
+    "Feedback vastgelegd: {outcome} · Duidelijkheid {rating}/5.",
+    "Feedback erfasst: {outcome} · Klarheit {rating}/5.",
+    "感想を記録済み：{outcome}・分かりやすさ {rating}/5。"
+  ],
+  "Feedback context: ticket v{ticket}, job v{job}.": [
+    "وضعیت مبنای بازخورد: نسخهٔ تیکت {ticket}، نسخهٔ اجرا {job}.",
+    "Feedbackcontext: ticket v{ticket}, taak v{job}.",
+    "Feedbackstand: Ticket v{ticket}, Auftrag v{job}.",
+    "感想の対象：チケット v{ticket}、ジョブ v{job}。"
+  ],
+  "The case changed. Load current feedback context before submitting.": [
+    "تیکت تغییر کرده است. پیش از ثبت بازخورد، وضعیت فعلی را دریافت کنید.",
+    "Het ticket is gewijzigd. Laad de huidige feedbackcontext vóór indienen.",
+    "Das Ticket hat sich geändert. Laden Sie vor dem Senden den aktuellen Feedbackstand.",
+    "チケットが変更されました。送信前に現在の状態を読み込んでください。"
+  ],
+  "Your operator token is invalid or has been revoked. Connect again.": [
+    "توکن اپراتور نامعتبر یا لغو شده است. دوباره متصل شوید.",
+    "Uw operatortoken is ongeldig of ingetrokken. Verbind opnieuw.",
+    "Ihr Operator-Token ist ungültig oder widerrufen. Verbinden Sie sich erneut.",
+    "トークンが無効または取り消されています。接続し直してください。"
+  ],
+  "This case or operation is unavailable to your operator account.": [
+    "این تیکت یا عملیات برای حساب شما در دسترس نیست.",
+    "Dit ticket of deze actie is niet beschikbaar voor uw account.",
+    "Dieses Ticket oder diese Aktion ist für Ihr Konto nicht verfügbar.",
+    "このチケットまたは操作はアカウントで利用できません。"
+  ],
+  "This case changed while you were reviewing it. Your draft is preserved. Load current context, review the changes, then save again.": [
+    "تیکت هنگام بازبینی تغییر کرده است. پیش‌نویس حفظ شده؛ وضعیت فعلی را دریافت و تغییرها را بررسی کنید، سپس دوباره ذخیره کنید.",
+    "Het ticket is tijdens de beoordeling gewijzigd. Uw concept blijft behouden. Laad de context, controleer wijzigingen en sla opnieuw op.",
+    "Das Ticket hat sich während der Prüfung geändert. Ihr Entwurf bleibt erhalten. Laden und prüfen Sie den aktuellen Stand und speichern Sie erneut.",
+    "レビュー中にチケットが変更されました。下書きは保持されています。現在の状態と変更を確認してから保存してください。"
+  ],
+  "A different decision was already recorded for this request. Refresh the case before continuing.": [
+    "قبلاً تصمیم دیگری برای این درخواست ثبت شده است. پیش از ادامه تیکت را تازه کنید.",
+    "Voor dit verzoek is al een ander besluit vastgelegd. Vernieuw het ticket.",
+    "Für diese Anfrage wurde bereits anders entschieden. Aktualisieren Sie das Ticket.",
+    "この要求には別の判断が記録されています。チケットを更新してください。"
+  ],
+  "Recovery is still unresolved. Wait for reconciliation before changing the disposition.": [
+    "نتیجهٔ بازیابی هنوز مشخص نشده است. پیش از تغییر وضعیت منتظر تطبیق نتیجه بمانید.",
+    "Herstel is nog niet afgerond. Wacht op reconciliatie vóór u de status wijzigt.",
+    "Die Wiederherstellung ist noch ungeklärt. Warten Sie vor einer Statusänderung den Abgleich ab.",
+    "復旧結果がまだ確定していません。照合が終わるまで処理方針を変更しないでください。"
+  ],
+  "An investigation is running. Review its result before saving a correction.": [
+    "بررسی در حال اجراست. پیش از ذخیرهٔ اصلاح، نتیجه را ببینید.",
+    "Er loopt een onderzoek. Beoordeel het resultaat vóór een correctie.",
+    "Eine Untersuchung läuft. Prüfen Sie vor einer Korrektur deren Ergebnis.",
+    "調査中です。修正を保存する前に結果を確認してください。"
+  ],
+  "Waiting for a corrected CSV requires an actual input-validation failure.": [
+    "انتظار برای فایل اصلاح‌شده به خطای واقعی اعتبارسنجی ورودی نیاز دارد.",
+    "Wachten op een gecorrigeerde CSV vereist een echte validatiefout.",
+    "Das Warten auf eine korrigierte CSV erfordert einen tatsächlichen Eingabefehler.",
+    "修正済み CSV を待つには、入力検証エラーの証拠が必要です。"
+  ],
+  "AI investigation is unavailable. Evidence collection and operator review still work without a model.": [
+    "بررسی هوش مصنوعی در دسترس نیست. ثبت شواهد و بازبینی اپراتور بدون مدل کار می‌کنند.",
+    "AI-onderzoek is niet beschikbaar. Bewijsverzameling en beoordeling werken zonder model.",
+    "KI-Untersuchung nicht verfügbar. Belegerfassung und Operatorprüfung funktionieren ohne Modell.",
+    "AI 調査は利用できません。証拠収集とレビューはモデルなしで利用できます。"
+  ],
+  "This approval expired. Investigate again to obtain a fresh proposal.": [
+    "این تأیید منقضی شده است. برای پیشنهاد تازه دوباره بررسی کنید.",
+    "Deze goedkeuring is verlopen. Onderzoek opnieuw voor een nieuw voorstel.",
+    "Diese Freigabe ist abgelaufen. Untersuchen Sie erneut für einen neuen Vorschlag.",
+    "承認の期限が切れました。新しい提案のため再調査してください。"
+  ],
+  "This proposal expired. Investigate again to obtain a fresh proposal.": [
+    "این پیشنهاد منقضی شده است. برای پیشنهاد تازه دوباره بررسی کنید.",
+    "Dit voorstel is verlopen. Onderzoek opnieuw voor een nieuw voorstel.",
+    "Dieser Vorschlag ist abgelaufen. Untersuchen Sie erneut für einen neuen Vorschlag.",
+    "提案の期限が切れました。新しい提案のため再調査してください。"
+  ],
+  "Check the required fields and selected disposition, then try again.": [
+    "فیلدهای ضروری و وضعیت انتخاب‌شده را بررسی و دوباره امتحان کنید.",
+    "Controleer verplichte velden en gekozen vervolgstatus en probeer opnieuw.",
+    "Prüfen Sie Pflichtfelder und gewählten Status und versuchen Sie es erneut.",
+    "必須項目と処理方針を確認して再試行してください。"
+  ],
+  "This case changed. Refresh and check its current input before submitting another correction.": [
+    "تیکت تغییر کرده است. پیش از اصلاح دیگر، وضعیت و ورودی فعلی را تازه کنید.",
+    "Dit ticket is gewijzigd. Vernieuw en controleer de invoer vóór een nieuwe correctie.",
+    "Dieses Ticket hat sich geändert. Aktualisieren und prüfen Sie vor einer weiteren Korrektur die Eingabe.",
+    "チケットが変更されました。再修正の前に更新して現在の入力を確認してください。"
+  ],
+  "This is the same input as the failed CSV. Choose a corrected file.": [
+    "این همان ورودی ناموفق است. فایل اصلاح‌شده انتخاب کنید.",
+    "Dit is dezelfde ongeldige invoer. Kies een gecorrigeerd bestand.",
+    "Dies ist dieselbe fehlgeschlagene Eingabe. Wählen Sie eine korrigierte Datei.",
+    "失敗した CSV と同じ入力です。修正済みのファイルを選んでください。"
+  ],
+  "A corrected upload is still being reconciled. Follow its status in case history before continuing.": [
+    "نتیجهٔ فایل اصلاح‌شده هنوز در حال تطبیق است. پیش از ادامه وضعیت آن را در تاریخچه دنبال کنید.",
+    "Een correctie wordt nog gereconcilieerd. Volg de status in de geschiedenis.",
+    "Ein korrigierter Upload wird noch abgeglichen. Verfolgen Sie den Status im Verlauf.",
+    "修正ファイルの結果を照合中です。履歴で状態を確認してから続けてください。"
+  ],
+  "First complete the corrected upload, check its verification, and save your own human review. Choose ‘I was blocked’ if you could not finish.": [
+    "ابتدا فایل اصلاح‌شده را بارگذاری و تأییدش را بررسی کنید، سپس بازبینی خودتان را ذخیره کنید. اگر نتوانستید کامل کنید، «به مانع برخوردم» را انتخاب کنید.",
+    "Voltooi eerst de correctie, controleer verificatie en sla uw eigen beoordeling op. Kies ‘Ik liep vast’ als afronden niet lukte.",
+    "Laden Sie zuerst die Korrektur hoch, prüfen Sie die Verifizierung und speichern Sie Ihre eigene Prüfung. Wählen Sie bei Problemen „Ich kam nicht weiter“.",
+    "修正ファイルのアップロード、検証の確認、自分のレビュー保存を先に行ってください。完了できなければ「作業を進められなかった」を選んでください。"
+  ],
+  "This case has reached its correction limit. Record the issue and ask engineering to review it.": [
+    "این تیکت به سقف اصلاح رسیده است. مشکل را ثبت و از تیم فنی درخواست بررسی کنید.",
+    "De correctielimiet is bereikt. Leg het probleem vast en vraag engineering om beoordeling.",
+    "Die Korrekturgrenze ist erreicht. Erfassen Sie das Problem und bitten Sie die Technik um Prüfung.",
+    "修正回数の上限に達しました。問題を記録し技術担当に確認を依頼してください。"
+  ],
+  "INPUT VALIDATION FAILED": [
+    "اعتبارسنجی ورودی ناموفق",
+    "INVOERVALIDATIE MISLUKT",
+    "EINGABEPRÜFUNG FEHLGESCHLAGEN",
+    "入力検証エラー"
+  ],
+  "DEPENDENCY UNAVAILABLE": [
+    "وابستگی در دسترس نیست",
+    "AFHANKELIJKHEID NIET BESCHIKBAAR",
+    "ABHÄNGIGKEIT NICHT VERFÜGBAR",
+    "依存先を利用不可"
+  ],
+  "INPUT INTEGRITY FAILED": [
+    "یکپارچگی ورودی نامعتبر",
+    "INVOERINTEGRITEIT MISLUKT",
+    "EINGABEINTEGRITÄT VERLETZT",
+    "入力の整合性エラー"
+  ],
+  "PROCESSING FAILED": [
+    "پردازش ناموفق",
+    "VERWERKING MISLUKT",
+    "VERARBEITUNG FEHLGESCHLAGEN",
+    "処理失敗"
+  ],
+  "action proposed": [
+    "اقدام پیشنهادشده",
+    "actie voorgesteld",
+    "Aktion vorgeschlagen",
+    "操作を提案済み"
+  ],
+  "report verified": [
+    "گزارش تأییدشده",
+    "rapport geverifieerd",
+    "Bericht verifiziert",
+    "レポート検証済み"
+  ],
+  "waiting for processing": [
+    "منتظر پردازش",
+    "wacht op verwerking",
+    "wartet auf Verarbeitung",
+    "処理待ち"
+  ],
+  "Stored {tool} observation at job version {version}.": [
+    "مشاهدهٔ {tool} در نسخهٔ اجرای {version} ذخیره شد.",
+    "Waarneming van {tool} opgeslagen bij taakversie {version}.",
+    "Beobachtung von {tool} bei Auftragsversion {version} gespeichert.",
+    "ジョブ v{version} の {tool} 観測結果を保存しました。"
+  ],
+  "Backend checked the retry report against its job, attempt and immutable input.": [
+    "سرور گزارش تکرار را با اجرا، تلاش و ورودی تغییرناپذیر تطبیق داد.",
+    "Server controleerde het herhaalde rapport tegen taak, poging en onveranderlijke invoer.",
+    "Der Server prüfte den Wiederholungsbericht gegen Auftrag, Versuch und unveränderliche Eingabe.",
+    "再試行のレポートをジョブ、試行、変更不能な入力と照合しました。"
+  ],
+  "The control service reconciled the one attempt committed for this approved action.": [
+    "سرویس کنترل نتیجهٔ همان یک تلاش ثبت‌شده برای اقدام تأییدشده را تطبیق داد.",
+    "De controleservice reconcilieerde de ene vastgelegde poging voor deze goedgekeurde actie.",
+    "Der Steuerdienst glich den einen für diese freigegebene Aktion erfassten Versuch ab.",
+    "承認済み操作に対して記録された一度の試行結果を照合しました。"
+  ],
+  "The approved retry produced an independently verified report.": [
+    "اجرای مجددِ تأییدشده گزارشِ راستی‌آزمایی‌شدهٔ مستقل تولید کرد.",
+    "De goedgekeurde herhaling leverde een onafhankelijk geverifieerd rapport op.",
+    "Die freigegebene Wiederholung erzeugte einen unabhängig verifizierten Bericht.",
+    "承認済みの再試行により独立した検証済みレポートを作成しました。"
+  ],
+  "The approved retry failed processing or report verification; operator attention is required.": [
+    "پردازش یا راستی‌آزمایی اجرای مجدد ناموفق بود؛ بررسی اپراتور لازم است.",
+    "De herhaling mislukte bij verwerking of verificatie; operatorcontrole is nodig.",
+    "Verarbeitung oder Prüfung der Wiederholung fehlgeschlagen; Operatorprüfung erforderlich.",
+    "再試行の処理または検証に失敗しました。オペレーターの確認が必要です。"
+  ],
+  "This result describes the persisted simulator attempt and checks at the recorded time.": [
+    "این نتیجه اجرای ذخیره‌شدهٔ شبیه‌ساز و بررسی‌های زمان ثبت را توصیف می‌کند.",
+    "Dit resultaat beschrijft de opgeslagen simulatorpoging en controles op het vastgelegde tijdstip.",
+    "Dieses Ergebnis beschreibt den gespeicherten Simulatorversuch und Prüfungen zum erfassten Zeitpunkt.",
+    "記録時点で保存された模擬試行と検証の結果です。"
+  ],
+  "Your report was regenerated and passed verification.": [
+    "گزارش شما دوباره ساخته و راستی‌آزمایی شد.",
+    "Uw rapport is opnieuw gemaakt en geverifieerd.",
+    "Ihr Bericht wurde neu erstellt und erfolgreich geprüft.",
+    "レポートを再作成し、検証に合格しました。"
+  ],
+  "The retry did not establish a correct report. We have escalated the case for review.": [
+    "اجرای مجدد گزارش درست ایجاد نکرد. تیکت برای بررسی ارجاع شد.",
+    "De herhaling leverde geen correct rapport op. Het ticket is geëscaleerd.",
+    "Die Wiederholung lieferte keinen korrekten Bericht. Das Ticket wurde zur Prüfung eskaliert.",
+    "再試行で正しいレポートを確認できなかったため、確認のため引き継ぎました。"
+  ],
+  "{rows} rows · Total amount {amount}": [
+    "{rows} ردیف · مجموع مبلغ {amount}",
+    "{rows} rijen · Totaalbedrag {amount}",
+    "{rows} Zeilen · Gesamtbetrag {amount}",
+    "{rows} 行・合計金額 {amount}"
+  ],
+  "Event windows must be positive and at most 24 hours.": [
+    "بازهٔ رویداد باید مثبت و حداکثر ۲۴ ساعت باشد.",
+    "De periode moet positief en maximaal 24 uur zijn.",
+    "Das Zeitfenster muss positiv und höchstens 24 Stunden lang sein.",
+    "イベントの期間は 0 より長く、24 時間以内にしてください。"
+  ],
+  "Invalid event page bounds.": [
+    "محدودهٔ صفحهٔ رویداد نامعتبر است.",
+    "Ongeldige paginagrenzen voor gebeurtenissen.",
+    "Ungültige Seitengrenzen für Ereignisse.",
+    "イベントのページ範囲が無効です。"
+  ],
+  "Invalid runbook search bounds.": [
+    "محدودهٔ جست‌وجوی راهنما نامعتبر است.",
+    "Ongeldige zoekgrenzen voor procedures.",
+    "Ungültige Suchgrenzen für Anleitungen.",
+    "手順書の検索範囲が無効です。"
+  ],
+  "Unknown simulator mode.": [
+    "حالت شبیه‌ساز ناشناخته است.",
+    "Onbekende simulatormodus.",
+    "Unbekannter Simulatormodus.",
+    "シミュレーターのモードが不明です。"
+  ],
+  "Simulator faults require an enabled simulator and operator role.": [
+    "ایجاد خطای آزمایشی به شبیه‌ساز فعال و نقش اپراتور نیاز دارد.",
+    "Simulatiefouten vereisen een ingeschakelde simulator en operatorrol.",
+    "Simulierte Fehler erfordern einen aktiven Simulator und die Operatorrolle.",
+    "障害注入には有効なシミュレーターとオペレーター権限が必要です。"
+  ],
+  "An object of named arguments is required.": [
+    "یک شیء با آرگومان‌های نام‌دار لازم است.",
+    "Een object met benoemde argumenten is vereist.",
+    "Ein Objekt mit benannten Argumenten ist erforderlich.",
+    "名前付き引数を持つオブジェクトが必要です。"
+  ],
+  "A handoff requires a target and escalated disposition.": [
+    "ارجاع به مقصد مشخص و وضعیت ارجاع‌شده نیاز دارد.",
+    "Overdracht vereist een bestemming en geëscaleerde status.",
+    "Eine Übergabe erfordert ein Ziel und den Status eskaliert.",
+    "引き継ぎ先とエスカレーションの処理方針が必要です。"
+  ],
+  "Accept preserves the current disposition.": [
+    "تأیید، وضعیت فعلی را حفظ می‌کند.",
+    "Accepteren behoudt de huidige status.",
+    "Bestätigung behält den aktuellen Status bei.",
+    "承認では現在の処理方針を維持します。"
+  ],
+  "My CSV was rejected. Which column do I need to correct?": [
+    "فایل CSV من رد شد. کدام ستون را باید اصلاح کنم؟",
+    "Mijn CSV is afgewezen. Welke kolom moet ik corrigeren?",
+    "Meine CSV wurde abgelehnt. Welche Spalte muss ich korrigieren?",
+    "CSV が拒否されました。どの列を修正すればよいですか。"
+  ],
+  "The report has been queued for several minutes. Can you investigate?": [
+    "گزارش چند دقیقه است در صف مانده. می‌توانید بررسی کنید؟",
+    "Het rapport staat al enkele minuten in de wachtrij. Kunt u dit onderzoeken?",
+    "Der Bericht wartet seit einigen Minuten. Können Sie das untersuchen?",
+    "レポートが数分間キューで待機しています。調べてもらえますか。"
+  ],
+  "Please check whether my monthly report is ready.": [
+    "لطفاً بررسی کنید گزارش ماهانهٔ من آماده است یا نه.",
+    "Controleer of mijn maandrapport klaar is.",
+    "Bitte prüfen Sie, ob mein Monatsbericht fertig ist.",
+    "月次レポートができているか確認してください。"
+  ],
+  "Synthetic approved recovery smoke": [
+    "آزمون مصنوعی بازیابیِ تأییدشده",
+    "Synthetische test van goedgekeurd herstel",
+    "Synthetischer Test der freigegebenen Wiederherstellung",
+    "承認済み復旧の合成テスト"
+  ],
+  "Smoke retry policy": [
+    "سیاست تکرارِ آزمون",
+    "Herhaalbeleid voor test",
+    "Wiederholungsrichtlinie für Test",
+    "テスト用の再試行ポリシー"
+  ],
+  "One retry after operator approval and fresh eligibility checks.": [
+    "یک تکرار پس از تأیید اپراتور و بررسی تازهٔ شرایط مجاز است.",
+    "Eén herhaling na operatorgoedkeuring en actuele controles.",
+    "Eine Wiederholung nach Operatorfreigabe und aktuellen Zulässigkeitsprüfungen.",
+    "オペレーターの承認と最新の実行可否確認後に一度だけ再試行します。"
+  ],
+  "Synthetic control-plane decision grounded in the dependency event and scoped runbook.": [
+    "تصمیم مصنوعی کنترل فرایند مبتنی بر رویداد وابستگی و راهنمای مجاز.",
+    "Synthetisch procesbesluit op basis van afhankelijkheidsgebeurtenis en afgebakende procedure.",
+    "Synthetische Steuerungsentscheidung auf Grundlage von Ereignis und zulässiger Anleitung.",
+    "依存先のイベントと権限範囲内の手順書に基づく合成判断です。"
+  ],
+  "Smoke fixture only; not an LLM quality measurement.": [
+    "صرفاً دادهٔ آزمون؛ سنجش کیفیت مدل نیست.",
+    "Alleen testfixture; geen meting van modelkwaliteit.",
+    "Nur Testfixture; keine Messung der Modellqualität.",
+    "テスト用データであり、LLM の品質評価ではありません。"
+  ],
+  "A dependency retry requires operator approval.": [
+    "تکرار پس از خطای وابستگی به تأیید اپراتور نیاز دارد.",
+    "Herhaling na een afhankelijkheidsfout vereist operatorgoedkeuring.",
+    "Die Wiederholung nach einem Abhängigkeitsfehler erfordert Operatorfreigabe.",
+    "依存先障害の再試行にはオペレーターの承認が必要です。"
+  ],
+  "This field is required.": [
+    "این فیلد ضروری است.",
+    "Dit veld is verplicht.",
+    "Dieses Feld ist erforderlich.",
+    "この項目は必須です。"
+  ],
+  "Please check this value.": [
+    "لطفاً این مقدار را بررسی کنید.",
+    "Controleer deze waarde.",
+    "Bitte prüfen Sie diesen Wert.",
+    "この値を確認してください。"
   ]
 }

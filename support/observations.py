@@ -24,6 +24,9 @@ class ObservationTools:
         if run is not None and (run.ticket_id != self.ticket.pk or run.principal_id != user.pk):
             raise NotFound()
         self.run = run
+        self.language = (
+            run.configuration.get("language", self.ticket.language) if run else self.ticket.language
+        )
 
     def _job(self, job_id):
         if str(job_id) != str(self.ticket.job_id):
@@ -78,9 +81,7 @@ class ObservationTools:
                 "attempt_number": attempt.number if attempt else None,
                 "queued_at": timestamp(attempt.queued_at) if attempt else None,
                 "failure_code": attempt.failure_code if attempt else "",
-                "validation_errors": localized_issues(
-                    attempt.validation_errors, self.ticket.language
-                )
+                "validation_errors": localized_issues(attempt.validation_errors, self.language)
                 if attempt
                 else [],
                 "queue_delay_seconds": settings.QUEUE_DELAY_SECONDS,
@@ -131,10 +132,10 @@ class ObservationTools:
             Runbook.objects.filter(
                 Q(organization=membership.organization) | Q(organization__isnull=True)
             )
-            .filter(language__in={self.ticket.language, "en"})
+            .filter(language__in={self.language, "en"})
             .annotate(
                 language_priority=Case(
-                    When(language=self.ticket.language, then=Value(0)),
+                    When(language=self.language, then=Value(0)),
                     default=Value(1),
                     output_field=IntegerField(),
                 )

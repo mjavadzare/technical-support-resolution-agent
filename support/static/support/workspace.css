@@ -112,7 +112,7 @@ p {
 }
 .skip-link {
   position:absolute;
-  left:16px;
+  inset-inline-start:16px;
   top:-80px;
   background:white;
   padding:12px;
@@ -255,7 +255,7 @@ textarea {
   font-size:13px;
   color:var(--muted);
   max-width:280px;
-  text-align:right;
+  text-align:end;
 }
 .metrics {
   display:grid;
@@ -328,7 +328,7 @@ textarea {
 .queue-card {
   width:100%;
   display:block;
-  text-align:left;
+  text-align:start;
   border:1px solid var(--line);
   background:white;
   border-radius:10px;
@@ -456,7 +456,7 @@ textarea {
   overflow-wrap:anywhere;
 }
 .context-note {
-  border-left:3px solid #aac2d4;
+  border-inline-start:3px solid #aac2d4;
   padding:9px 13px;
   background:#f3f7fb;
   font-size:13px;
@@ -528,7 +528,7 @@ textarea {
   margin:7px 0 0;
 }
 .evidence-row .badge {
-  margin-left:8px;
+  margin-inline-start:8px;
 }
 .evidence-links {
   display:flex;
@@ -573,9 +573,9 @@ details>summary {
   gap:16px;
 }
 .history-item {
-  border-left:2px solid #cddae7;
+  border-inline-start:2px solid #cddae7;
   margin:0 0 17px 3px;
-  padding-left:16px;
+  padding-inline-start:16px;
   font-size:14px;
 }
 .history-item p {
@@ -608,7 +608,7 @@ details>summary {
   justify-content:center;
 }
 .update-note {
-  text-align:right;
+  text-align:end;
   margin-top:4px;
 }
 #notice {
@@ -710,7 +710,7 @@ details>summary {
   }
   .header-right #identity {
     width:100%;
-    text-align:right;
+    text-align:end;
   }
   .workspace-heading {
     align-items:start;
@@ -718,7 +718,7 @@ details>summary {
     gap:12px;
   }
   .model-status {
-    text-align:left;
+    text-align:start;
     max-width:100%;
   }
   h1 {
@@ -811,3 +811,15 @@ details>summary {
     scroll-behavior:smooth;
   }
 }
+
+.language-picker { display:flex; align-items:center; gap:8px; }
+.language-picker label { margin:0; color:#e3ecf7; font-size:13px; }
+.language-picker select { width:auto; max-width:155px; padding:5px 8px; }
+:lang(fa) { font-family:Tahoma,"Segoe UI",Arial,sans-serif; letter-spacing:normal; }
+:lang(ja) { font-family:"Yu Gothic","Meiryo",sans-serif; letter-spacing:normal; }
+pre,.mono,#token { direction:ltr; unicode-bidi:isolate; text-align:left; }
+textarea,#case-title,.queue-card p,.finding-summary,.history-item p { unicode-bidi:plaintext; }
+.case-nav,.panel-heading { flex-wrap:wrap; }
+[dir=rtl] .queue-card[aria-current=true] { box-shadow:inset -3px 0 var(--accent); }
+[dir=rtl] .history-item { margin:0 3px 17px 0; }
+@media(max-width:720px) { .language-picker { flex-wrap:wrap; gap:3px; } .language-picker select { max-width:130px; } }

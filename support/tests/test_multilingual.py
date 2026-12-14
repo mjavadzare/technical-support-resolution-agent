@@ -1,7 +1,9 @@
 import hashlib
 import json
+import re
 import string
 import uuid
+from pathlib import Path
 from unittest.mock import patch
 
 import httpx
@@ -121,6 +123,17 @@ class LocaleFormatTests(SimpleTestCase):
             self.assertEqual(requests[0]["instructions"], instructions_for(language))
             self.assertFalse(requests[0]["store"])
 
+    def test_all_template_and_dynamic_product_keys_are_translated(self):
+        root = Path(__file__).resolve().parents[1]
+        template = (root / "templates/support/workspace.html").read_text("utf-8")
+        script = (root / "static/support/workspace.js").read_text("utf-8")
+        keys = set(re.findall(r'\bt\("([^"\n]+)"', script))
+        keys.update(re.findall(r'\bnotice\("([^"\n]+)"', script))
+        keys.update(re.findall(r'\b(?:fact|rawDetails|writeButton)\("([^"\n]+)"', script))
+        keys.update(re.findall(r"""\{% tr ['"](.+?)['"] %\}""", template))
+        self.assertFalse(keys - set(messages()), sorted(keys - set(messages())))
+        self.assertNotIn("innerHTML", script)
+
 
 @override_settings(CELERY_TASK_ALWAYS_EAGER=True, OPENAI_API_KEY="", OPENAI_MODEL="")
 class MultilingualServiceTests(TestCase):
@@ -180,6 +193,20 @@ class MultilingualServiceTests(TestCase):
                     f"/api/jobs/{ticket.job_id}/report/", HTTP_ACCEPT_LANGUAGE=language
                 )
                 self.assertEqual(canonical.data["content"]["total_amount"], "30.00")
+
+    def test_unicode_search_preserves_original_message(self):
+        for message, query in [
+            ("Straße", "STRASSE"),
+            ("日本語 カタカナ", "ｶﾀｶﾅ"),
+            ("کتاب فارسی", "كتاب فارسی"),
+            ("NEDERLANDS", "nederlands"),
+        ]:
+            ticket = submit_upload(self.user, sample_csv("en"), message)
+            response = self.api.get("/api/operator/tickets/", {"q": query})
+            self.assertEqual(response.data["total"], 1)
+            self.assertEqual(response.data["results"][0]["message"], message)
+            ticket.refresh_from_db()
+            self.assertEqual(ticket.message, message)
 
     def test_errors_localize_but_codes_and_stored_evidence_remain_canonical(self):
         for language in LANGUAGES:
