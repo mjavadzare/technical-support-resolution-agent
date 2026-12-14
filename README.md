@@ -2,9 +2,9 @@
 
 Evidence-grounded support automation with operator-approved recovery and independently verified outcomes.
 
-Resolve follows a failed CSV upload through investigation, a proposed retry or corrected input, background processing and report verification. A bounded agent can gather evidence and propose an action; the application owns authorization, approval, dispatch and the resolved state. The operator workspace supports English, Persian, Dutch, German and Japanese, including Persian RTL, localized input profiles and report exports.
+Resolve follows a failed CSV upload through investigation, a proposed retry or corrected input, background processing and report verification. A bounded agent can gather evidence and propose an action; the application owns authorization, approval, dispatch and the resolved state. The operator and synthetic clinical workspaces support English, Persian, Dutch, German, Japanese and Arabic, including Persian/Arabic RTL, localized input profiles and report exports.
 
-**Languages:** [فارسی](docs/locales/fa.md) · [Nederlands](docs/locales/nl.md) · [Deutsch](docs/locales/de.md) · [日本語](docs/locales/ja.md) · [language/API contract](docs/multilingual-support.md)
+**Languages:** [فارسی](docs/locales/fa.md) · [Nederlands](docs/locales/nl.md) · [Deutsch](docs/locales/de.md) · [日本語](docs/locales/ja.md) · [العربية](docs/locales/ar.md) · [language/API contract](docs/multilingual-support.md)
 
 **Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [English demo](docs/demo-script.md) · [hiring/interview kit](docs/hiring-kit.md).
 
@@ -36,7 +36,7 @@ For the interactive UI, follow the [four-case operator demo](docs/operator-works
 | Regression review | Matched report/grader fingerprints, critical-failure gates and template-level uncertainty; [collected scorecard](evaluation/reports/review-gates-v1/README.md) correctly blocks eligibility on insufficient evidence |
 | Clinical C1 foundation | Separate synthetic referral contracts/roles, source manifests, administrative quality and exact-context review; 15 authored examples and 171 acceptance checks; [reference](docs/evidence/clinical-c1-v1/README.md); medical quality unassessed |
 | Clinical C2 workflow | Four literal source-linked administrative fields, immutable correction lineage, separate coordinator/clinician reviews and replay-safe checksummed exports; [implementation and setup](docs/clinical-c2.md); no medical quality or deployment claim |
-| Current C2 validation | 294 Python tests, 10 Node tests, five-language automated browser exercise and an actual checksummed native browser download; production/container results and limits in [the validation record](docs/clinical-c2-validation.md) |
+| C2 reference validation | 294 Python tests, 10 Node tests, five-language automated browser exercise and an actual checksummed native browser download; production/container results and limits in [the validation record](docs/clinical-c2-validation.md) |
 | Context experiment | 135 paired trials / 270 replays, zero semantic changes, 0.80% fewer cumulative synthetic context bytes; [reference](evaluation/reports/context-json-v1/README.md); no measured token/cost saving |
 
 ```mermaid
