@@ -8,6 +8,8 @@ Resolve follows a failed CSV upload through investigation, a proposed retry or c
 
 **Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [English demo](docs/demo-script.md) · [hiring/interview kit](docs/hiring-kit.md).
 
+**Next direction:** [clinical referral preparation, phases C1–C7](docs/clinical-direction.md) · [job requirements and current evidence](docs/job-skills-mapping.md). Clinical work is a proposed separate module; the running demo remains the support simulator.
+
 ## Run the reviewer demo
 
 Python 3.13, Git and the pinned dependencies are sufficient. From an authorized checkout, on Windows:

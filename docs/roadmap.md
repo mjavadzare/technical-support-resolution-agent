@@ -17,6 +17,12 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 
 Documentation and decision records are maintained throughout. Phase 10 consolidates the evidence rather than postponing documentation until the end.
 
+## Next direction: clinical referral preparation
+
+The maintainer selected a medical/clinical domain rather than the building-specific research direction. [Clinical referral preparation](clinical-direction.md) defines separate C1–C7 phases, starting with synthetic administrative packet completeness, traceable documents and human review. This is a proposed new module, not a claim that the existing CSV support product handles clinical records. The [job-skill mapping](job-skills-mapping.md) separates implemented engineering evidence from unimplemented requirements.
+
+Shared infrastructure now includes strict TypeScript at the operator API boundary and [paired evaluation review gates](regression-gates.md). The present 15-template benchmark cannot satisfy the declared uncertainty threshold; no model/profile is promoted from that evidence. API and hosting spend remain deferred.
+
 ## Phase 2 implementation backlog
 
 | ID | Task | Acceptance criterion | Depends on |
