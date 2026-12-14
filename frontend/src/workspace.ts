@@ -116,15 +116,18 @@ class ApiError extends Error { constructor(message: string, readonly code: strin
     }
     if (!schema) return data;
     try {
-      const parsed = decode(schema, data);
-      contractFaults.delete(schema);
-      updateButtons();
-      return parsed;
+      return decode(schema, data);
     } catch (error) {
       contractFaults.add(schema);
       updateButtons();
       throw error;
     }
+  }
+
+  function acceptContract(schema: z.ZodType) {
+    // Call only after the request's case/sequence guard has accepted this response.
+    contractFaults.delete(schema);
+    updateButtons();
   }
 
   function report(value: unknown) {
@@ -137,6 +140,7 @@ class ApiError extends Error { constructor(message: string, readonly code: strin
     const query = new URLSearchParams({ state: filterState, q: filterQuery, offset: String(queueOffset), limit: "25" });
     const result = await api(`/api/operator/tickets/?${query}`, {}, queueSchema);
     if (sequence !== queueSequence) return;
+    acceptContract(queueSchema);
     const signature = JSON.stringify(result);
     if (signature === queueSignature) return;
     queueSignature = signature;
@@ -190,6 +194,7 @@ class ApiError extends Error { constructor(message: string, readonly code: strin
     const id = selected, sequence = ++detailSequence;
     const result = await api(`/api/operator/tickets/${id}/?offset=${evidenceOffset}`, {}, detailSchema);
     if (selected !== id || sequence !== detailSequence) return;
+    acceptContract(detailSchema);
     if (detail && JSON.stringify(result) === JSON.stringify(detail)) {
       const now = Date.now();
       if (detail.actions.some((action) => {
@@ -368,6 +373,7 @@ class ApiError extends Error { constructor(message: string, readonly code: strin
     const sequence = ++detailSequence;
     const result = await api(`/api/operator/tickets/${ticket}/?focus=${encodeURIComponent(id)}`, {}, detailSchema);
     if (selected !== ticket || sequence !== detailSequence) return;
+    acceptContract(detailSchema);
     evidenceOffset = result.evidence.offset; detail = result; openEvidence.add(id); renderDetail();
     const item = detailsElement(`evidence-${id}`); item.open = true; item.classList.add("evidence-highlight"); item.scrollIntoView({ block: "center" });
   }
@@ -437,6 +443,7 @@ class ApiError extends Error { constructor(message: string, readonly code: strin
     const sequence = ++pilotSequence;
     const result = await api(`/api/operator/pilots/${identity.self_pilot_id}/`, {}, pilotSchema);
     if (sequence !== pilotSequence) return;
+    acceptContract(pilotSchema);
     pilot = result; renderPilot();
   }
 
@@ -526,6 +533,7 @@ class ApiError extends Error { constructor(message: string, readonly code: strin
     const session = epoch;
     try {
       identity = await api("/api/operator/me/", {}, identitySchema);
+      acceptContract(identitySchema);
       $("identity").textContent = `${identity.username} · ${identity.organization}`;
       $("environment").textContent = t(identity.simulator_enabled ? "SIMULATOR" : "OPERATOR");
       $("environment").hidden = false; $("disconnect").hidden = false;
