@@ -604,6 +604,7 @@ class ApiError extends Error { constructor(message: string, readonly code: strin
     operation(async () => { await api(`/api/operator/pilots/${sessionId}/`, { method: "POST", body: request }); }, "Your self-test feedback was recorded.");
   });
   applyStaticLanguage();
+  $("connect").disabled = false;
   setInterval(() => {
     if (!token || busy || document.hidden) return;
     Promise.all([loadQueue(), loadDetail(), loadPilot()]).catch(report);
