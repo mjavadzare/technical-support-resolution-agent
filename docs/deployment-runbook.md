@@ -40,6 +40,7 @@ Poll `/health/operations/` over trusted TLS. A 503 requires attention even if `/
 docker @dc ps
 docker @dc logs --tail 50 web worker maintenance
 docker @dc exec -T web python manage.py recover_actions --limit 20
+docker @dc exec -T web python manage.py recover_replacements --limit 20
 docker @dc exec -T web python manage.py dispatch_pending --limit 20
 docker @dc exec -T web python manage.py dispatch_investigations --limit 20
 ```
@@ -47,6 +48,8 @@ docker @dc exec -T web python manage.py dispatch_investigations --limit 20
 The maintenance service already runs these bounded commands every five seconds in this bundle, under one PostgreSQL advisory lock. Duplicate scheduler cycles skip work when that lock is held. Manual commands use the underlying business locks and idempotency checks. Restart a stopped service after correcting its dependency/configuration and confirm operations health returns. Compose does not restart an otherwise-running process solely because it is unhealthy. Notifications, on-call routing, metrics retention and automatic remediation of the host are deferred until a hosting decision.
 
 Never treat a timed-out retry as permission to create another attempt. Preserve its action/execution/attempt and inspect the durable state; late completion can still be verified. Recovery never repeats a running model conversation. Detailed request bodies and exception messages are intentionally absent from operational logs; use generated request IDs and persisted business error codes.
+
+Corrected CSVs use the same durable outbox and independent verifier. A replacement is tied to one original attempt; past its deadline the service suspends redispatch, escalates and retains an unknown result for later reconciliation. A late terminal result can still be verified. Do not create another upload to recover an unknown outcome. The [maintainer self-test guide](self-pilot.md) distinguishes local inline testing from real-worker Docker acceptance and from external-user evidence.
 
 ## Backup and isolated restore
 

@@ -18,6 +18,8 @@ The simulator implements the business entities and verification. Phase 4 adds in
 | ActionExecution | One action/approval/attempt, copied idempotency key and hashes, reconciliation deadline, verification and final result |
 | Runbook | Scope, supported failure codes, instructions, owner, revision |
 | Feedback | Ticket, latest run (nullable for manual review), operator, idempotent request UUID, ticket/job versions, verdict, summary, reason, reply draft and handoff target |
+| ReplacementUpload | Same ticket, immutable previous/new jobs, original new attempt, uploader/request UUID, expected versions, deadline, reconciliation outcome and verification |
+| SelfPilotSession | One declared operator and authored ticket, source release/plan, self-test or automated collection, immutable private feedback and frozen measurements |
 
 ## Ticket state machine
 
@@ -34,7 +36,8 @@ stateDiagram-v2
     verifying --> resolved: backend verification passed
     verifying --> escalated: failed or timed out
     investigating --> waiting_on_customer: invalid input
-    waiting_on_customer --> investigating: authorized replacement linked
+    waiting_on_customer --> verifying: authorized replacement linked
+    verifying --> waiting_on_customer: corrected input still invalid
     investigating --> escalated: handoff required
     escalated --> investigating: operator reopens
     resolved --> investigating: operator reopens
@@ -51,6 +54,8 @@ Each attempt follows `queued -> running -> succeeded | failed`. A pre-start disp
 The job follows the state of its current attempt. An approved retry can transition a failed job back to `queued` only by atomically creating a new attempt and updating the job's current-attempt pointer and version. There can be at most one active attempt per job. Uniqueness constraints and transactional state checks enforce this independently of the agent.
 
 Input validation is a deterministic processing step; its failure is recorded as `INPUT_VALIDATION_FAILED`. A corrected upload creates a new job rather than changing the failed job's input.
+
+The [replacement service](corrected-input.md) atomically moves the ticket's active job pointer, preserves both inputs and invalidates unexecuted proposals about the former input. Job versions increase across this lineage; observations and runs about previous inputs remain historical. Every workflow writer locks the snapshot job before its ticket and rechecks that binding. An unfinished/unknown replacement blocks new investigations, dispositions and replacements. Recovery reconciles the recorded attempt; it never creates a second job to recover a lost response.
 
 ## Investigation and action state
 
