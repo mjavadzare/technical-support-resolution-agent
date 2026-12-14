@@ -16,4 +16,6 @@ __pycache__
 *.pyc
 .ruff_cache
 .demo-credentials.json
+node_modules
+.frontend-test
 deploy/production.env

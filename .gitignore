@@ -27,4 +27,6 @@ staticfiles/
 .DS_Store
 Thumbs.db
 .demo-credentials.json
+node_modules/
+.frontend-test/
 deploy/production.env

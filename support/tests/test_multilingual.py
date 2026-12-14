@@ -138,7 +138,7 @@ class LocaleFormatTests(SimpleTestCase):
     def test_all_template_and_dynamic_product_keys_are_translated(self):
         root = Path(__file__).resolve().parents[1]
         template = (root / "templates/support/workspace.html").read_text("utf-8")
-        script = (root / "static/support/workspace.js").read_text("utf-8")
+        script = (root.parent / "frontend/src/workspace.ts").read_text("utf-8")
         keys = set(re.findall(r'\bt\("([^"\n]+)"', script))
         keys.update(re.findall(r'\bnotice\("([^"\n]+)"', script))
         keys.update(re.findall(r'\b(?:fact|rawDetails|writeButton)\("([^"\n]+)"', script))

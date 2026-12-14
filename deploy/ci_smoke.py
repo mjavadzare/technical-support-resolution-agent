@@ -100,7 +100,7 @@ check(
 )
 assets = re.findall(rb'(?:src|href)="(/static/[^\"]+)"', shell)
 check(
-    len(assets) == 3
+    len(assets) == 2
     and all(
         re.search(rb"\.[a-f0-9]{12}\.", asset) and request(asset.decode())[0] == 200
         for asset in assets

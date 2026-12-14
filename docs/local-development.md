@@ -70,6 +70,18 @@ Never commit `.env`, tokens, local databases, or demo credentials. The simulator
 
 ## Continuous integration
 
+The browser source lives in `frontend/src/` and uses strict TypeScript and runtime API validation. Use Node 24–26 and the pinned lockfile when changing it:
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+npm test
+npm run check:build
+python manage.py test support.tests.test_frontend_contracts
+```
+
+Commit the generated `support/static/support/workspace.js` with its source. Ordinary Python-only demo usage needs no Node. CI runs frontend checks before Python tests, enabling cross-runtime API checks; Python-only test runs explicitly skip that test when Node or the test bundle is absent. Docker regenerates the browser bundle in a separate build stage. See [the decision record](adr/0004-typescript-api-boundary.md).
+
 The `postgres-tests` job runs the suite on PostgreSQL, including concurrency checks skipped on SQLite. The `compose-smoke` job exercises the development configuration through a real Celery worker. `production-smoke` separately uses production settings, TLS, restricted database credentials, automated recovery and an actual backup/restore drill. The local inline smoke test is not a substitute for those jobs.
 
 ## Investigating agent

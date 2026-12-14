@@ -1,0 +1,14 @@
+{
+  "name": "resolve-operator-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": ">=24 <27" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node frontend/build.mjs",
+    "check:build": "npm run typecheck && node frontend/build.mjs --check",
+    "test": "node frontend/build.mjs --test && node --test tests/locale.test.cjs frontend/tests/*.test.cjs"
+  },
+  "dependencies": { "zod": "4.6.7" },
+  "devDependencies": { "esbuild": "0.28.2", "typescript": "7.0.2" }
+}

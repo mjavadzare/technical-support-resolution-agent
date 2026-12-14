@@ -1972,5 +1972,11 @@
     "herhaling reconciliëren",
     "Wiederholung abgleichen",
     "再試行結果を照合"
+  ],
+  "The service returned an incompatible response. Refresh the page or contact the maintainer.": [
+    "سرویس پاسخی ناسازگار برگرداند. صفحه را تازه کنید یا با نگهدارنده تماس بگیرید.",
+    "De service gaf een incompatibel antwoord. Vernieuw de pagina of neem contact op met de beheerder.",
+    "Der Dienst hat eine inkompatible Antwort zurückgegeben. Laden Sie die Seite neu oder kontaktieren Sie die Betreuung.",
+    "サービスから互換性のない応答が返されました。ページを再読み込みするか、管理者に連絡してください。"
   ]
 }

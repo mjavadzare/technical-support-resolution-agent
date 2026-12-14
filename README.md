@@ -27,6 +27,7 @@ For the interactive UI, follow the [four-case operator demo](docs/operator-works
 | What is demonstrated | Evidence and boundary |
 | --- | --- |
 | Bounded agent integration | Typed tools, evidence citations, budgets and persisted model-call attempts; live model quality is unmeasured |
+| TypeScript at the API boundary | Strict browser source, runtime response validation, matched approval/proof checks, actual Django-to-TypeScript contract tests; [design](docs/adr/0004-typescript-api-boundary.md) |
 | Durable automation | Approved retry, immutable corrected input, replay safety and unknown-outcome reconciliation; [reproducible reference](docs/evidence/showcase-v1/README.md) |
 | Backend/operations | 240 PostgreSQL tests and 39 production-container checks including five language profiles, real-worker recovery, trusted local TLS and fresh-database restore; [latest validation](docs/multilingual-validation.md) |
 | Evaluation discipline | Rules baseline 45/45 on authored development/validation cases; [raw reference](evaluation/reports/rules-v1-dev-validation.json); holdout untouched |

@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { test } = require("node:test");
-const { createResolveLocale } = require("../support/static/support/locale.js");
+const { createResolveLocale } = require("../.frontend-test/locale.cjs");
 const messages = JSON.parse(fs.readFileSync("support/locales/messages.json", "utf8"));
 const languages = { en: "en-US", fa: "fa-IR", nl: "nl-NL", de: "de-DE", ja: "ja-JP" };
 const order = ["fa", "nl", "de", "ja"];
