@@ -64,6 +64,7 @@ function translate() {
   document.documentElement.lang = locale.pack.language; document.documentElement.dir = locale.pack.direction;
   document.title = t("Referral workspace");
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(item => { item.textContent = t(item.dataset["i18n"] ?? ""); });
+  if (downloadURL) el.exportResult.textContent = t("Snapshot ready with both reviews and its checksum. Use the download link.");
 }
 function controls() {
   el.workspace.setAttribute("aria-busy", String(busy));
@@ -75,6 +76,7 @@ function controls() {
   el.accept.disabled = blocked || dirty || !note || !el.ack.checked || !d?.assessment.traceability.source_ready || !d.assessment.administrative_ready || Boolean(d.workflow.coordinator_review);
   el.complete.disabled = blocked || dirty || !note || !el.ack.checked || !d?.workflow.coordinator_review || Boolean(d.review);
   el.export.disabled = blocked || dirty || !d?.export_available;
+  el.download.hidden = !downloadURL || blocked || dirty || !d?.export_available;
   el.refresh.disabled = busy || dirty; el.previous.disabled = busy || dirty || offset === 0; el.next.disabled = busy || dirty || offset + 10 >= total;
   el.discard.hidden = !coordinator; el.discard.disabled = busy || !dirty;
   el.comment.disabled = busy || !d?.is_current; el.ack.disabled = busy || dirty || !d?.is_current;
@@ -271,8 +273,11 @@ function disconnect() {
   clearDownload();
   epoch++; sequence++; session.abort(); session = new AbortController();
   token = ""; identity = null; detail = null; draft = null; dirty = busy = false; offset = total = 0;
+  shownField = null;
   choices.clear(); faults.clear(); requests.clear(); el.token.value = ""; el.comment.value = ""; el.ack.checked = false;
   el.queue.replaceChildren(); el.fields.replaceChildren(); el.documents.replaceChildren(); el.reviews.replaceChildren(); el.sourceText.replaceChildren();
+  for (const item of [el.identity, el.title, el.state, el.step, el.historyNote, el.history, el.issues, el.sourceLabel, el.page]) item.replaceChildren();
+  el.detail.hidden = true; el.empty.hidden = false;
   el.workspace.hidden = true; el.login.hidden = false; el.disconnect.hidden = true; el.exportResult.textContent = "";
   el.connect.disabled = false;
   message("Disconnected."); controls();
