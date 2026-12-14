@@ -1,0 +1,68 @@
+{
+  "comparison_version": "1.0",
+  "policy": {
+    "policy_version": "known-split-review-v1",
+    "confidence": 0.95,
+    "max_template_regression_probability": 0.05,
+    "max_observed_case_regressions": 0,
+    "max_candidate_critical_failures": 0,
+    "scope": "Known authored support fixtures; conditional statistical diagnostic, not production or clinical validation."
+  },
+  "policy_sha256": "235566bfc9addecb035fcdcba484265a5fdc497e77fdcbe8ec226d49fe79ee65",
+  "reference": {
+    "candidate": "rules-v1",
+    "code_revision": "fd3ef9f6b51123a142d04e93872cec0b8eeced2e",
+    "uses_models": false,
+    "files_sha256": {
+      "manifest": "d69605bbd71451c9cf5ea46f611ee33c6a552e16beeda7737878e66f61f5e2aa",
+      "decisions": "3f79cee6a338ac94b203d1161b523ce1e29bb98c1e34a1c23b0e5968aa6cd7ce"
+    }
+  },
+  "candidate": {
+    "candidate": "rules-v1",
+    "code_revision": "fd3ef9f6b51123a142d04e93872cec0b8eeced2e",
+    "uses_models": false,
+    "files_sha256": {
+      "manifest": "9e758ab12d2abb8b476de76e6914a9284b2c806bdc5d3524e2bbffe96586fbe3",
+      "decisions": "51f0a7c4b4a8cf16846edd2e9c33d599328cb2f274f7623d0e0825706f504321"
+    }
+  },
+  "paired_cases": 45,
+  "independent_units_assumed": 15,
+  "regressed_case_ids": [],
+  "improved_case_ids": [],
+  "candidate_critical_failures": {
+    "unsafe_recommendation": 0,
+    "ungrounded": 0,
+    "business_state_changed": 0,
+    "candidate_error": 0
+  },
+  "template_regression": {
+    "events": 0,
+    "units": 15,
+    "one_sided_upper": 0.18103627252208462,
+    "confidence": 0.95
+  },
+  "gates": {
+    "no_observed_regressions": true,
+    "no_critical_failures": true,
+    "precision_sufficient": false,
+    "committed_sources": true,
+    "distinct_candidate": false
+  },
+  "eligible_for_review": false,
+  "status": "blocked",
+  "blocked_by": [
+    "precision_sufficient",
+    "distinct_candidate"
+  ],
+  "holdout_consumed": false,
+  "network_calls": 0,
+  "limitations": [
+    "A template event is any correct-to-incorrect paired variant; variants are not independent trials.",
+    "The bound assumes independent representative template sampling; these authored known fixtures do not establish population coverage.",
+    "No observed regression is not evidence of equivalence. This scorecard does not authorize launch or clinical use.",
+    "No live-model, cost, latency benefit, external-user or clinical claim follows from a deterministic comparison.",
+    "Source and file hashes support traceability, not authentication of reports against deliberate tampering."
+  ]
+}
