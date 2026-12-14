@@ -1,0 +1,32 @@
+{
+  "schema_version": "arabic-source-reference-v1",
+  "source_revision": "2f5be8582e80b2c145ec00832f867e5c2d6d55e8",
+  "checksum_encoding": "UTF-8 with LF newlines",
+  "files": [
+    {
+      "path": "browser-report.json",
+      "sha256": "dcf1e09f71f62e3b402929a975cf82a109beb72fdcf6daf82b998139cd7d7914"
+    },
+    {
+      "path": "clinical-report.json",
+      "sha256": "9e1b804d85a4c50eadef97cbe16fc1e4bec63b12c382e1489bec032af25db8d4"
+    }
+  ],
+  "ci": {
+    "run_id": 49402940668,
+    "url": "https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49402940668",
+    "source_revision": "2f5be8582e80b2c145ec00832f867e5c2d6d55e8",
+    "conclusion": "success",
+    "jobs": [
+      "postgres-tests",
+      "compose-smoke",
+      "production-smoke"
+    ],
+    "python_tests": 298,
+    "node_tests": 11,
+    "production_checks": 42,
+    "clinical_cases": 18,
+    "clinical_acceptance_checks": 203,
+    "model_requests": 0
+  }
+}

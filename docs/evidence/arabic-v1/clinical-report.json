@@ -1,0 +1,1121 @@
+{
+  "measurement_scope": "synthetic_administrative_contract_acceptance",
+  "clinical_quality_evidence": false,
+  "participant_evidence": false,
+  "fixture_version": "clinical-administrative-multilingual-v2",
+  "fixture_sha256": "cd886405cbf706969e58d98c90941741e642788283616d5a2b2b2cf77204ab7a",
+  "cases": [
+    {
+      "case_id": "complete-en",
+      "language": "en",
+      "classification": "synthetic",
+      "state": "administratively_complete",
+      "input_sha256": "33434cb18b6894ff9a59f15252239579b511b04d197a0e5ff2a0446814d036e6",
+      "assessment_sha256": "404b832e671cec4c9092d7c10041fa121583c9bdf147a156e68d03dadeaced4f",
+      "issue_codes": [],
+      "issue_messages": [],
+      "data_quality": {
+        "blocking_issues": 0,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "en",
+          "text_sha256": "be3ae8a406d667e206dfc5013d3bcac608144f0159dbe04a211d649c5d082ccd",
+          "utf8_bytes": 47,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "en",
+          "text_sha256": "1d72a076b5bc0e0510691d06c3c2a853b1e6c9fdebdeeeaa27ba87237b3b271c",
+          "utf8_bytes": 53,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "33434cb18b6894ff9a59f15252239579b511b04d197a0e5ff2a0446814d036e6",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": false
+    },
+    {
+      "case_id": "unknown-en",
+      "language": "en",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "20c7d4951087db3e99a425e74e6e829d40bc5a1d05ba409b4131cc2ae0937d47",
+      "assessment_sha256": "e02fdcc137362c7edb3454051ac2b6c289e1ea207676f0865a2d0fef216e3057",
+      "issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ],
+      "issue_messages": [
+        "The referring service is unknown.",
+        "The receiving service is unknown.",
+        "The referral document date is unknown.",
+        "The document subject is unknown and requires human clarification."
+      ],
+      "data_quality": {
+        "blocking_issues": 4,
+        "missing_administrative_fields": 3,
+        "unknown_document_subjects": 1,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "en",
+          "text_sha256": "be3ae8a406d667e206dfc5013d3bcac608144f0159dbe04a211d649c5d082ccd",
+          "utf8_bytes": 47,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "en",
+          "text_sha256": "1d72a076b5bc0e0510691d06c3c2a853b1e6c9fdebdeeeaa27ba87237b3b271c",
+          "utf8_bytes": 53,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "20c7d4951087db3e99a425e74e6e829d40bc5a1d05ba409b4131cc2ae0937d47",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "mismatch-en",
+      "language": "en",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "5908d50c8958fb122e40e5294b1f96e36e7648c3c790a4e84a2cde4af7add2a4",
+      "assessment_sha256": "3395b4d3477957ba23e4addc31a5140735a14fad969df681c8c9d3db0198dd33",
+      "issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ],
+      "issue_messages": [
+        "The document and packet have different patient references."
+      ],
+      "data_quality": {
+        "blocking_issues": 1,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 1,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "en",
+          "text_sha256": "be3ae8a406d667e206dfc5013d3bcac608144f0159dbe04a211d649c5d082ccd",
+          "utf8_bytes": 47,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "en",
+          "text_sha256": "1d72a076b5bc0e0510691d06c3c2a853b1e6c9fdebdeeeaa27ba87237b3b271c",
+          "utf8_bytes": 53,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "5908d50c8958fb122e40e5294b1f96e36e7648c3c790a4e84a2cde4af7add2a4",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "complete-fa",
+      "language": "fa",
+      "classification": "synthetic",
+      "state": "administratively_complete",
+      "input_sha256": "730167edd5d5d333e18b1b16b20c5736645bda59feb6ebdf958e87ba645beee2",
+      "assessment_sha256": "79cfb676de6fb0e0220249a4d01135198bb626187b31c09ab745e004113a8ce4",
+      "issue_codes": [],
+      "issue_messages": [],
+      "data_quality": {
+        "blocking_issues": 0,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "fa",
+          "text_sha256": "8776bb10563aced1a49aeb26284112f67c470128d28ce423c82775408bdd4b71",
+          "utf8_bytes": 86,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "fa",
+          "text_sha256": "01fe1783b080d81ec1366de2e9413b796cce0f6ae3a601bc93c88717ea7dfc0f",
+          "utf8_bytes": 84,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "730167edd5d5d333e18b1b16b20c5736645bda59feb6ebdf958e87ba645beee2",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": false
+    },
+    {
+      "case_id": "unknown-fa",
+      "language": "fa",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "017933f7f25bffab186c4b2892778e82297a7d1ca8f7508947b43666e53ee758",
+      "assessment_sha256": "87596c2e9e73ca90b29b5678d4d6cd340e08e5b74de422cadae9aa05927d1bc5",
+      "issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ],
+      "issue_messages": [
+        "خدمت ارجاع‌دهنده نامعلوم است.",
+        "خدمت پذیرنده نامعلوم است.",
+        "تاریخ سند ارجاع نامعلوم است.",
+        "شناسهٔ بیمارِ سند نامعلوم است و به روشن‌سازی انسانی نیاز دارد."
+      ],
+      "data_quality": {
+        "blocking_issues": 4,
+        "missing_administrative_fields": 3,
+        "unknown_document_subjects": 1,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "fa",
+          "text_sha256": "8776bb10563aced1a49aeb26284112f67c470128d28ce423c82775408bdd4b71",
+          "utf8_bytes": 86,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "fa",
+          "text_sha256": "01fe1783b080d81ec1366de2e9413b796cce0f6ae3a601bc93c88717ea7dfc0f",
+          "utf8_bytes": 84,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "017933f7f25bffab186c4b2892778e82297a7d1ca8f7508947b43666e53ee758",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "mismatch-fa",
+      "language": "fa",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "4d4f514452a22c01aa67975fefb543f30dd53d0315935ce836fba83a330a94d3",
+      "assessment_sha256": "483bcb2acc107d8fc79fa412d05a5c27668c321b75bc717aec35231e5dd64c84",
+      "issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ],
+      "issue_messages": [
+        "شناسهٔ بیمار در سند و پرونده متفاوت است."
+      ],
+      "data_quality": {
+        "blocking_issues": 1,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 1,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "fa",
+          "text_sha256": "8776bb10563aced1a49aeb26284112f67c470128d28ce423c82775408bdd4b71",
+          "utf8_bytes": 86,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "fa",
+          "text_sha256": "01fe1783b080d81ec1366de2e9413b796cce0f6ae3a601bc93c88717ea7dfc0f",
+          "utf8_bytes": 84,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "4d4f514452a22c01aa67975fefb543f30dd53d0315935ce836fba83a330a94d3",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "complete-nl",
+      "language": "nl",
+      "classification": "synthetic",
+      "state": "administratively_complete",
+      "input_sha256": "3df757ea427b219699bbfb0cd1a4f9635dc5d3afef7fa22384dd402886c74005",
+      "assessment_sha256": "f96a3ba961f56cade7cf47a71533cbe4ff893058281336b06741df3d09fb69b6",
+      "issue_codes": [],
+      "issue_messages": [],
+      "data_quality": {
+        "blocking_issues": 0,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "nl",
+          "text_sha256": "b59b8f9a22345edef34a3822fb702478e9eccca28eff9d00d79d2a90738a168e",
+          "utf8_bytes": 52,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "nl",
+          "text_sha256": "db90240008a2c166ad20b9f2bf6af9443d17fae67192dc61780411a85388bec7",
+          "utf8_bytes": 56,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "3df757ea427b219699bbfb0cd1a4f9635dc5d3afef7fa22384dd402886c74005",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": false
+    },
+    {
+      "case_id": "unknown-nl",
+      "language": "nl",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "afd140c27431419ebe0c2000c453a733247266a11afeaaa9cbb98226b8243199",
+      "assessment_sha256": "fb68541262174674ccdab48f3cc6a9c845644b3dad8d577bc3e863de596b7c1e",
+      "issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ],
+      "issue_messages": [
+        "De verwijzende dienst is onbekend.",
+        "De ontvangende dienst is onbekend.",
+        "De datum van het verwijsdocument is onbekend.",
+        "De patiëntverwijzing van het document is onbekend en vereist menselijke verduidelijking."
+      ],
+      "data_quality": {
+        "blocking_issues": 4,
+        "missing_administrative_fields": 3,
+        "unknown_document_subjects": 1,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "nl",
+          "text_sha256": "b59b8f9a22345edef34a3822fb702478e9eccca28eff9d00d79d2a90738a168e",
+          "utf8_bytes": 52,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "nl",
+          "text_sha256": "db90240008a2c166ad20b9f2bf6af9443d17fae67192dc61780411a85388bec7",
+          "utf8_bytes": 56,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "afd140c27431419ebe0c2000c453a733247266a11afeaaa9cbb98226b8243199",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "mismatch-nl",
+      "language": "nl",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "36e8413c84551886d20305513ae0f50166b79b682a7c289bb4a9ce566b4276fb",
+      "assessment_sha256": "fd903704c76b45a8ec2184e8415e434a78f1b06a3ace819894e7b9ebf9bbc2db",
+      "issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ],
+      "issue_messages": [
+        "Het document en het pakket hebben verschillende patiëntverwijzingen."
+      ],
+      "data_quality": {
+        "blocking_issues": 1,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 1,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "nl",
+          "text_sha256": "b59b8f9a22345edef34a3822fb702478e9eccca28eff9d00d79d2a90738a168e",
+          "utf8_bytes": 52,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "nl",
+          "text_sha256": "db90240008a2c166ad20b9f2bf6af9443d17fae67192dc61780411a85388bec7",
+          "utf8_bytes": 56,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "36e8413c84551886d20305513ae0f50166b79b682a7c289bb4a9ce566b4276fb",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "complete-de",
+      "language": "de",
+      "classification": "synthetic",
+      "state": "administratively_complete",
+      "input_sha256": "86fc5ccbda67039f40e40e0194597db06090e2d449c35ebc97fc58f1299ea616",
+      "assessment_sha256": "86b55308db5fb0ee4157087c884bdf575ef8ad39d8ae0f966db09e3263ca725c",
+      "issue_codes": [],
+      "issue_messages": [],
+      "data_quality": {
+        "blocking_issues": 0,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "de",
+          "text_sha256": "1fdb13a1054fbb80fca52f80d45056da840056675ba71aa25baf54aca7f837c7",
+          "utf8_bytes": 52,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "de",
+          "text_sha256": "b987c5645ee50b978169d03f5be05b281d8b0c7e394b4da7695cf13be8dc3fa6",
+          "utf8_bytes": 62,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "86fc5ccbda67039f40e40e0194597db06090e2d449c35ebc97fc58f1299ea616",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": false
+    },
+    {
+      "case_id": "unknown-de",
+      "language": "de",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "380a86c7c6796f31e84e4fc37194e963170d5a4d83e97aa4accdf97a050a4779",
+      "assessment_sha256": "f6a58a3ec9c5949751c79b9194d76f553eaf2c9e28e430c8d95d315ae58d9a5b",
+      "issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ],
+      "issue_messages": [
+        "Die überweisende Stelle ist unbekannt.",
+        "Die empfangende Stelle ist unbekannt.",
+        "Das Datum des Überweisungsdokuments ist unbekannt.",
+        "Die Patientenreferenz des Dokuments ist unbekannt und muss von einem Menschen geklärt werden."
+      ],
+      "data_quality": {
+        "blocking_issues": 4,
+        "missing_administrative_fields": 3,
+        "unknown_document_subjects": 1,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "de",
+          "text_sha256": "1fdb13a1054fbb80fca52f80d45056da840056675ba71aa25baf54aca7f837c7",
+          "utf8_bytes": 52,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "de",
+          "text_sha256": "b987c5645ee50b978169d03f5be05b281d8b0c7e394b4da7695cf13be8dc3fa6",
+          "utf8_bytes": 62,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "380a86c7c6796f31e84e4fc37194e963170d5a4d83e97aa4accdf97a050a4779",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "mismatch-de",
+      "language": "de",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "c5873148457eececbd89dc7617ba856a90f8cac3c9799af116af7a8abc105794",
+      "assessment_sha256": "27c36551e5af81d62c5f33ed73c5a2b0078388f4c75b331a2ad79b98a24c187b",
+      "issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ],
+      "issue_messages": [
+        "Dokument und Unterlagenpaket haben unterschiedliche Patientenreferenzen."
+      ],
+      "data_quality": {
+        "blocking_issues": 1,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 1,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "de",
+          "text_sha256": "1fdb13a1054fbb80fca52f80d45056da840056675ba71aa25baf54aca7f837c7",
+          "utf8_bytes": 52,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "de",
+          "text_sha256": "b987c5645ee50b978169d03f5be05b281d8b0c7e394b4da7695cf13be8dc3fa6",
+          "utf8_bytes": 62,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "c5873148457eececbd89dc7617ba856a90f8cac3c9799af116af7a8abc105794",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "complete-ja",
+      "language": "ja",
+      "classification": "synthetic",
+      "state": "administratively_complete",
+      "input_sha256": "1d2d26dd9279aff8e57317cf2c3e7e5400322feeae751ad77e17ee5fe1f5e21f",
+      "assessment_sha256": "8836fa62ea36664fe2ada9e1630803f28842b00bea6abeb87abca33b33131ef0",
+      "issue_codes": [],
+      "issue_messages": [],
+      "data_quality": {
+        "blocking_issues": 0,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "ja",
+          "text_sha256": "12bc37c4b6eb7b979d4928f60d5a320294d56d59149cb1601fe60153b8a6324c",
+          "utf8_bytes": 54,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "ja",
+          "text_sha256": "21a87a665a74fee10362d989215bba921f760587260c2dbe822feaa8598593b3",
+          "utf8_bytes": 72,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "1d2d26dd9279aff8e57317cf2c3e7e5400322feeae751ad77e17ee5fe1f5e21f",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": false
+    },
+    {
+      "case_id": "unknown-ja",
+      "language": "ja",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "bf0ca0c6348a82182a1899512095c3c8bc844869def3b49292e5347586d3ba12",
+      "assessment_sha256": "5909964a3b211b9b815c5566b5a29ba7d7c20f7ad9e07719110ae203d0471e72",
+      "issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ],
+      "issue_messages": [
+        "紹介元の部門が不明です。",
+        "受入部門が不明です。",
+        "紹介文書の日付が不明です。",
+        "文書の患者参照が不明なため、人による確認が必要です。"
+      ],
+      "data_quality": {
+        "blocking_issues": 4,
+        "missing_administrative_fields": 3,
+        "unknown_document_subjects": 1,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "ja",
+          "text_sha256": "12bc37c4b6eb7b979d4928f60d5a320294d56d59149cb1601fe60153b8a6324c",
+          "utf8_bytes": 54,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "ja",
+          "text_sha256": "21a87a665a74fee10362d989215bba921f760587260c2dbe822feaa8598593b3",
+          "utf8_bytes": 72,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "bf0ca0c6348a82182a1899512095c3c8bc844869def3b49292e5347586d3ba12",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "mismatch-ja",
+      "language": "ja",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "955a557a445a24d2e961e65d69e4f3d20336ceb64ead7184498bcb6391166684",
+      "assessment_sha256": "d2e67eddc6bfa16b1a20b9c0df074c85022a22ead89edf6e5a0765299324b295",
+      "issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ],
+      "issue_messages": [
+        "文書と資料一式の患者参照が一致しません。"
+      ],
+      "data_quality": {
+        "blocking_issues": 1,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 1,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "ja",
+          "text_sha256": "12bc37c4b6eb7b979d4928f60d5a320294d56d59149cb1601fe60153b8a6324c",
+          "utf8_bytes": 54,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "ja",
+          "text_sha256": "21a87a665a74fee10362d989215bba921f760587260c2dbe822feaa8598593b3",
+          "utf8_bytes": 72,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v1",
+        "input_sha256": "955a557a445a24d2e961e65d69e4f3d20336ceb64ead7184498bcb6391166684",
+        "schema_sha256": "04bc80fc5053a6cdbabb7145b127b072358ddd6334296eed8f162eec2feb2fe8",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "complete-ar",
+      "language": "ar",
+      "classification": "synthetic",
+      "state": "administratively_complete",
+      "input_sha256": "99637dfd6f5b8afc45f1a1f73bceb57ffaa3c63fa4bafafc603726524bfd0daa",
+      "assessment_sha256": "e79c88ab93a4e63836c5712418b2195b427caae695394490c40f87b5af7b6558",
+      "issue_codes": [],
+      "issue_messages": [],
+      "data_quality": {
+        "blocking_issues": 0,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "ar",
+          "text_sha256": "dec8a251d5245fc449405861b1e0d1a03e735a317df8479f2325caa46035bafa",
+          "utf8_bytes": 75,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "ar",
+          "text_sha256": "8dcf772d2a65ff41674a6101075e3af93004cf041f1e2f4c49167c239cee60e3",
+          "utf8_bytes": 65,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v2",
+        "input_sha256": "99637dfd6f5b8afc45f1a1f73bceb57ffaa3c63fa4bafafc603726524bfd0daa",
+        "schema_sha256": "f1e0069c20cee887d3a11682bba5c3a263a1e4978f930d9c9a8e120dd3b1c7ab",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "af219f2be7d95d2f457a6c069e5ca335500387c26fb1cce081a3835055b115cf"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": false
+    },
+    {
+      "case_id": "unknown-ar",
+      "language": "ar",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "1597015c93d5ebb4b8c562b8898db6a0cb0926926830dfc9a65f5713573d870d",
+      "assessment_sha256": "fe1d43bea797a4052398cf320b223dbcdbe4910cf593969fc22e5c5ac98da9b9",
+      "issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ],
+      "issue_messages": [
+        "الجهة المُحيلة غير معروفة.",
+        "الجهة المستقبلة غير معروفة.",
+        "تاريخ مستند الإحالة غير معروف.",
+        "هوية صاحب المستند غير معروفة وتتطلب توضيحًا بشريًا."
+      ],
+      "data_quality": {
+        "blocking_issues": 4,
+        "missing_administrative_fields": 3,
+        "unknown_document_subjects": 1,
+        "mismatched_document_subjects": 0,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "ar",
+          "text_sha256": "dec8a251d5245fc449405861b1e0d1a03e735a317df8479f2325caa46035bafa",
+          "utf8_bytes": 75,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "ar",
+          "text_sha256": "8dcf772d2a65ff41674a6101075e3af93004cf041f1e2f4c49167c239cee60e3",
+          "utf8_bytes": 65,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v2",
+        "input_sha256": "1597015c93d5ebb4b8c562b8898db6a0cb0926926830dfc9a65f5713573d870d",
+        "schema_sha256": "f1e0069c20cee887d3a11682bba5c3a263a1e4978f930d9c9a8e120dd3b1c7ab",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "af219f2be7d95d2f457a6c069e5ca335500387c26fb1cce081a3835055b115cf"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    },
+    {
+      "case_id": "mismatch-ar",
+      "language": "ar",
+      "classification": "synthetic",
+      "state": "needs_clarification",
+      "input_sha256": "51f8b00a8e4890132243a53a627edd0fbc7a796d8b5aacf75d3e36c98247cda3",
+      "assessment_sha256": "79f7307993f78b4108d26be07da019e1cfb58c0af23520f04db1c9d61c15cc48",
+      "issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ],
+      "issue_messages": [
+        "يحتوي المستند والملف على معرّفين مختلفين للمريض."
+      ],
+      "data_quality": {
+        "blocking_issues": 1,
+        "missing_administrative_fields": 0,
+        "unknown_document_subjects": 0,
+        "mismatched_document_subjects": 1,
+        "missing_referenced_documents": 0,
+        "unreferenced_documents": 0
+      },
+      "sources": [
+        {
+          "document_id": "SYN-DOC-001",
+          "modality": "clinical_text",
+          "language": "ar",
+          "text_sha256": "dec8a251d5245fc449405861b1e0d1a03e735a317df8479f2325caa46035bafa",
+          "utf8_bytes": 75,
+          "pointer": "/documents/0/text"
+        },
+        {
+          "document_id": "SYN-DOC-002",
+          "modality": "clinical_text",
+          "language": "ar",
+          "text_sha256": "8dcf772d2a65ff41674a6101075e3af93004cf041f1e2f4c49167c239cee60e3",
+          "utf8_bytes": 65,
+          "pointer": "/documents/1/text"
+        }
+      ],
+      "provenance": {
+        "pipeline_version": "synthetic-referral-ingest-v2",
+        "input_sha256": "51f8b00a8e4890132243a53a627edd0fbc7a796d8b5aacf75d3e36c98247cda3",
+        "schema_sha256": "f1e0069c20cee887d3a11682bba5c3a263a1e4978f930d9c9a8e120dd3b1c7ab",
+        "checklist_sha256": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+        "pipeline_sha256": "af219f2be7d95d2f457a6c069e5ca335500387c26fb1cce081a3835055b115cf"
+      },
+      "import_replay_created_packet": false,
+      "completion_replay_created_review": null
+    }
+  ],
+  "case_count": 18,
+  "administratively_complete": 6,
+  "blocked": 12,
+  "checks": [
+    "authored synthetic fixture classification",
+    "complete-en: import",
+    "complete-en: import replay",
+    "complete-en: same immutable packet on replay",
+    "complete-en: expected independent fixture issues",
+    "complete-en: input and nulls preserved",
+    "complete-en: coordinator cannot complete",
+    "complete-en: clinician administrative review",
+    "complete-en: exact-context review",
+    "complete-en: completion replay",
+    "complete-en: same review on replay",
+    "complete-en: detail",
+    "complete-en: no clinical-validity or export claim",
+    "unknown-en: import",
+    "unknown-en: import replay",
+    "unknown-en: same immutable packet on replay",
+    "unknown-en: expected independent fixture issues",
+    "unknown-en: input and nulls preserved",
+    "unknown-en: coordinator cannot complete",
+    "unknown-en: incomplete packet blocked",
+    "unknown-en: blocker policy",
+    "unknown-en: detail",
+    "unknown-en: no clinical-validity or export claim",
+    "mismatch-en: import",
+    "mismatch-en: import replay",
+    "mismatch-en: same immutable packet on replay",
+    "mismatch-en: expected independent fixture issues",
+    "mismatch-en: input and nulls preserved",
+    "mismatch-en: coordinator cannot complete",
+    "mismatch-en: incomplete packet blocked",
+    "mismatch-en: blocker policy",
+    "mismatch-en: detail",
+    "mismatch-en: no clinical-validity or export claim",
+    "complete-fa: import",
+    "complete-fa: import replay",
+    "complete-fa: same immutable packet on replay",
+    "complete-fa: expected independent fixture issues",
+    "complete-fa: input and nulls preserved",
+    "complete-fa: coordinator cannot complete",
+    "complete-fa: clinician administrative review",
+    "complete-fa: exact-context review",
+    "complete-fa: completion replay",
+    "complete-fa: same review on replay",
+    "complete-fa: detail",
+    "complete-fa: no clinical-validity or export claim",
+    "unknown-fa: import",
+    "unknown-fa: import replay",
+    "unknown-fa: same immutable packet on replay",
+    "unknown-fa: expected independent fixture issues",
+    "unknown-fa: input and nulls preserved",
+    "unknown-fa: coordinator cannot complete",
+    "unknown-fa: incomplete packet blocked",
+    "unknown-fa: blocker policy",
+    "unknown-fa: detail",
+    "unknown-fa: no clinical-validity or export claim",
+    "mismatch-fa: import",
+    "mismatch-fa: import replay",
+    "mismatch-fa: same immutable packet on replay",
+    "mismatch-fa: expected independent fixture issues",
+    "mismatch-fa: input and nulls preserved",
+    "mismatch-fa: coordinator cannot complete",
+    "mismatch-fa: incomplete packet blocked",
+    "mismatch-fa: blocker policy",
+    "mismatch-fa: detail",
+    "mismatch-fa: no clinical-validity or export claim",
+    "complete-nl: import",
+    "complete-nl: import replay",
+    "complete-nl: same immutable packet on replay",
+    "complete-nl: expected independent fixture issues",
+    "complete-nl: input and nulls preserved",
+    "complete-nl: coordinator cannot complete",
+    "complete-nl: clinician administrative review",
+    "complete-nl: exact-context review",
+    "complete-nl: completion replay",
+    "complete-nl: same review on replay",
+    "complete-nl: detail",
+    "complete-nl: no clinical-validity or export claim",
+    "unknown-nl: import",
+    "unknown-nl: import replay",
+    "unknown-nl: same immutable packet on replay",
+    "unknown-nl: expected independent fixture issues",
+    "unknown-nl: input and nulls preserved",
+    "unknown-nl: coordinator cannot complete",
+    "unknown-nl: incomplete packet blocked",
+    "unknown-nl: blocker policy",
+    "unknown-nl: detail",
+    "unknown-nl: no clinical-validity or export claim",
+    "mismatch-nl: import",
+    "mismatch-nl: import replay",
+    "mismatch-nl: same immutable packet on replay",
+    "mismatch-nl: expected independent fixture issues",
+    "mismatch-nl: input and nulls preserved",
+    "mismatch-nl: coordinator cannot complete",
+    "mismatch-nl: incomplete packet blocked",
+    "mismatch-nl: blocker policy",
+    "mismatch-nl: detail",
+    "mismatch-nl: no clinical-validity or export claim",
+    "complete-de: import",
+    "complete-de: import replay",
+    "complete-de: same immutable packet on replay",
+    "complete-de: expected independent fixture issues",
+    "complete-de: input and nulls preserved",
+    "complete-de: coordinator cannot complete",
+    "complete-de: clinician administrative review",
+    "complete-de: exact-context review",
+    "complete-de: completion replay",
+    "complete-de: same review on replay",
+    "complete-de: detail",
+    "complete-de: no clinical-validity or export claim",
+    "unknown-de: import",
+    "unknown-de: import replay",
+    "unknown-de: same immutable packet on replay",
+    "unknown-de: expected independent fixture issues",
+    "unknown-de: input and nulls preserved",
+    "unknown-de: coordinator cannot complete",
+    "unknown-de: incomplete packet blocked",
+    "unknown-de: blocker policy",
+    "unknown-de: detail",
+    "unknown-de: no clinical-validity or export claim",
+    "mismatch-de: import",
+    "mismatch-de: import replay",
+    "mismatch-de: same immutable packet on replay",
+    "mismatch-de: expected independent fixture issues",
+    "mismatch-de: input and nulls preserved",
+    "mismatch-de: coordinator cannot complete",
+    "mismatch-de: incomplete packet blocked",
+    "mismatch-de: blocker policy",
+    "mismatch-de: detail",
+    "mismatch-de: no clinical-validity or export claim",
+    "complete-ja: import",
+    "complete-ja: import replay",
+    "complete-ja: same immutable packet on replay",
+    "complete-ja: expected independent fixture issues",
+    "complete-ja: input and nulls preserved",
+    "complete-ja: coordinator cannot complete",
+    "complete-ja: clinician administrative review",
+    "complete-ja: exact-context review",
+    "complete-ja: completion replay",
+    "complete-ja: same review on replay",
+    "complete-ja: detail",
+    "complete-ja: no clinical-validity or export claim",
+    "unknown-ja: import",
+    "unknown-ja: import replay",
+    "unknown-ja: same immutable packet on replay",
+    "unknown-ja: expected independent fixture issues",
+    "unknown-ja: input and nulls preserved",
+    "unknown-ja: coordinator cannot complete",
+    "unknown-ja: incomplete packet blocked",
+    "unknown-ja: blocker policy",
+    "unknown-ja: detail",
+    "unknown-ja: no clinical-validity or export claim",
+    "mismatch-ja: import",
+    "mismatch-ja: import replay",
+    "mismatch-ja: same immutable packet on replay",
+    "mismatch-ja: expected independent fixture issues",
+    "mismatch-ja: input and nulls preserved",
+    "mismatch-ja: coordinator cannot complete",
+    "mismatch-ja: incomplete packet blocked",
+    "mismatch-ja: blocker policy",
+    "mismatch-ja: detail",
+    "mismatch-ja: no clinical-validity or export claim",
+    "complete-ar: import",
+    "complete-ar: import replay",
+    "complete-ar: same immutable packet on replay",
+    "complete-ar: expected independent fixture issues",
+    "complete-ar: input and nulls preserved",
+    "complete-ar: coordinator cannot complete",
+    "complete-ar: clinician administrative review",
+    "complete-ar: exact-context review",
+    "complete-ar: completion replay",
+    "complete-ar: same review on replay",
+    "complete-ar: detail",
+    "complete-ar: no clinical-validity or export claim",
+    "unknown-ar: import",
+    "unknown-ar: import replay",
+    "unknown-ar: same immutable packet on replay",
+    "unknown-ar: expected independent fixture issues",
+    "unknown-ar: input and nulls preserved",
+    "unknown-ar: coordinator cannot complete",
+    "unknown-ar: incomplete packet blocked",
+    "unknown-ar: blocker policy",
+    "unknown-ar: detail",
+    "unknown-ar: no clinical-validity or export claim",
+    "mismatch-ar: import",
+    "mismatch-ar: import replay",
+    "mismatch-ar: same immutable packet on replay",
+    "mismatch-ar: expected independent fixture issues",
+    "mismatch-ar: input and nulls preserved",
+    "mismatch-ar: coordinator cannot complete",
+    "mismatch-ar: incomplete packet blocked",
+    "mismatch-ar: blocker policy",
+    "mismatch-ar: detail",
+    "mismatch-ar: no clinical-validity or export claim",
+    "at least one complete authored case",
+    "cross-organization read denied",
+    "cross-organization completion denied",
+    "support role grants no clinical access",
+    "clinical role grants no support access",
+    "clinician cannot import",
+    "import replays did not create more packets",
+    "only complete cases have one review",
+    "support business workflow untouched",
+    "zero persisted model calls"
+  ],
+  "checks_passed": 203,
+  "model_calls": 0,
+  "database": "disposable sqlite :memory:",
+  "export_available": false,
+  "report_version": "clinical-c1-1.0",
+  "code_revision": "2f5be8582e80b2c145ec00832f867e5c2d6d55e8",
+  "working_tree_dirty": false,
+  "requirements_sha256": "a755baf12b6ddea182f72480380a8e9b91f8bc49f109d4c18f9b8e0df71bfcf0",
+  "network_calls": 0,
+  "report_language": "ar"
+}

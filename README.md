@@ -8,7 +8,7 @@ Resolve follows a failed CSV upload through investigation, a proposed retry or c
 
 **Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [English demo](docs/demo-script.md) · [hiring/interview kit](docs/hiring-kit.md).
 
-**Clinical direction:** [C2 source-review workspace and local setup](docs/clinical-c2.md) · [C1 API and acceptance demo](docs/clinical-c1.md) · [phases C1–C7](docs/clinical-direction.md) · [job requirements](docs/job-skills-mapping.md) · [TU/e infrastructure mapping](docs/clinical-data-infrastructure.md). The clinical sandbox has separate roles, immutable document snapshots and reviewed exports. English, Persian, Dutch, German and Japanese UI flows use strict TypeScript contracts. Clinical functionality remains disabled in ordinary and production profiles; the separate browser profile is local and synthetic only.
+**Clinical direction:** [C2 source-review workspace and local setup](docs/clinical-c2.md) · [C1 API and acceptance demo](docs/clinical-c1.md) · [phases C1–C7](docs/clinical-direction.md) · [job requirements](docs/job-skills-mapping.md) · [TU/e infrastructure mapping](docs/clinical-data-infrastructure.md). The clinical sandbox has separate roles, immutable document snapshots and reviewed exports. English, Persian, Dutch, German, Japanese and Arabic UI flows use strict TypeScript contracts. Clinical functionality remains disabled in ordinary and production profiles; the separate browser profile is local and synthetic only.
 
 ## Run the reviewer demo
 
@@ -37,6 +37,7 @@ For the interactive UI, follow the [four-case operator demo](docs/operator-works
 | Clinical C1 foundation | Separate synthetic referral contracts/roles, source manifests, administrative quality and exact-context review; 15 authored examples and 171 acceptance checks; [reference](docs/evidence/clinical-c1-v1/README.md); medical quality unassessed |
 | Clinical C2 workflow | Four literal source-linked administrative fields, immutable correction lineage, separate coordinator/clinician reviews and replay-safe checksummed exports; [implementation and setup](docs/clinical-c2.md); no medical quality or deployment claim |
 | C2 reference validation | 294 Python tests, 10 Node tests, five-language automated browser exercise and an actual checksummed native browser download; production/container results and limits in [the validation record](docs/clinical-c2-validation.md) |
+| Arabic extension | Six-language support and clinical workflows, 298 Python tests, 11 Node tests, 42 production-container checks and an actual Arabic browser download; [source-specific validation](docs/arabic-validation.md) |
 | Context experiment | 135 paired trials / 270 replays, zero semantic changes, 0.80% fewer cumulative synthetic context bytes; [reference](evaluation/reports/context-json-v1/README.md); no measured token/cost saving |
 
 ```mermaid

@@ -17,7 +17,7 @@ Sources: [Anthropic, Model-to-Product Behavior Engineering](https://job-boards.g
 | TU Delft: incomplete information, traceability and coordinated proposals | Scoped observations and C2 synthetic source conflicts, immutable revisions and distinct coordinator/clinician-role reviews | Clinical usefulness and domain-specific experiments require qualified reviewers and a new data/rubric design |
 | TU Delft: scientific experiments and software prototypes | Frozen context experiment, template-level comparison, reproducible reports | Clinician-reviewed study; no claim of a research publication or PhD qualification |
 | TU Delft: building digital twins, physics-informed models, GNN/RL | Not implemented | Outside the selected clinical referral scope; adding these would not serve a demonstrated requirement |
-| TypeScript: practical full-stack engineering | Strict support and five-language clinical interfaces, runtime schemas, exact source/hash validation, protected asynchronous context and Docker build stage | Evaluate source-review usability with qualified reviewers; backend policy remains in Python |
+| TypeScript: practical full-stack engineering | Strict six-language support and clinical interfaces, runtime schemas, exact source/hash validation, protected asynchronous context and Docker build stage | Evaluate source-review usability with qualified reviewers; backend policy remains in Python |
 
 TypeScript is our architecture choice for the operator interface; it was not attributed as a requirement of these advertisements. A second agent, framework, knowledge graph or fine-tuning pipeline needs measured task value before adoption. The [clinical direction](clinical-direction.md) now replaces the proposed building-domain extension.
 

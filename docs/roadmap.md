@@ -19,7 +19,7 @@ Documentation and decision records are maintained throughout. Phase 10 consolida
 
 ## Next direction: clinical referral preparation
 
-The maintainer selected a medical/clinical domain rather than the building-specific research direction. [Clinical referral preparation](clinical-direction.md) defines separate C1–C7 phases. [C1](clinical-c1.md) implements synthetic contracts, administrative checks and source provenance. [C2](clinical-c2.md) adds the five-language clinical browser workspace, literal source links, immutable correction snapshots, separate coordinator/clinician reviews and replay-safe export. Clinical functionality remains local and synthetic; C3 extraction is next. The [job-skill mapping](job-skills-mapping.md) and [TU/e infrastructure mapping](clinical-data-infrastructure.md) distinguish implemented evidence from future requirements.
+The maintainer selected a medical/clinical domain rather than the building-specific research direction. [Clinical referral preparation](clinical-direction.md) defines separate C1–C7 phases. [C1](clinical-c1.md) implements synthetic contracts, administrative checks and source provenance. [C2](clinical-c2.md) adds the six-language clinical browser workspace, literal source links, immutable correction snapshots, separate coordinator/clinician reviews and replay-safe export. Clinical functionality remains local and synthetic; C3 extraction is next. The [job-skill mapping](job-skills-mapping.md) and [TU/e infrastructure mapping](clinical-data-infrastructure.md) distinguish implemented evidence from future requirements.
 
 Shared infrastructure now includes strict TypeScript at the operator API boundary and [paired evaluation review gates](regression-gates.md). The present 15-template benchmark cannot satisfy the declared uncertainty threshold; no model/profile is promoted from that evidence. API and hosting spend remain deferred.
 
@@ -104,6 +104,8 @@ Only the maintainer is currently available to participate. The [predeclared self
 The maintainer asked to proceed to presentation after automated acceptance. This does not mark the real-user pilot complete. The [reviewer showcase](showcase-reproduction.md) supplies a disposable, no-model reproduction path and source-attributed results. The [architecture](architecture.md), [case study](case-study.md), [English demo script](demo-script.md), [hiring kit](hiring-kit.md) and [preserved CI evidence](evidence/showcase-v1/README.md) are prepared for authorized review. Validation is recorded in [Phase 10 evidence](phase-10-validation.md).
 
 ## Multilingual product extension
+
+Arabic was added before C3 with 419 translations, RTL, explicit CSV formatting and a versioned clinical packet schema that preserves earlier approval fingerprints. [Arabic validation](arabic-validation.md) records the six-language API/worker/CI coverage and the native Arabic browser download. The earlier five-language reference below remains historical.
 
 Requested after Phase 10: English plus Persian, Dutch, German and Japanese across UI, errors, authored runbooks, ticket/agent language configuration, native CSV profiles and verified exports. Runtime implementation and zero-model acceptance are complete; [contract and native quickstarts](multilingual-support.md), [validation](multilingual-validation.md). Native-speaker translation review and per-language live model evaluation remain separate release gates. Earlier English evaluation/participant/hosting gates are unchanged.
 

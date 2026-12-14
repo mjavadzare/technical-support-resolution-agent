@@ -1,0 +1,31 @@
+{
+  "classification": "automated_synthetic_engineering_validation",
+  "source_revision": "2f5be8582e80b2c145ec00832f867e5c2d6d55e8",
+  "real_clinician_participants": 0,
+  "clinical_quality_evidence": false,
+  "model_calls": 0,
+  "browser_observations": [
+    "Both support and clinical shells select Arabic, lang=ar and dir=rtl; no horizontal overflow at the observed viewport.",
+    "Arabic unknown-source example displays the localized blocker and disabled source-review action.",
+    "All four literal source buttons were inspected in the Arabic complete example.",
+    "Arabic referrer is highlighted from source code points 58..78.",
+    "Arabic review draft and source text survive switching to German and back to Arabic.",
+    "Coordinator source review and clinician-role administrative review were submitted through the Arabic UI.",
+    "Actual native browser download completed and its body matches the stored export and canonical body checksum."
+  ],
+  "download": {
+    "filename": "synthetic-referral-899dc35a-0664-49d4-b5ec-a57ef690b7b4-v1.json",
+    "bytes": 4816,
+    "file_sha256": "1c7546ff752e30e7495e51b8ceb15dc404a2fda821e5c03cd6eae2e075d7ec5d",
+    "body_sha256": "f5ff4d89dfd2fc9dee685d4c3dc225626404c07bca65e0dd104c56e658fff992",
+    "export_id": "a600452e-0eba-431e-aa2d-697705c6e7ed",
+    "packet_id": "899dc35a-0664-49d4-b5ec-a57ef690b7b4",
+    "input_sha256": "4cbb660b9f6c2d478deaf441a6829445277e2f27995d27412847d515144a8576",
+    "schema_version": "clinical-referral-packet-v2",
+    "language": "ar",
+    "matches_stored_export": true
+  },
+  "legacy_both_reviews_still_valid": true,
+  "legacy_packet_id": "63666061-42ba-4586-b7bd-9e05d6707e37",
+  "limits": "Automated roles, authored synthetic examples, no native-speaker review or live-model/clinical quality measurement. Browser correction was not repeated here; Arabic correction/history/export invalidation are covered by API and TypeScript tests."
+}
