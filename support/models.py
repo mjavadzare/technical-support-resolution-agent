@@ -19,6 +19,20 @@ class Organization(IdentifiedModel):
     slug = models.SlugField(unique=True)
 
 
+class ServiceHeartbeat(models.Model):
+    name = models.CharField(max_length=32, primary_key=True)
+    observed_at = models.DateTimeField()
+    healthy = models.BooleanField(default=False)
+    release_id = models.CharField(max_length=40)
+
+
+class CredentialEvent(IdentifiedModel):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    operation = models.CharField(
+        max_length=16, choices=[("created", "Created"), ("revoked", "Revoked")]
+    )
+
+
 class Membership(models.Model):
     class Role(models.TextChoices):
         CUSTOMER = "customer"

@@ -16,3 +16,13 @@ def investigate_ticket(run_id):
     from support.investigations import run_investigation
 
     run_investigation(run_id)
+
+
+@shared_task
+def worker_heartbeat(enqueued_at):
+    from datetime import datetime
+
+    from support.operations import record_heartbeat
+
+    # Use enqueue time: a delayed/replayed task must not manufacture fresh health.
+    record_heartbeat("worker", datetime.fromisoformat(enqueued_at))

@@ -10,7 +10,9 @@ def membership_for(user):
     try:
         # A background investigation can outlive the request that loaded the user.
         # Recheck revocations rather than reusing Django's related-object cache.
-        return Membership.objects.select_related("organization").get(user_id=user.pk)
+        return Membership.objects.select_related("organization").get(
+            user_id=user.pk, user__is_active=True
+        )
     except Membership.DoesNotExist as exc:
         raise NotFound() from exc
 

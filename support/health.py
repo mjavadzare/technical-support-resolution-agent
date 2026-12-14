@@ -1,15 +1,18 @@
 from django.conf import settings
 from django.db import connection
 from django.http import JsonResponse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from redis import Redis
 
 
+@never_cache
 @require_GET
 def live(request):
     return JsonResponse({"status": "ok"})
 
 
+@never_cache
 @require_GET
 def ready(request):
     dependencies = {}
@@ -35,4 +38,20 @@ def ready(request):
     return JsonResponse(
         {"status": "ok" if healthy else "unavailable", "dependencies": dependencies},
         status=200 if healthy else 503,
+    )
+
+
+@never_cache
+@require_GET
+def operations(request):
+    from support.operations import services_healthy
+
+    healthy = False
+    try:
+        healthy = ready(request).status_code == 200 and services_healthy()
+    except Exception:
+        pass
+    # Public probe reveals no tenant counts, identifiers, release IDs or exception strings.
+    return JsonResponse(
+        {"status": "ok" if healthy else "unavailable"}, status=200 if healthy else 503
     )
