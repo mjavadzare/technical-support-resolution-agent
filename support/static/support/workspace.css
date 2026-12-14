@@ -815,7 +815,7 @@ details>summary {
 .language-picker { display:flex; align-items:center; gap:8px; }
 .language-picker label { margin:0; color:#e3ecf7; font-size:13px; }
 .language-picker select { width:auto; max-width:155px; padding:5px 8px; }
-:lang(fa) { font-family:Tahoma,"Segoe UI",Arial,sans-serif; letter-spacing:normal; }
+:lang(fa),:lang(ar) { font-family:Tahoma,"Segoe UI",Arial,sans-serif; letter-spacing:normal; }
 :lang(ja) { font-family:"Yu Gothic","Meiryo",sans-serif; letter-spacing:normal; }
 pre,.mono,#token { direction:ltr; unicode-bidi:isolate; text-align:left; }
 textarea,#case-title,.queue-card p,.finding-summary,.history-item p { unicode-bidi:plaintext; }

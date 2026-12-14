@@ -1,0 +1,125 @@
+{
+  "fixture_version": "clinical-administrative-ar-v2",
+  "classification": "authored_synthetic_examples",
+  "clinical_quality_evidence": false,
+  "cases": [
+    {
+      "id": "complete-ar",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v2",
+        "classification": "synthetic",
+        "language": "ar",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "عيادة إحالة اصطناعية",
+          "receiving_service": "قسم استقبال اصطناعي",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "ar",
+            "text": "خطاب إحالة اصطناعي. جميع البيانات خيالية."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "ar",
+            "text": "مرفق اصطناعي. لا يتضمن ادعاءات طبية."
+          }
+        ]
+      },
+      "expected_issue_codes": []
+    },
+    {
+      "id": "unknown-ar",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v2",
+        "classification": "synthetic",
+        "language": "ar",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": null,
+          "receiving_service": null,
+          "authored_on": null,
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "ar",
+            "text": "خطاب إحالة اصطناعي. جميع البيانات خيالية."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": null,
+            "language": "ar",
+            "text": "مرفق اصطناعي. لا يتضمن ادعاءات طبية."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ]
+    },
+    {
+      "id": "mismatch-ar",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v2",
+        "classification": "synthetic",
+        "language": "ar",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "عيادة إحالة اصطناعية",
+          "receiving_service": "قسم استقبال اصطناعي",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "ar",
+            "text": "خطاب إحالة اصطناعي. جميع البيانات خيالية."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-999",
+            "language": "ar",
+            "text": "مرفق اصطناعي. لا يتضمن ادعاءات طبية."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ]
+    }
+  ]
+}

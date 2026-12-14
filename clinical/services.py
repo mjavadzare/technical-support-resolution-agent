@@ -8,8 +8,8 @@ from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import APIException, NotFound
 
 from clinical.contracts import ClinicalContractError, input_digest, validate_packet
+from clinical.ingestion import inspect_packet
 from clinical.models import AdministrativeReview, ClinicalMembership, ReferralPacket
-from clinical.pipeline import inspect_packet
 
 
 class ClinicalPolicyError(APIException):

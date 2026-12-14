@@ -11,6 +11,11 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 MAX_PACKET_BYTES = 65_536
 SCHEMA_PATH = Path(__file__).with_name("contracts") / "packet-v1.schema.json"
+V2_SCHEMA_PATH = SCHEMA_PATH.with_name("packet-v2.schema.json")
+SCHEMA_PATHS = {
+    "clinical-referral-packet-v1": SCHEMA_PATH,
+    "clinical-referral-packet-v2": V2_SCHEMA_PATH,
+}
 
 
 class ClinicalContractError(ValueError):
@@ -59,9 +64,9 @@ def input_digest(value):
     return hashlib.sha256(canonical_bytes(value)).hexdigest()
 
 
-@lru_cache(maxsize=1)
-def validator():
-    schema = json.loads(SCHEMA_PATH.read_text("utf-8"))
+@lru_cache(maxsize=2)
+def validator(schema_version="clinical-referral-packet-v1"):
+    schema = json.loads(SCHEMA_PATHS[schema_version].read_text("utf-8"))
     Draft202012Validator.check_schema(schema)
     return Draft202012Validator(schema, format_checker=FormatChecker())
 
@@ -70,7 +75,12 @@ def validate_packet(value):
     raw = canonical_bytes(value)
     if len(raw) > MAX_PACKET_BYTES:
         raise ClinicalContractError("The synthetic packet exceeds its size limit.")
-    if not validator().is_valid(value):
+    version = value.get("schema_version") if isinstance(value, dict) else None
+    if (
+        not isinstance(version, str)
+        or version not in SCHEMA_PATHS
+        or not validator(version).is_valid(value)
+    ):
         # Never echo untrusted values, unknown keys or jsonschema's raw error messages.
         raise ClinicalContractError("The packet does not match the synthetic referral contract.")
     identifiers = [document["document_id"] for document in value["documents"]]

@@ -183,6 +183,7 @@ class Command(BaseCommand):
             "nl": ("boeken", "gereedschap"),
             "de": ("Bücher", "Werkzeuge"),
             "ja": ("書籍", "工具"),
+            "ar": ("كتب", "أدوات"),
         }[language]
         expected = {
             "row_count": 3,

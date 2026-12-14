@@ -1,17 +1,14 @@
 import copy
-import json
-from pathlib import Path
 
 from django.test import SimpleTestCase
 
 from clinical.contracts import ClinicalContractError, input_digest, strict_json, validate_packet
+from clinical.fixtures import fixture_bundle
 from clinical.policy import assess_packet
-
-FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "v1" / "packets.json"
 
 
 def examples():
-    return json.loads(FIXTURES.read_text("utf-8"))["cases"]
+    return fixture_bundle()["cases"]
 
 
 def complete_packet(language="en"):
@@ -21,9 +18,9 @@ def complete_packet(language="en"):
 
 
 class ClinicalContractTests(SimpleTestCase):
-    def test_fifteen_authored_examples_have_declared_issues_and_preserve_unknowns(self):
+    def test_eighteen_authored_examples_have_declared_issues_and_preserve_unknowns(self):
         cases = examples()
-        self.assertEqual(len(cases), 15)
+        self.assertEqual(len(cases), 18)
         for case in cases:
             with self.subTest(case=case["id"]):
                 before = copy.deepcopy(case["packet"])
@@ -47,6 +44,20 @@ class ClinicalContractTests(SimpleTestCase):
             issue["pointers"], ["/patient/synthetic_id", "/documents/1/patient_reference"]
         )
         self.assertEqual(packet["documents"][1]["patient_reference"], "SYN-PATIENT-999")
+
+    def test_arabic_requires_v2_while_v1_stays_valid_and_versions_are_bounded(self):
+        packet = complete_packet("ar")
+        validate_packet(packet)
+        for version in ["clinical-referral-packet-v1", "unknown", [], None, True]:
+            with self.subTest(version=version), self.assertRaises(ClinicalContractError):
+                validate_packet({**packet, "schema_version": version})
+        legacy = complete_packet("en")
+        validate_packet(legacy)
+        legacy["documents"][0]["language"] = "ar"
+        with self.assertRaises(ClinicalContractError):
+            validate_packet(legacy)
+        legacy["schema_version"] = "clinical-referral-packet-v2"
+        validate_packet(legacy)
 
     def test_missing_attachments_and_unlisted_documents_are_blockers(self):
         packet = complete_packet()

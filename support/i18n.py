@@ -8,18 +8,36 @@ from django.http import Http404, JsonResponse
 from django.utils import translation
 from django.utils.cache import patch_vary_headers
 
-LANGUAGES = {"en": "English", "fa": "فارسی", "nl": "Nederlands", "de": "Deutsch", "ja": "日本語"}
+LANGUAGES = {
+    "en": "English",
+    "fa": "فارسی",
+    "nl": "Nederlands",
+    "de": "Deutsch",
+    "ja": "日本語",
+    "ar": "العربية",
+}
 LANGUAGE_CHOICES = tuple(LANGUAGES.items())
-TRANSLATIONS = ("fa", "nl", "de", "ja")
-FORMAT_LOCALES = {"en": "en-US", "fa": "fa-IR", "nl": "nl-NL", "de": "de-DE", "ja": "ja-JP"}
+TRANSLATIONS = ("fa", "nl", "de", "ja", "ar")
+RTL_LANGUAGES = frozenset({"fa", "ar"})
+FORMAT_LOCALES = {
+    "en": "en-US",
+    "fa": "fa-IR",
+    "nl": "nl-NL",
+    "de": "de-DE",
+    "ja": "ja-JP",
+    "ar": "ar-EG",
+}
 
 
 @lru_cache(maxsize=1)
 def messages():
-    # English source -> [Persian, Dutch, German, Japanese], always in this order.
-    return json.loads(
-        Path(__file__).with_name("locales").joinpath("messages.json").read_text("utf-8")
-    )
+    # Preserve the four original catalogs; append the separately maintained Arabic catalog.
+    root = Path(__file__).with_name("locales")
+    original = json.loads((root / "messages.json").read_text("utf-8"))
+    arabic = json.loads((root / "ar.json").read_text("utf-8"))
+    if original.keys() != arabic.keys():
+        raise ValueError("Arabic translations must cover exactly the shared source keys.")
+    return {source: [*variants, arabic[source]] for source, variants in original.items()}
 
 
 def text(source, language=None, **values):
@@ -34,7 +52,7 @@ def text(source, language=None, **values):
 def catalog(language):
     return {
         "language": language,
-        "direction": "rtl" if language == "fa" else "ltr",
+        "direction": "rtl" if language in RTL_LANGUAGES else "ltr",
         "format_locale": FORMAT_LOCALES[language],
         "languages": LANGUAGES,
         "messages": {key: text(key, language) for key in messages()},

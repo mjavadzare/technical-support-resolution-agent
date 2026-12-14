@@ -62,14 +62,14 @@ with patch("environ.Env.read_env", side_effect=AssertionError("The isolated demo
             report = json.loads((output / "report.json").read_text("utf-8"))
             self.assertEqual(
                 (report["case_count"], report["administratively_complete"], report["blocked"]),
-                (15, 5, 10),
+                (18, 6, 12),
             )
-            self.assertEqual(report["checks_passed"], 171)
+            self.assertEqual(report["checks_passed"], 203)
             self.assertEqual(report["model_calls"], 0)
             self.assertEqual(report["network_calls"], 0)
             self.assertFalse(report["clinical_quality_evidence"])
             self.assertEqual(
-                {case["language"] for case in report["cases"]}, {"en", "fa", "nl", "de", "ja"}
+                {case["language"] for case in report["cases"]}, {"en", "fa", "nl", "de", "ja", "ar"}
             )
             serialized = json.dumps(report)
             for value in [

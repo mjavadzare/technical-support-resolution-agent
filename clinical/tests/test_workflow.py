@@ -59,7 +59,7 @@ class TraceableWorkflowTests(TestCase):
         return body
 
     def test_sources_resolve_and_both_reviews_are_required_in_all_languages(self):
-        for language in ["en", "fa", "nl", "de", "ja"]:
+        for language in ["en", "fa", "nl", "de", "ja", "ar"]:
             data = self.create(language)
             source = data["workflow"]["sources"][0]
             self.assertEqual(source["packet_revision"], 1)
@@ -116,7 +116,7 @@ class TraceableWorkflowTests(TestCase):
         }
 
     def test_correction_is_immutable_retains_history_and_invalidates_review_and_exports(self):
-        data = self.completed()
+        data = self.completed("ar")
         body = self.export_body(data)
         exported = self.action(data, "export", body)
         self.assertEqual(exported.status_code, 201)

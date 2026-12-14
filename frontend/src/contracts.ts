@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-export const languageSchema = z.enum(["en", "fa", "nl", "de", "ja"]);
+export const languageSchema = z.enum(["en", "fa", "nl", "de", "ja", "ar"]);
 export type Language = z.infer<typeof languageSchema>;
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const version = count.positive();
@@ -16,11 +16,11 @@ const jobState = z.enum(jobStates);
 const verdict = z.enum(["accept", "correct", "handoff"]);
 const disposition = z.enum(["keep", "waiting_on_customer", "escalated"]);
 
-const formatLocales = { en: "en-US", fa: "fa-IR", nl: "nl-NL", de: "de-DE", ja: "ja-JP" } as const;
+const formatLocales = { en: "en-US", fa: "fa-IR", nl: "nl-NL", de: "de-DE", ja: "ja-JP", ar: "ar-EG" } as const;
 export const catalogSchema = z.object({
-  language: languageSchema, direction: z.enum(["rtl", "ltr"]), format_locale: z.enum(["en-US", "fa-IR", "nl-NL", "de-DE", "ja-JP"]),
+  language: languageSchema, direction: z.enum(["rtl", "ltr"]), format_locale: z.enum(["en-US", "fa-IR", "nl-NL", "de-DE", "ja-JP", "ar-EG"]),
   languages: z.record(languageSchema, z.string().max(30)), messages: z.record(z.string().max(500), z.string().max(2000)),
-}).refine(value => value.direction === (value.language === "fa" ? "rtl" : "ltr") && value.format_locale === formatLocales[value.language]);
+}).refine(value => value.direction === (["fa", "ar"].includes(value.language) ? "rtl" : "ltr") && value.format_locale === formatLocales[value.language]);
 export type Catalog = z.infer<typeof catalogSchema>;
 
 export const identitySchema = z.object({ username: text, organization: text, role: z.literal("operator"), model_configured: z.boolean(), simulator_enabled: z.boolean(), execution_mode: z.enum(["inline", "worker"]), csv_max_bytes: count.positive(), self_pilot_id: id.nullable() });

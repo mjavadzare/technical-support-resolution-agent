@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:resolve:clinical:referral-packet:v2",
+  "title": "Synthetic administrative referral packet, six languages",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "classification",
+    "language",
+    "patient",
+    "referral",
+    "documents"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "clinical-referral-packet-v2"
+    },
+    "classification": {
+      "const": "synthetic"
+    },
+    "language": {
+      "$ref": "#/$defs/language"
+    },
+    "patient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "synthetic_id"
+      ],
+      "properties": {
+        "synthetic_id": {
+          "$ref": "#/$defs/patientId"
+        }
+      }
+    },
+    "referral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "synthetic_id",
+        "referrer",
+        "receiving_service",
+        "authored_on",
+        "attachment_ids"
+      ],
+      "properties": {
+        "synthetic_id": {
+          "type": "string",
+          "pattern": "^SYN-REFERRAL-[A-Z0-9-]{1,40}$"
+        },
+        "referrer": {
+          "$ref": "#/$defs/knownOrUnknown"
+        },
+        "receiving_service": {
+          "$ref": "#/$defs/knownOrUnknown"
+        },
+        "authored_on": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "attachment_ids": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/documentId"
+          }
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "kind",
+          "patient_reference",
+          "language",
+          "text"
+        ],
+        "properties": {
+          "document_id": {
+            "$ref": "#/$defs/documentId"
+          },
+          "kind": {
+            "enum": [
+              "referral_letter",
+              "attachment"
+            ]
+          },
+          "patient_reference": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/patientId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "language": {
+            "$ref": "#/$defs/language"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000,
+            "pattern": "\\S"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "language": {
+      "enum": [
+        "en",
+        "fa",
+        "nl",
+        "de",
+        "ja",
+        "ar"
+      ]
+    },
+    "patientId": {
+      "type": "string",
+      "pattern": "^SYN-PATIENT-[A-Z0-9-]{1,40}$"
+    },
+    "documentId": {
+      "type": "string",
+      "pattern": "^SYN-DOC-[A-Z0-9-]{1,40}$"
+    },
+    "knownOrUnknown": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    }
+  }
+}

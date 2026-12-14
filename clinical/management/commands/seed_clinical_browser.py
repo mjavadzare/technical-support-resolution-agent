@@ -1,15 +1,13 @@
 import json
 from pathlib import Path
-from uuid import uuid4
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import BaseCommand, CommandError, call_command
 from rest_framework.authtoken.models import Token
 
-from clinical.fixtures import traceable_example
-from clinical.models import ClinicalMembership, ClinicalOrganization, ReferralPacket
-from clinical.workflow import create_snapshot
+from clinical.models import ClinicalMembership, ClinicalOrganization
+from clinical.seeding import seed_examples
 
 
 class Command(BaseCommand):
@@ -35,21 +33,15 @@ class Command(BaseCommand):
             if created:
                 user.set_unusable_password()
                 user.save(update_fields=["password"])
-            ClinicalMembership.objects.get_or_create(
+            member, _ = ClinicalMembership.objects.get_or_create(
                 user=user,
                 defaults={"organization": organization, "role": role},
             )
+            if member.organization_id != organization.pk or member.role != role:
+                raise CommandError("An existing sandbox principal has unexpected membership.")
             credentials[role] = Token.objects.get_or_create(user=user)[0].key
-            if (
-                role == "coordinator"
-                and not ReferralPacket.objects.filter(organization=organization).exists()
-            ):
-                for language in ["en", "fa", "nl", "de", "ja"]:
-                    for missing in [False, True]:
-                        packet, evidence = traceable_example(language, missing=missing)
-                        create_snapshot(
-                            user, request_id=str(uuid4()), packet=packet, evidence=evidence
-                        )
+            if role == "coordinator":
+                seed_examples(user, organization)
         target = expected.parent / "clinical-browser-credentials.json"
         target.write_text(json.dumps(credentials, indent=2) + "\n", "utf-8")
         self.stdout.write(

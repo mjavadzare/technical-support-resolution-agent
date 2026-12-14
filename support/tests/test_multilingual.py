@@ -21,7 +21,7 @@ from support.agent.openai_provider import OpenAIProvider
 from support.agent.protocol import AgentStop
 from support.csv_report import CsvValidationError, build_content, parse_csv
 from support.demo import ensure_runbooks
-from support.i18n import LANGUAGES, catalog, localized_issues, messages, text
+from support.i18n import LANGUAGES, TRANSLATIONS, catalog, localized_issues, messages, text
 from support.investigations import create_run, run_investigation
 from support.locale_formats import sample_csv
 from support.models import (
@@ -66,6 +66,9 @@ class LocaleFormatTests(SimpleTestCase):
             ("de", "1.234,50"),
             ("nl", "1,234.50"),
             ("fa", "۱٬۲۳۴"),
+            ("ar", "١٬٢٣٤"),
+            ("ar", "١٢،٥٠"),
+            ("ar", "ر.س١٢"),
             ("ja", "￥１２"),
         ]:
             with (
@@ -77,6 +80,8 @@ class LocaleFormatTests(SimpleTestCase):
                 )
         for language, value in [
             ("fa", "١٢٫٥٠"),
+            ("ar", "١٢٫٥٠"),
+            ("ar", "12.50"),
             ("ja", "１２．５０"),
             ("nl", "12,50"),
             ("de", "12,50"),
@@ -106,11 +111,14 @@ class LocaleFormatTests(SimpleTestCase):
             return {name for _, name, _, _ in formatter.parse(value) if name}
 
         for source, variants in messages().items():
-            self.assertEqual(len(variants), 4, source)
+            self.assertEqual(len(variants), len(TRANSLATIONS), source)
             for variant in variants:
                 self.assertTrue(variant.strip(), source)
                 self.assertEqual(fields(source), fields(variant), source)
         self.assertEqual(catalog("fa")["direction"], "rtl")
+        self.assertEqual(catalog("ar")["direction"], "rtl")
+        self.assertEqual(catalog("ar")["format_locale"], "ar-EG")
+        self.assertEqual(text("Total amount", "ar"), "إجمالي المبلغ")
         self.assertEqual(instructions_for("en"), INSTRUCTIONS)
 
     def test_localized_sdk_instructions_are_sent_on_every_mocked_request(self):
@@ -168,6 +176,8 @@ class MultilingualServiceTests(TestCase):
     def test_language_negotiation_is_bounded_and_catalog_is_public(self):
         for header, language in [
             ("fa-IR, en;q=0.5", "fa"),
+            ("AR-SA, en;q=0.5", "ar"),
+            ("ar-EG;q=0,de;q=0.2", "de"),
             ("xx, de-DE;q=0.9, nl;q=0.2", "de"),
             ("ja;q=0,nl;q=0.3", "nl"),
             ("xx;q=1,fa;q=bogus", "en"),
@@ -351,7 +361,7 @@ class LanguageSmokeTests(TransactionTestCase):
         self.assertTrue(all(row["verified"] for row in result["languages"]))
 
     def test_native_approved_retry_uses_native_server_replies(self):
-        for language in ["fa", "nl", "de", "ja"]:
+        for language in ["fa", "nl", "de", "ja", "ar"]:
             output = io.StringIO()
             call_command("smoke_recovery", language=language, stdout=output)
             ticket = Ticket.objects.filter(language=language, state="resolved").latest("created_at")

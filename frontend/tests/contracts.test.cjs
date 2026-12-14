@@ -62,9 +62,13 @@ test("coerced versions, unknown states and invalid counters are rejected", () =>
   assert.equal(queueSchema.safeParse({ results: [], total: 0, offset: 0, limit: 25, counts: { resolved: -1 } }).success, false);
 });
 test("catalog formatting and direction must match the selected language", () => {
-  const catalog = { language: "fa", direction: "rtl", format_locale: "fa-IR", languages: { en: "English", fa: "فارسی", nl: "Nederlands", de: "Deutsch", ja: "日本語" }, messages: {} };
+  const catalog = { language: "fa", direction: "rtl", format_locale: "fa-IR", languages: { en: "English", fa: "فارسی", nl: "Nederlands", de: "Deutsch", ja: "日本語", ar: "العربية" }, messages: {} };
   assert.equal(catalogSchema.safeParse(catalog).success, true);
   for (const changes of [{ direction: "ltr" }, { format_locale: "xx_@invalid" }, { format_locale: "de-DE" }]) {
     assert.equal(catalogSchema.safeParse({ ...catalog, ...changes }).success, false);
   }
+  const arabic = { ...catalog, language: "ar", format_locale: "ar-EG" };
+  assert.equal(catalogSchema.safeParse(arabic).success, true);
+  assert.equal(catalogSchema.safeParse({ ...arabic, direction: "ltr" }).success, false);
+  assert.equal(catalogSchema.safeParse({ ...arabic, format_locale: "fa-IR" }).success, false);
 });

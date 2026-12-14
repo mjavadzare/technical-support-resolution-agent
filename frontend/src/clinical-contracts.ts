@@ -14,14 +14,14 @@ const documentSchema = z.strictObject({
   patient_reference: patientId.nullable(), language: languageSchema, text: z.string().min(1).max(16000),
 });
 export const packetSchema = z.strictObject({
-  schema_version: z.literal("clinical-referral-packet-v1"), classification: z.literal("synthetic"),
+  schema_version: z.enum(["clinical-referral-packet-v1", "clinical-referral-packet-v2"]), classification: z.literal("synthetic"),
   language: languageSchema, patient: z.strictObject({ synthetic_id: patientId }),
   referral: z.strictObject({
     synthetic_id: z.string().regex(/^SYN-REFERRAL-[A-Z0-9-]{1,40}$/),
     referrer: z.string().min(1).max(240).nullable(), receiving_service: z.string().min(1).max(240).nullable(),
     authored_on: z.iso.date().nullable(), attachment_ids: z.array(documentId).max(8),
   }), documents: z.array(documentSchema).max(9),
-});
+}).refine(packet => packet.schema_version === "clinical-referral-packet-v2" || (packet.language !== "ar" && packet.documents.every(doc => doc.language !== "ar")));
 export type Packet = z.infer<typeof packetSchema>;
 const citation = z.strictObject({ document_id: documentId, document_sha256: hash, start: number, end: version });
 export const evidenceSchema = z.record(z.enum(fields), citation.nullable());

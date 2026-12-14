@@ -111,11 +111,12 @@ language_smoke = json.loads(command("smoke_languages", "--broker", "--isolated-p
 check(
     language_smoke["model_requests"] == 0
     and language_smoke["execution"] == "worker"
-    and {row["language"] for row in language_smoke["languages"]} == {"en", "fa", "nl", "de", "ja"}
+    and {row["language"] for row in language_smoke["languages"]}
+    == {"en", "fa", "nl", "de", "ja", "ar"}
     and all(row["verified"] for row in language_smoke["languages"]),
-    "all five CSV language profiles verified by the real worker",
+    "all six CSV language profiles verified by the real worker",
 )
-for language in ("en", "fa", "nl", "de", "ja"):
+for language in ("en", "fa", "nl", "de", "ja", "ar"):
     status, localized_headers, localized_shell = request("/", headers={"Accept-Language": language})
     check(
         status == 200

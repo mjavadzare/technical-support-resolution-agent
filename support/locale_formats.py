@@ -12,6 +12,7 @@ HEADERS = {
     "nl": ("recordnummer", "categorie", "bedrag"),
     "de": ("datensatz_id", "kategorie", "betrag"),
     "ja": ("レコードID", "カテゴリ", "金額"),
+    "ar": ("معرف_السجل", "الفئة", "المبلغ"),
 }
 
 
@@ -35,7 +36,7 @@ def delimiter_for(text, locale):
 
 
 def canonical_amount(value, locale):
-    if locale == "fa":
+    if locale in {"fa", "ar"}:
         value = value.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫", "01234567890123456789."))
     elif locale == "ja":
         value = unicodedata.normalize("NFKC", value)
@@ -53,6 +54,8 @@ def valid_identifier(value):
 def display_decimal(value, locale):
     if locale == "fa":
         return value.translate(str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫"))
+    if locale == "ar":
+        return value.translate(str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫"))
     return value.replace(".", ",") if locale in {"nl", "de"} else value
 
 
@@ -65,6 +68,7 @@ def sample_csv(locale, *, invalid=False):
         "nl": ("boeken", "gereedschap"),
         "de": ("Bücher", "Werkzeuge"),
         "ja": ("書籍", "工具"),
+        "ar": ("كتب", "أدوات"),
     }[locale]
     output = io.StringIO(newline="")
     writer = csv.writer(output, delimiter=";" if locale in {"nl", "de"} else ",")

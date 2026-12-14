@@ -8,13 +8,13 @@ from django.test import TestCase, override_settings
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
+from clinical.ingestion import inspect_packet
 from clinical.models import (
     AdministrativeReview,
     ClinicalMembership,
     ClinicalOrganization,
     ReferralPacket,
 )
-from clinical.pipeline import inspect_packet
 from clinical.tests.test_contract import complete_packet, examples
 from support.demo import ensure_organization, ensure_principal
 from support.models import Membership
@@ -301,7 +301,7 @@ class ClinicalAPITests(TestCase):
         packet = complete_packet()
         packet["documents"][0]["patient_reference"] = None
         data = self.import_case(packet).data
-        for language in ["en", "fa", "nl", "de", "ja"]:
+        for language in ["en", "fa", "nl", "de", "ja", "ar"]:
             response = self.client.get(
                 ROOT + f"packets/{data['packet_id']}/", HTTP_ACCEPT_LANGUAGE=language
             )

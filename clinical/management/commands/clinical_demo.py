@@ -1,6 +1,5 @@
 """Exercise the real C1 API in a disposable database; export no credentials."""
 
-import hashlib
 import io
 import json
 from contextlib import ExitStack
@@ -16,6 +15,8 @@ from django.db import connection
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
+from clinical.contracts import input_digest
+from clinical.fixtures import fixture_bundle
 from clinical.models import (
     AdministrativeReview,
     ClinicalMembership,
@@ -27,7 +28,6 @@ from support.i18n import LANGUAGES, text
 from support.management.commands.showcase import source_identity
 from support.models import Membership, ModelCall, Ticket
 
-FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "v1" / "packets.json"
 ROOT = "/api/clinical/v1/"
 
 
@@ -76,7 +76,7 @@ def exercise_api():
         check(name, response.status_code == status)
         return response.data
 
-    fixtures = json.loads(FIXTURES.read_text("utf-8"))
+    fixtures = fixture_bundle()
     check(
         "authored synthetic fixture classification",
         fixtures["classification"] == "authored_synthetic_examples",
@@ -214,7 +214,7 @@ def exercise_api():
         "clinical_quality_evidence": False,
         "participant_evidence": False,
         "fixture_version": fixtures["fixture_version"],
-        "fixture_sha256": hashlib.sha256(FIXTURES.read_bytes()).hexdigest(),
+        "fixture_sha256": input_digest(fixtures),
         "cases": case_results,
         "case_count": len(case_results),
         "administratively_complete": ready_count,

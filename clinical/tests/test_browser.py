@@ -9,7 +9,7 @@ from django.test import SimpleTestCase, override_settings
 
 from clinical.browser import LoopbackOnlyMiddleware
 from clinical.policy import ISSUE_MESSAGES
-from support.i18n import catalog, messages
+from support.i18n import TRANSLATIONS, catalog, messages
 
 
 class ClinicalBrowserTests(SimpleTestCase):
@@ -20,7 +20,7 @@ class ClinicalBrowserTests(SimpleTestCase):
 
     @override_settings(CLINICAL_SANDBOX_ENABLED=True)
     def test_shell_locales_csp_no_store_and_no_embedded_credentials(self):
-        for language in ["en", "fa", "nl", "de", "ja"]:
+        for language in ["en", "fa", "nl", "de", "ja", "ar"]:
             response = self.client.get("/clinical/?lang=" + language)
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, 'dir="' + catalog(language)["direction"] + '"')
@@ -38,7 +38,7 @@ class ClinicalBrowserTests(SimpleTestCase):
             )
         self.assertEqual(middleware(RequestFactory().get("/", REMOTE_ADDR="127.0.0.1")), "allowed")
 
-    def test_ui_translation_literals_and_server_issue_messages_have_five_language_entries(self):
+    def test_ui_translation_literals_and_server_issue_messages_cover_all_translations(self):
         template = (settings.BASE_DIR / "clinical/templates/clinical/workspace.html").read_text(
             "utf-8"
         )
@@ -48,7 +48,7 @@ class ClinicalBrowserTests(SimpleTestCase):
         keys |= set(ISSUE_MESSAGES.values())
         self.assertFalse(keys - messages().keys(), sorted(keys - messages().keys()))
         for key in keys:
-            self.assertEqual(len(messages()[key]), 4)
+            self.assertEqual(len(messages()[key]), len(TRANSLATIONS))
             self.assertTrue(all(messages()[key]))
         for source in ISSUE_MESSAGES.values():
             self.assertIn('"' + source + '"', ts)

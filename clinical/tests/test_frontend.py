@@ -30,7 +30,7 @@ class ClinicalFrontendTests(TestCase):
     # This one test consumes real serializers; lifecycle coverage lives in the workflow tests.
     def test_real_serializers_and_unicode_hashes_match_typescript_and_tampering_is_rejected(self):
         cases = []
-        for language in ["en", "fa", "nl", "de", "ja"]:
+        for language in ["en", "fa", "nl", "de", "ja", "ar"]:
             data = self.completed(language)
             cases.append({"name": language, "schema": "clinicalDetailSchema", "data": data})
             exported = self.action(data, "export", self.export_body(data)).data
@@ -93,4 +93,4 @@ class ClinicalFrontendTests(TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
-        self.assertEqual(json.loads(result.stdout)["checked"], 50)
+        self.assertEqual(json.loads(result.stdout)["checked"], 60)
