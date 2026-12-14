@@ -9,6 +9,7 @@ env = environ.Env()
 if os.environ.get("DJANGO_SETTINGS_MODULE") not in {
     "support_agent.production_settings",
     "support_agent.build_settings",
+    "support_agent.showcase_settings",
 }:
     environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
 DEBUG = env.bool("DJANGO_DEBUG", default=True)

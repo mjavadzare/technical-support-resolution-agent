@@ -57,12 +57,21 @@ jobs:
       - name: Plan model evaluation without API requests
         run: python manage.py evaluate_investigator --plan
       - run: python manage.py test --verbosity 2
+      - name: Reproduce the isolated reviewer showcase without model or service credentials
+        run: python manage.py showcase --settings=support_agent.showcase_settings --output artifacts/ci-showcase
       - name: Evaluate the rules baseline without consuming holdout
         run: |
           python manage.py migrate --noinput --settings=support_agent.evaluation_settings
           python manage.py evaluate_baseline --settings=support_agent.evaluation_settings --output artifacts/ci-baseline --fail-on-incorrect
       - name: Compare context encoders without model requests or holdout
         run: python manage.py evaluate_context --settings=support_agent.evaluation_settings --output artifacts/ci-context --fail-on-regression
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reviewer-showcase-${{ github.sha }}
+          path: artifacts/ci-showcase
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:
