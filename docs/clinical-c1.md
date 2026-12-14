@@ -2,6 +2,8 @@
 
 C1 is an implemented JSON API and isolated, reproducible demonstration. It covers administrative completeness and explicit source identity. Clinical document interpretation, treatment, urgency, eligibility, delivery and patient use are outside this phase. The clinical browser workspace is planned for C2; the existing support workspace remains available separately.
 
+[Validation and CI](clinical-c1-validation.md) record the measured scope; [the reference report](evidence/clinical-c1-v1/README.md) preserves a clean-source run.
+
 ## Reproduce without credentials or application data
 
 ```powershell

@@ -1,0 +1,26 @@
+{
+  "source_revision": "43edc32d132b68ebaf678340c6f4b7f9f0c61382",
+  "classification": "automated_synthetic_administrative_acceptance",
+  "participant_evidence": false,
+  "clinical_quality_evidence": false,
+  "files": [
+    {
+      "path": "report.json",
+      "sha256": "e03a84fca09db0ca4f3697ac1c44e76ff4fdf9ee0ccb7ef608cba3f65cb96765"
+    },
+    {
+      "path": "report.md",
+      "sha256": "e9bd3422c84f31b0e11f9d9db39e0ad805fc2377127d6274305a61c5f9ac7992"
+    }
+  ],
+  "ci": {
+    "run_id": 49301003905,
+    "url": "https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49301003905",
+    "source_revision": "43edc32d132b68ebaf678340c6f4b7f9f0c61382",
+    "conclusion": "success",
+    "python_tests": 278,
+    "production_checks": 40,
+    "clinical_acceptance_checks": 171,
+    "model_calls": 0
+  }
+}

@@ -31,9 +31,10 @@ For the interactive UI, follow the [four-case operator demo](docs/operator-works
 | Bounded agent integration | Typed tools, evidence citations, budgets and persisted model-call attempts; live model quality is unmeasured |
 | TypeScript at the API boundary | Strict browser source, runtime response validation, matched approval/proof checks, actual Django-to-TypeScript contract tests; [design](docs/adr/0004-typescript-api-boundary.md) |
 | Durable automation | Approved retry, immutable corrected input, replay safety and unknown-outcome reconciliation; [reproducible reference](docs/evidence/showcase-v1/README.md) |
-| Backend/operations | 250 PostgreSQL tests and 39 production-container checks including five language profiles, real-worker recovery, trusted local TLS and fresh-database restore; [validation](docs/typescript-evaluation-validation.md) |
+| Backend/operations | 278 PostgreSQL tests and 40 production-container checks including five language profiles, real-worker recovery, trusted local TLS, fresh-database restore and the closed clinical-sandbox boundary; [validation](docs/clinical-c1-validation.md) |
 | Evaluation discipline | Rules baseline 45/45 on authored development/validation cases; [raw reference](evaluation/reports/rules-v1-dev-validation.json); holdout untouched |
 | Regression review | Matched report/grader fingerprints, critical-failure gates and template-level uncertainty; [collected scorecard](evaluation/reports/review-gates-v1/README.md) correctly blocks eligibility on insufficient evidence |
+| Clinical C1 foundation | Separate synthetic referral contracts/roles, source manifests, administrative quality and exact-context review; 15 authored examples and 171 acceptance checks; [reference](docs/evidence/clinical-c1-v1/README.md); medical quality unassessed |
 | Context experiment | 135 paired trials / 270 replays, zero semantic changes, 0.80% fewer cumulative synthetic context bytes; [reference](evaluation/reports/context-json-v1/README.md); no measured token/cost saving |
 
 ```mermaid
