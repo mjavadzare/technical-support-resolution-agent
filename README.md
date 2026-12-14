@@ -36,6 +36,7 @@ For the interactive UI, follow the [four-case operator demo](docs/operator-works
 | Regression review | Matched report/grader fingerprints, critical-failure gates and template-level uncertainty; [collected scorecard](evaluation/reports/review-gates-v1/README.md) correctly blocks eligibility on insufficient evidence |
 | Clinical C1 foundation | Separate synthetic referral contracts/roles, source manifests, administrative quality and exact-context review; 15 authored examples and 171 acceptance checks; [reference](docs/evidence/clinical-c1-v1/README.md); medical quality unassessed |
 | Clinical C2 workflow | Four literal source-linked administrative fields, immutable correction lineage, separate coordinator/clinician reviews and replay-safe checksummed exports; [implementation and setup](docs/clinical-c2.md); no medical quality or deployment claim |
+| Current C2 validation | 294 Python tests, 10 Node tests, five-language automated browser exercise and an actual checksummed native browser download; production/container results and limits in [the validation record](docs/clinical-c2-validation.md) |
 | Context experiment | 135 paired trials / 270 replays, zero semantic changes, 0.80% fewer cumulative synthetic context bytes; [reference](evaluation/reports/context-json-v1/README.md); no measured token/cost saving |
 
 ```mermaid

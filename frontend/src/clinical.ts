@@ -64,7 +64,7 @@ function translate() {
   document.documentElement.lang = locale.pack.language; document.documentElement.dir = locale.pack.direction;
   document.title = t("Referral workspace");
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(item => { item.textContent = t(item.dataset["i18n"] ?? ""); });
-  if (downloadURL) el.exportResult.textContent = t("Snapshot ready with both reviews and its checksum. Use the download link.");
+  if (downloadURL) el.exportResult.textContent = t("Snapshot ready. Use the download link within 60 seconds, or prepare it again.");
 }
 function controls() {
   el.workspace.setAttribute("aria-busy", String(busy));
@@ -88,7 +88,7 @@ async function api<T>(path: string, schema: z.ZodType<T>, key: string, body?: un
   const response = await fetch("/api/clinical/v1/" + path, {
     method: body === undefined ? "GET" : "POST",
     headers: { Authorization: "Token " + token, "Content-Type": "application/json", "Accept-Language": locale.pack.language },
-    cache: "no-store", credentials: "omit", signal: AbortSignal.any([session.signal, AbortSignal.timeout(20000)]),
+    cache: "no-store", credentials: "same-origin", signal: AbortSignal.any([session.signal, AbortSignal.timeout(20000)]),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   let value: unknown;
@@ -116,8 +116,10 @@ function resetDraft(value: ClinicalDetail) {
   fields.forEach(field => choices.set(field, value.assessment.traceability.evidence[field]?.document_id ?? null));
   el.comment.value = ""; el.ack.checked = false; el.exportResult.textContent = "";
 }
-function clearDownload() {
-  if (downloadURL) URL.revokeObjectURL(downloadURL);
+function clearDownload(nextURL?: string) {
+  if (downloadURL && downloadURL !== nextURL) {
+    void fetch(downloadURL, { method: "DELETE", credentials: "same-origin", cache: "no-store", keepalive: true }).catch(() => undefined);
+  }
   downloadURL = null; el.download.hidden = true; el.download.removeAttribute("href");
 }
 function showSource(field: Field) {
@@ -252,12 +254,12 @@ async function mutate(action: "source-review" | "complete" | "revisions" | "expo
       try { await verifyExport(artifact, d); } catch (error) { faults.add("export"); throw error; }
       if (captured !== epoch) return;
       faults.delete("export");
-      clearDownload();
-      downloadURL = URL.createObjectURL(new Blob([canonicalJSON(artifact)], { type: "application/json;charset=utf-8" }));
+      clearDownload(artifact.download_url);
+      downloadURL = artifact.download_url;
       el.download.href = downloadURL;
       el.download.download = "synthetic-referral-" + d.packet_id + "-v" + d.revision + ".json";
       el.download.hidden = false;
-      el.exportResult.textContent = t("Snapshot ready with both reviews and its checksum. Use the download link.");
+      el.exportResult.textContent = t("Snapshot ready. Use the download link within 60 seconds, or prepare it again.");
     } else {
       const value = await api(path, clinicalDetailSchema, "detail", body);
       try { await verifyClinicalDetail(value); } catch (error) { faults.add("detail"); throw error; }

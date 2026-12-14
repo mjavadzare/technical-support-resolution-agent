@@ -2506,5 +2506,11 @@
     "Momentopname met beide controles en controlesom gereed. Gebruik de downloadlink.",
     "Momentaufnahme mit beiden Prüfungen und Prüfsumme bereit. Den Downloadlink verwenden.",
     "両方の確認記録とチェックサムを含むスナップショットを準備しました。ダウンロードリンクを使ってください。"
+  ],
+  "Snapshot ready. Use the download link within 60 seconds, or prepare it again.": [
+    "خروجی آماده است. تا ۶۰ ثانیه از لینک دانلود استفاده کنید؛ پس از آن دوباره آماده‌سازی کنید.",
+    "Momentopname gereed. Gebruik de downloadlink binnen 60 seconden of bereid deze opnieuw voor.",
+    "Momentaufnahme bereit. Downloadlink innerhalb von 60 Sekunden verwenden oder erneut vorbereiten.",
+    "準備が完了しました。60秒以内にダウンロードするか、再度準備してください。"
   ]
 }

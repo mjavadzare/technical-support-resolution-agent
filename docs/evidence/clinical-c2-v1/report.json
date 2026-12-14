@@ -1,0 +1,80 @@
+{
+  "schema_version": "clinical-c2-engineering-validation-v1",
+  "source": {
+    "revision": "46879fb21972228dc70cf5cbe9a924afe255488a",
+    "working_tree_dirty": false,
+    "requirements_sha256": "a755baf12b6ddea182f72480380a8e9b91f8bc49f109d4c18f9b8e0df71bfcf0"
+  },
+  "classification": "authored_synthetic_automated_acceptance",
+  "clinical_quality_evidence": false,
+  "real_clinician_participants": 0,
+  "model_calls": 0,
+  "browser_observations": {
+    "languages": [
+      "en",
+      "fa",
+      "nl",
+      "de",
+      "ja"
+    ],
+    "persian_rtl": true,
+    "draft_survives_language_change": true,
+    "disconnect_clears_record_dom": true,
+    "source_clarification_creates_revision": true,
+    "coordinator_and_clinician_roles_reviewed": true,
+    "attachment_correction_resets_reviews": true,
+    "historical_export_button_disabled": true,
+    "prepared_blob_link_visible": true,
+    "browser_file_download_verified": false
+  },
+  "download_limit": "Codex in-app browser download events timed out for automatic and explicit links. No successful OS file save is claimed. A checksummed stored export was separately written to an ignored local artifact.",
+  "snapshots": [
+    {
+      "revision": 1,
+      "state": "ready_for_clinician_review",
+      "current": false,
+      "input_sha256": "65c91c5f667efd5c16324cc5c35f3ba315be4d2db6c2240690326107debdf7fb",
+      "assessment_sha256": "e0969ec82e6bc68063abc7ea1b210954b4220cb09caf070da4a87aaad6f4bfe3",
+      "document_sha256": [
+        "8bd86a01e5a5460ad77074c6f1582656b0d6623d069eb84ab18b1733cb451e37",
+        "4ca737898e806816c59476d419947763766c30b15e4823c22f1107a58455335b"
+      ],
+      "missing_sources": [
+        "referrer"
+      ],
+      "coordinator_review": false,
+      "clinician_role_administrative_review": false,
+      "export_available": false
+    },
+    {
+      "revision": 2,
+      "state": "administratively_complete",
+      "current": false,
+      "input_sha256": "65c91c5f667efd5c16324cc5c35f3ba315be4d2db6c2240690326107debdf7fb",
+      "assessment_sha256": "2d9da38cdda2d205528198b2db799d22e9151fde9f17316183fc6e392a584f69",
+      "document_sha256": [
+        "8bd86a01e5a5460ad77074c6f1582656b0d6623d069eb84ab18b1733cb451e37",
+        "4ca737898e806816c59476d419947763766c30b15e4823c22f1107a58455335b"
+      ],
+      "missing_sources": [],
+      "coordinator_review": true,
+      "clinician_role_administrative_review": true,
+      "export_available": false
+    },
+    {
+      "revision": 3,
+      "state": "ready_for_clinician_review",
+      "current": true,
+      "input_sha256": "4d9a55858291e50014b0ee809a6b94e2d643c439baa04aa1dec477d3f6847c9b",
+      "assessment_sha256": "d63d1b6ef41f2355322da0468c040cfecb188443ec8a9f85ffe5d943c2c09108",
+      "document_sha256": [
+        "8bd86a01e5a5460ad77074c6f1582656b0d6623d069eb84ab18b1733cb451e37",
+        "97102f2d030e4dcac21766298ec4a388934140bcd59eac51abf996c1a153977e"
+      ],
+      "missing_sources": [],
+      "coordinator_review": false,
+      "clinician_role_administrative_review": false,
+      "export_available": false
+    }
+  ]
+}

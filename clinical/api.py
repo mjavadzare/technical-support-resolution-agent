@@ -5,6 +5,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from clinical.contracts import MAX_PACKET_BYTES, ClinicalContractError, strict_json
+from clinical.downloads import (
+    COOKIE,
+    LIFETIME,
+    ExportCookieAuthentication,
+    authorize_download,
+    download_path,
+    download_response,
+)
 from clinical.evidence import source_versions
 from clinical.models import ReferralPacket
 from clinical.policy import ISSUE_MESSAGES
@@ -247,12 +255,28 @@ class PacketExportView(ClinicalAPIView):
             ],
         )
         artifact, created = export_packet(request.user, packet_id, **body)
-        return Response(
+        response = Response(
             {
                 "export_id": str(artifact.pk),
                 "packet_id": str(artifact.packet_id),
                 "body": artifact.body,
                 "body_sha256": artifact.body_sha256,
+                "download_url": download_path(artifact.pk),
+                "download_expires_in": LIFETIME,
             },
             status=201 if created else 200,
         )
+        authorize_download(response, request, artifact)
+        return response
+
+
+class PacketDownloadView(ClinicalAPIView):
+    authentication_classes = [ExportCookieAuthentication]
+
+    def get(self, request, artifact_id):
+        return download_response(request.user, artifact_id)
+
+    def delete(self, request, artifact_id):
+        response = Response(status=204)
+        response.delete_cookie(COOKIE, path=download_path(artifact_id), samesite="Strict")
+        return response

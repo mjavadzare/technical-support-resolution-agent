@@ -97,6 +97,8 @@ export const clinicalDetailSchema = row.extend({
 export type ClinicalDetail = z.infer<typeof clinicalDetailSchema>;
 export const clinicalExportSchema = z.strictObject({
   export_id: id, packet_id: id, body_sha256: hash,
+  download_url: z.string().regex(/^\/api\/clinical\/v1\/downloads\/[a-f0-9-]{36}\/$/),
+  download_expires_in: z.literal(60),
   body: z.strictObject({
     schema_version: z.literal("synthetic-reviewed-referral-export-v1"), classification: z.literal("synthetic"),
     clinical_validity: z.literal("not_assessed"), authorization_scope: z.literal("snapshot_at_export_only"),
@@ -134,6 +136,7 @@ export async function verifyClinicalDetail(v: ClinicalDetail): Promise<void> {
 }
 export async function verifyExport(v: ClinicalExport, detail: ClinicalDetail): Promise<void> {
   const b = v.body;
+  if (v.download_url !== "/api/clinical/v1/downloads/" + v.export_id + "/") throw new Error("Inconsistent download context.");
   if (!detail.export_available || v.packet_id !== detail.packet_id || b.packet_id !== detail.packet_id || b.version !== detail.version || b.revision !== detail.revision || b.input_sha256 !== detail.input_sha256 || b.assessment.assessment_sha256 !== detail.assessment.assessment_sha256 || b.coordinator_review.review_id !== detail.workflow.coordinator_review?.review_id || b.clinician_review.review_id !== detail.review?.review_id || await digest(b.packet) !== detail.input_sha256 || await digest(b) !== v.body_sha256) throw new Error("Inconsistent export context.");
   if (canonicalJSON(b.sources) !== canonicalJSON(detail.workflow.sources) || canonicalJSON(b.assessment) !== canonicalJSON(detail.assessment) || b.coordinator_review.comment !== detail.workflow.coordinator_review?.comment || b.coordinator_review.assessment_sha256 !== detail.assessment.assessment_sha256 || b.clinician_review.comment !== detail.review?.comment || b.clinician_review.input_sha256 !== detail.input_sha256) throw new Error("Inconsistent export review.");
 }
