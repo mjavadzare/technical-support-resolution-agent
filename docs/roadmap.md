@@ -11,7 +11,7 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 | 5 | Approved recovery and verification | Complete | Retry, approval, persistence, reconciliation, and final-state checks pass their acceptance cases |
 | 6 | Operator product | Complete | Operators can investigate, review, approve, correct, and record an internal handoff through the UI |
 | 7 | Quality and cost optimization | Offline study implemented; live/holdout gates pending | Controlled experiments report quality, latency, and cost tradeoffs |
-| 8 | Deployment and operational readiness | Not started | Access, recovery, monitoring, release, and backup/restore checks pass |
+| 8 | Deployment and operational readiness | Docker/CI candidate validated; hosted gate deferred | Access, recovery, monitoring, release, and backup/restore checks pass |
 | 9 | Real-user pilot | Not started | Real usage and at least one feedback-to-release cycle are documented |
 | 10 | Hiring presentation | Not started | Public reproducibility, English demo, architecture explanation, and measured case study are ready |
 
@@ -72,9 +72,21 @@ Before the Phase 9 pilot, either implement and verify S03 replacement-upload lin
 
 The [experiment guide](context-experiments.md) and [validation record](phase-7-validation.md) distinguish serialization compatibility from model quality. The offline gate passed; no model benefit or production-profile promotion is claimed. Full Phase 7 completion remains open rather than substituting mock usage for measured token/cost results.
 
+## Phase 8 implementation record
+
+The maintainer selected Docker and CI without hosting/model costs. This container scope is validated; a hosted pilot candidate remains deferred. The [validation record](phase-8-validation.md) and [operational runbook](deployment-runbook.md) state the evidence and remaining gates.
+
+| ID | Task | Result |
+| --- | --- | --- |
+| P8-01 | Container runtime and request boundary | Non-root Gunicorn, manifest assets, private socket, local TLS and strict production settings |
+| P8-02 | Recurring recovery and monitoring | Bounded advisory-locked cycles, fair reconciliation and real worker round-trip freshness |
+| P8-03 | Access lifecycle | New scoped operator credentials, exclusive private output, revocation and active-principal rechecks |
+| P8-04 | Backup/restore and release operations | Guarded fresh-target PostgreSQL restore, state digest/report checks, release and rollback runbook |
+| P8-05 | Real hosting and operational observation | Deferred; public domain/TLS, off-host encrypted retention, alert routing, host recovery and actual usage remain open |
+
 - After Phase 4: investigation demo, with no recovery side effects.
 - After Phase 6: end-to-end operator workflow in the controlled environment.
-- After Phase 8: a deployed candidate for the pilot.
+- After Phase 8's hosted gate: a deployed candidate for the pilot; Docker/CI acceptance alone does not establish this.
 - After Phase 9: a product with documented real-use evidence.
 
 No release is described as production-proven before real operation has been observed. Broader ticket integrations, autonomous approvals, multi-agent decomposition, and advanced anomaly detection require a later decision informed by pilot findings.

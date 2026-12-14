@@ -49,7 +49,7 @@ docker compose exec web python manage.py smoke_demo --broker
 
 Compose demo credentials live inside the `web` container. Use `docker compose cp web:/app/.demo-credentials.json .demo-credentials.json` to copy them locally for the API walkthrough.
 
-If broker publication fails, the upload and its pending dispatch remain durable. Recover pending publications with `python manage.py dispatch_pending` (or the equivalent Compose command). Simulator-held jobs are deliberately excluded. This command can also recover a web-process interruption between committing an upload and publishing its dispatch; scheduling it periodically is an operational concern for a later phase.
+If broker publication fails, the upload and its pending dispatch remain durable. Recover pending publications with `python manage.py dispatch_pending` (or the equivalent Compose command). Simulator-held jobs are deliberately excluded. This command can also recover a web-process interruption between committing an upload and publishing its dispatch. The separate [production Docker bundle](deployment-runbook.md) runs bounded recurring recovery; the development Compose file retains manual scheduling.
 
 Worker redelivery may repeat pure report calculation, but terminal persistence is guarded by job locks and attempt state. Recovery of action side effects is a separate Phase 5 capability.
 
@@ -70,7 +70,7 @@ Never commit `.env`, tokens, local databases, or demo credentials. The simulator
 
 ## Continuous integration
 
-The `postgres-tests` job runs the suite on PostgreSQL, including concurrent report delivery and investigation claims skipped on SQLite. The `compose-smoke` job builds the non-root image and exercises HTTP readiness plus four report scenarios through Redis and a real Celery worker. The local inline smoke test is not a substitute for those jobs.
+The `postgres-tests` job runs the suite on PostgreSQL, including concurrency checks skipped on SQLite. The `compose-smoke` job exercises the development configuration through a real Celery worker. `production-smoke` separately uses production settings, TLS, restricted database credentials, automated recovery and an actual backup/restore drill. The local inline smoke test is not a substitute for those jobs.
 
 ## Investigating agent
 
@@ -80,7 +80,7 @@ Apply migrations after updating the checkout. Model access is disabled until bot
 
 The [recovery guide](recovery.md) documents read/review/execute APIs, expiry, idempotent replay and unknown outcomes. With the simulator enabled, run `python manage.py smoke_recovery` in inline mode or `docker compose exec -T web python manage.py smoke_recovery --broker` with a real worker. Use `--prepare-only` to create a pending proposal and local credentials under ignored `artifacts/` for manual HTTP review. These commands use a labeled synthetic decision and never call a model.
 
-`python manage.py recover_actions --limit 100` expires old proposals, resumes valid authorizations, reconciles committed attempts and republishes the same attempt when appropriate. A default five-second redispatch interval and recorded execution deadline bound automatic recovery; uncertain timed-out work is escalated and its pending outbox is suspended. No scheduler is installed yet.
+`python manage.py recover_actions --limit 100` expires old proposals, resumes valid authorizations, reconciles committed attempts and republishes the same attempt when appropriate. A default five-second redispatch interval and recorded execution deadline bound automatic recovery; uncertain timed-out work is escalated and its pending outbox is suspended. `run_maintenance` schedules these existing recovery commands; see the [runtime guide](production-runtime.md).
 
 ## Operator workspace
 
@@ -88,4 +88,4 @@ The dashboard is served at `/` by the same Django process. The [operator guide](
 
 ## Context experiments
 
-The [Phase 7 experiment guide](context-experiments.md) documents `evaluate_context`, a controlled no-model study in the isolated evaluation database, and file-only cost/scorecard commands. Apply migration 0007 to the application and evaluation databases after updating. Keep the default legacy context profile until live/holdout gates are met; offline byte reductions are not measured token savings.
+The [Phase 7 experiment guide](context-experiments.md) documents `evaluate_context`, a controlled no-model study in the isolated evaluation database, and file-only cost/scorecard commands. Apply all migrations to the application and evaluation databases after updating. Keep the default legacy context profile until live/holdout gates are met; offline byte reductions are not measured token savings.

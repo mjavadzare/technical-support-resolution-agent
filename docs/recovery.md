@@ -92,7 +92,7 @@ The default execution deadline is 120 seconds and is saved with the execution. P
 
 The bounded command expires old proposals, resumes still-valid approvals, reconciles existing attempts, and republishes an existing queued/running attempt when appropriate. Redispatch uses the same task ID, has a default five-second interval, and stops at the recorded deadline. It never creates a replacement action to recover a lost response. A crashed CSV calculation may run again; only one terminal artifact/attempt result is committed. This is not a guarantee of exactly-once execution for arbitrary external side effects.
 
-`dispatch_pending` also respects execution deadlines and skips suspended retry intents. An interrupted process between commit and publication leaves a recoverable intent. A crash after artifact publication but before final verification leaves a report that recovery can verify without rerunning the recovery action. Recovery errors are reported by type without persisting raw exception messages. No periodic scheduler is installed yet; operation and scheduling remain Phase 8 work.
+`dispatch_pending` also respects execution deadlines and skips suspended retry intents. An interrupted process between commit and publication leaves a recoverable intent. A crash after artifact publication but before final verification leaves a report that recovery can verify without rerunning the recovery action. Recovery errors are reported by type without persisting raw exception messages. Phase 8 adds `run_maintenance`, a bounded recurring process with a PostgreSQL advisory lock, worker round-trip health and fair reconciliation ordering. The [Docker runbook](deployment-runbook.md) explains deployment and operational limits.
 
 ## Automated smoke and scope
 

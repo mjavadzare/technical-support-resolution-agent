@@ -6,9 +6,11 @@ The first workflow follows a CSV upload through a background report-generation j
 
 ## Project status
 
-**Phase 7: offline experiments implemented; live/holdout gates pending.** A [frozen context study](docs/context-experiments.md) compares lossless JSON encoders, records per-call byte telemetry, and adds explicit token-cost accounting and paired live-report scorecards. The [published offline reference](evaluation/reports/context-json-v1/README.md) contains 45 cases and 270 compatible replays, with 0.80% fewer synthetic context bytes; it does not establish token or monetary savings. Production still uses legacy formatting. No paid model requests or holdout runs have been made. The rules reference remains 45/45. See [Phase 7 validation](docs/phase-7-validation.md) for measured results and open gates.
+**Phase 8: Docker operational candidate validated; hosted rollout deferred.** The [production bundle](docs/deployment-runbook.md) runs Gunicorn behind local TLS, with restricted PostgreSQL access, authenticated Redis, recurring recovery, real worker health and scoped operator provisioning/revocation. CI exercises an approved retry automatically and performs an actual fresh-database backup/restore. See [Phase 8 evidence and limits](docs/phase-8-validation.md). No hosting or paid model requests were made.
 
-The Phase 6 English operator workspace at `/` provides scoped cases, evidence, separate approval/execution, verification proof, corrections, reply drafts and internal handoffs. Its [four-case demo](docs/operator-workspace.md) runs without model access. Deployment hardening, corrected-upload linking, external message delivery, real model measurements and a real-user pilot remain open.
+Phase 7's live/holdout gates remain open. A [frozen context study](docs/context-experiments.md) compares lossless JSON encoders and adds explicit token-cost accounting and paired live-report scorecards. The [published offline reference](evaluation/reports/context-json-v1/README.md) contains 45 cases and 270 compatible replays, with 0.80% fewer synthetic context bytes; it does not establish token or monetary savings. Production still uses legacy formatting. The rules reference remains 45/45. See [Phase 7 validation](docs/phase-7-validation.md) for measured results and open gates.
+
+The Phase 6 English operator workspace at `/` provides scoped cases, evidence, separate approval/execution, verification proof, corrections, reply drafts and internal handoffs. Its [four-case demo](docs/operator-workspace.md) runs without model access. Hosted operations, corrected-upload linking, external message delivery, real model measurements and a real-user pilot remain open.
 
 Start with the [operator demo](docs/operator-workspace.md), [local development guide](docs/local-development.md), or [API walkthrough](docs/api-walkthrough.md).
 
@@ -31,6 +33,8 @@ This project targets Applied AI Engineer and AI Software Engineer skills: tool u
 | [Operator workspace](docs/operator-workspace.md) | Browser workflow, free demo, human review and internal handoffs |
 | [Operator interface decision](docs/adr/0003-operator-workspace.md) | Same-origin buildless UI, authentication boundary and append-only feedback |
 | [Context and cost experiments](docs/context-experiments.md) | Offline replay, frozen criteria, per-call telemetry, usage accounting and live-report comparison |
+| [Production runtime](docs/production-runtime.md) | Security, token access, logging, maintenance and health boundaries |
+| [Docker operational runbook](docs/deployment-runbook.md) | Local TLS, release/rollback, backup/restore and CI reproduction |
 
 ## Machine-readable decision contract
 
