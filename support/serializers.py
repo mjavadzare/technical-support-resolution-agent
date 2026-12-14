@@ -2,6 +2,7 @@ from collections.abc import Mapping
 
 from rest_framework import serializers
 
+from support.i18n import LANGUAGE_CHOICES
 from support.models import Job, Ticket
 
 
@@ -21,10 +22,13 @@ class UploadSerializer(StrictSerializer):
     file = serializers.FileField(allow_empty_file=True)
     message = serializers.CharField(max_length=4000, default="Please investigate this report job.")
     fault_mode = serializers.ChoiceField(choices=Job.Fault.choices, default=Job.Fault.NONE)
+    language = serializers.ChoiceField(choices=LANGUAGE_CHOICES, required=False)
+    csv_locale = serializers.ChoiceField(choices=LANGUAGE_CHOICES, default="en")
 
 
 class ReplacementSerializer(StrictSerializer):
     file = serializers.FileField(allow_empty_file=True)
+    csv_locale = serializers.ChoiceField(choices=LANGUAGE_CHOICES, required=False)
     request_id = serializers.UUIDField()
     expected_job_id = serializers.UUIDField()
     expected_ticket_version = serializers.IntegerField(min_value=1)

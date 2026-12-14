@@ -27,6 +27,13 @@ class PrivateAPIView(APIView):
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
         response["Cache-Control"] = "no-store"
+        if isinstance(getattr(response, "data", None), dict) and "error" in response.data:
+            from support.i18n import text
+
+            response.data["error"].setdefault(
+                "message",
+                text("The request could not be completed. Check the details and try again."),
+            )
         return response
 
 
@@ -85,7 +92,14 @@ class UploadView(PrivateAPIView):
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
         raw = values["file"].read(settings.CSV_MAX_BYTES + 1)
-        ticket = submit_upload(request.user, raw, values["message"], values["fault_mode"])
+        ticket = submit_upload(
+            request.user,
+            raw,
+            values["message"],
+            values["fault_mode"],
+            language=values.get("language", request.LANGUAGE_CODE),
+            csv_locale=values["csv_locale"],
+        )
         return Response({"ticket_id": str(ticket.pk), "job_id": str(ticket.job_id)}, status=201)
 
 

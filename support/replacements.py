@@ -10,6 +10,7 @@ from rest_framework.exceptions import ValidationError
 
 from support.access import membership_for, ticket_for
 from support.actions import PolicyError
+from support.i18n import LANGUAGES
 from support.models import Action, Dispatch, Evidence, Job, JobAttempt, ReplacementUpload, Ticket
 from support.processing import create_queued_job, verify_report
 
@@ -27,6 +28,8 @@ def replacement_data(row):
         "finished_at": row.finished_at,
         "previous_input_sha256": row.previous_job.input_sha256,
         "input_sha256": row.job.input_sha256,
+        "csv_locale": row.job.csv_locale,
+        "previous_csv_locale": row.previous_job.csv_locale,
         "previous_failure_code": previous_attempt.failure_code if previous_attempt else "",
         "verification_id": str(row.verification_id) if row.verification_id else None,
     }
@@ -42,8 +45,11 @@ def replace_upload(
     expected_job_id,
     expected_ticket_version,
     expected_job_version,
+    csv_locale=None,
 ):
     membership_for(user)
+    if csv_locale is not None and csv_locale not in LANGUAGES:
+        raise ValidationError({"csv_locale": "Unsupported language or CSV locale."})
     scoped = ticket_for(user, ticket_id)
     # Lock the snapshot job before the ticket, as every other workflow writer does.
     previous = (
@@ -56,7 +62,7 @@ def replace_upload(
         raise ValidationError({"file": "Upload exceeds the configured byte limit."})
     digest = hashlib.sha256(raw).hexdigest()
     existing = (
-        ReplacementUpload.objects.select_related("job")
+        ReplacementUpload.objects.select_related("job", "previous_job")
         .filter(ticket=ticket, request_id=request_id)
         .first()
     )
@@ -67,6 +73,7 @@ def replace_upload(
             or existing.expected_ticket_version != expected_ticket_version
             or existing.expected_job_version != expected_job_version
             or existing.job.input_sha256 != digest
+            or existing.job.csv_locale != (csv_locale or existing.previous_job.csv_locale)
         ):
             raise PolicyError("IDEMPOTENCY_CONFLICT")
         return existing, False
@@ -92,7 +99,8 @@ def replace_upload(
         or not attempt.validation_errors
     ):
         raise PolicyError("VALIDATION_EVIDENCE_REQUIRED")
-    if digest == previous.input_sha256:
+    csv_locale = csv_locale or previous.csv_locale
+    if digest == previous.input_sha256 and csv_locale == previous.csv_locale:
         raise PolicyError("INPUT_UNCHANGED")
     if ticket.replacements.count() >= 5:
         raise PolicyError("REPLACEMENT_LIMIT_REACHED")
@@ -101,6 +109,7 @@ def replace_upload(
         requester=ticket.requester,
         raw=raw,
         version=previous.version + 1,
+        csv_locale=csv_locale,
     )
     replacement = ReplacementUpload.objects.create(
         ticket=ticket,

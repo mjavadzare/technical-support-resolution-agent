@@ -11,8 +11,10 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from rest_framework.authtoken.models import Token
 
-from support.demo import INVALID_INPUT, VALID_INPUT
+from support.demo import INVALID_INPUT, VALID_INPUT, ensure_runbooks
 from support.feedback import record_feedback
+from support.i18n import LANGUAGES, text
+from support.locale_formats import sample_csv
 from support.models import SelfPilotSession
 from support.pilot import source_revision
 from support.processing import process_attempt, submit_upload
@@ -26,11 +28,16 @@ class Command(BaseCommand):
             "--credentials-file", type=Path, default=Path("artifacts/self-pilot-access.json")
         )
         parser.add_argument("--automated-fixture", action="store_true")
+        parser.add_argument("--language", choices=LANGUAGES, default="en")
 
     def handle(self, *args, **options):
         if settings.OPENAI_API_KEY or settings.OPENAI_MODEL:
             raise CommandError("Self-test preparation requires model access to be disabled.")
         revision = source_revision()
+        language = options["language"]
+        invalid = INVALID_INPUT if language == "en" else sample_csv(language, invalid=True)
+        valid = VALID_INPUT if language == "en" else sample_csv(language)
+        ensure_runbooks()
         path = options["credentials_file"]
         sample = path.with_name(path.stem + "-corrected.csv")
         if path.exists() or sample.exists():
@@ -54,7 +61,11 @@ class Command(BaseCommand):
                 created.append(path)
                 user = get_user_model().objects.get(username=label)
                 ticket = submit_upload(
-                    user, INVALID_INPUT, "Self-test fixture: correct the missing amount column"
+                    user,
+                    invalid,
+                    text("Self-test fixture: correct the missing amount column", language),
+                    language=language,
+                    csv_locale=language,
                 )
                 # Authored setup runs the real validator synchronously. Participant actions begin later.
                 process_attempt(ticket.job.current_attempt_id)
@@ -68,9 +79,13 @@ class Command(BaseCommand):
                     run_id=None,
                     verdict="correct",
                     disposition="waiting_on_customer",
-                    summary="Authored setup: validator reports a missing amount column.",
-                    reason="Fixture preparation; not participant feedback.",
-                    customer_reply_draft="Include record_id, category and amount columns.",
+                    summary=text(
+                        "Authored setup: validator reports a missing amount column.", language
+                    ),
+                    reason=text("Fixture preparation; not participant feedback.", language),
+                    customer_reply_draft=text(
+                        "Include record_id, category and amount columns.", language
+                    ),
                     handoff_target="",
                 )
                 session = SelfPilotSession.objects.create(
@@ -85,7 +100,7 @@ class Command(BaseCommand):
                 descriptor = os.open(sample, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
                 created.append(sample)
                 with os.fdopen(descriptor, "wb") as output:
-                    output.write(VALID_INPUT)
+                    output.write(valid)
                 path.write_text(
                     json.dumps(
                         {
@@ -95,6 +110,7 @@ class Command(BaseCommand):
                             "release_id": revision,
                             "collection_method": session.collection_method,
                             "corrected_csv": str(sample),
+                            "language": language,
                         },
                         indent=2,
                     )

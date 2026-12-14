@@ -1,11 +1,12 @@
 from datetime import timedelta
 
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, ValidationError
 
 from support.access import job_for, membership_for, ticket_for
+from support.i18n import localized_issues
 from support.models import Evidence, Runbook
 from support.processing import verify_report
 
@@ -57,6 +58,7 @@ class ObservationTools:
                 "state": self.ticket.state,
                 "version": self.ticket.version,
                 "message": self.ticket.message,
+                "language": self.ticket.language,
             },
             job.version,
         )
@@ -71,11 +73,16 @@ class ObservationTools:
                 "state": job.state,
                 "version": job.version,
                 "input_sha256": job.input_sha256,
+                "csv_locale": job.csv_locale,
                 "attempt_id": str(attempt.pk) if attempt else None,
                 "attempt_number": attempt.number if attempt else None,
                 "queued_at": timestamp(attempt.queued_at) if attempt else None,
                 "failure_code": attempt.failure_code if attempt else "",
-                "validation_errors": attempt.validation_errors if attempt else [],
+                "validation_errors": localized_issues(
+                    attempt.validation_errors, self.ticket.language
+                )
+                if attempt
+                else [],
                 "queue_delay_seconds": settings.QUEUE_DELAY_SECONDS,
                 "worker_observation_seconds": settings.WORKER_OBSERVATION_SECONDS,
                 "simulated": job.fault_mode != "none",
@@ -120,8 +127,18 @@ class ObservationTools:
         if not 1 <= limit <= 5 or len(query) > 200 or len(failure_code) > 64:
             raise ValidationError("Invalid runbook search bounds.")
         membership = membership_for(self.user)
-        books = Runbook.objects.filter(
-            Q(organization=membership.organization) | Q(organization__isnull=True)
+        books = (
+            Runbook.objects.filter(
+                Q(organization=membership.organization) | Q(organization__isnull=True)
+            )
+            .filter(language__in={self.ticket.language, "en"})
+            .annotate(
+                language_priority=Case(
+                    When(language=self.ticket.language, then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                )
+            )
         )
         if query:
             books = books.filter(
@@ -137,10 +154,11 @@ class ObservationTools:
                     "runbook_id": str(book.pk),
                     "revision": book.revision,
                     "title": book.title,
+                    "language": book.language,
                     "failure_code": book.failure_code,
                     "excerpt": book.content[:1500],
                 }
-                for book in books.order_by("slug", "-revision", "id")[:limit]
+                for book in books.order_by("language_priority", "slug", "-revision", "id")[:limit]
             ]
         }
         return self._record("search_runbooks", data, job.version)

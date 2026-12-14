@@ -11,6 +11,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from support.access import membership_for
 from support.csv_report import CsvValidationError, build_content, parse_csv
+from support.i18n import LANGUAGES
 from support.models import (
     Dispatch,
     Job,
@@ -24,8 +25,10 @@ from support.models import (
 )
 
 
-def submit_upload(user, raw, message, fault_mode=Job.Fault.NONE):
+def submit_upload(user, raw, message, fault_mode=Job.Fault.NONE, *, language="en", csv_locale="en"):
     membership = membership_for(user)
+    if language not in LANGUAGES or csv_locale not in LANGUAGES:
+        raise ValidationError("Unsupported language or CSV locale.")
     if len(raw) > settings.CSV_MAX_BYTES:
         raise ValidationError({"file": "Upload exceeds the configured byte limit."})
     if fault_mode not in Job.Fault.values:
@@ -36,15 +39,25 @@ def submit_upload(user, raw, message, fault_mode=Job.Fault.NONE):
         raise PermissionDenied("Simulator faults require an enabled simulator and operator role.")
     with transaction.atomic():
         job = create_queued_job(
-            organization=membership.organization, requester=user, raw=raw, fault_mode=fault_mode
+            organization=membership.organization,
+            requester=user,
+            raw=raw,
+            fault_mode=fault_mode,
+            csv_locale=csv_locale,
         )
         ticket = Ticket.objects.create(
-            organization=membership.organization, requester=user, job=job, message=message
+            organization=membership.organization,
+            requester=user,
+            job=job,
+            message=message,
+            language=language,
         )
     return ticket
 
 
-def create_queued_job(*, organization, requester, raw, fault_mode=Job.Fault.NONE, version=1):
+def create_queued_job(
+    *, organization, requester, raw, fault_mode=Job.Fault.NONE, version=1, csv_locale="en"
+):
     """Internal factory; callers authorize and validate size inside their transaction."""
     job = Job.objects.create(
         organization=organization,
@@ -53,6 +66,7 @@ def create_queued_job(*, organization, requester, raw, fault_mode=Job.Fault.NONE
         input_sha256=hashlib.sha256(raw).hexdigest(),
         fault_mode=fault_mode,
         version=version,
+        csv_locale=csv_locale,
     )
     queued_at = timezone.now()
     held = fault_mode == Job.Fault.QUEUE_DELAY
@@ -185,7 +199,10 @@ def process_attempt(attempt_id):
     else:
         try:
             parsed = parse_csv(
-                raw, max_bytes=settings.CSV_MAX_BYTES, max_rows=settings.CSV_MAX_ROWS
+                raw,
+                max_bytes=settings.CSV_MAX_BYTES,
+                max_rows=settings.CSV_MAX_ROWS,
+                csv_locale=job.csv_locale,
             )
             if job.fault_mode == Job.Fault.TRANSIENT and attempt.number == 1:
                 failure_code = "DEPENDENCY_UNAVAILABLE"
@@ -309,6 +326,7 @@ def verify_report(ticket):
                 bytes(job.input_bytes),
                 max_bytes=settings.CSV_MAX_BYTES,
                 max_rows=settings.CSV_MAX_ROWS,
+                csv_locale=job.csv_locale,
             )
             checks["content_valid"] = payload["content"] == independently_expected_content(parsed)
         except CsvValidationError:

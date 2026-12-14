@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from support.i18n import LANGUAGE_CHOICES
+
 
 class IdentifiedModel(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -60,6 +62,7 @@ class Job(IdentifiedModel):
     requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     input_bytes = models.BinaryField()
     input_sha256 = models.CharField(max_length=64)
+    csv_locale = models.CharField(max_length=2, choices=LANGUAGE_CHOICES, default="en")
     state = models.CharField(max_length=16, choices=JobState.choices, default=JobState.QUEUED)
     version = models.PositiveIntegerField(default=1)
     fault_mode = models.CharField(max_length=32, choices=Fault.choices, default=Fault.NONE)
@@ -108,6 +111,7 @@ class Ticket(IdentifiedModel):
     requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     job = models.OneToOneField(Job, on_delete=models.PROTECT, related_name="ticket")
     message = models.TextField(max_length=4000)
+    language = models.CharField(max_length=2, choices=LANGUAGE_CHOICES, default="en")
     state = models.CharField(max_length=32, choices=State.choices, default=State.OPEN)
     version = models.PositiveIntegerField(default=1)
 
@@ -214,14 +218,16 @@ class Runbook(IdentifiedModel):
     failure_code = models.CharField(max_length=64)
     title = models.CharField(max_length=160)
     content = models.TextField(max_length=4000)
+    language = models.CharField(max_length=2, choices=LANGUAGE_CHOICES, default="en")
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["organization", "slug", "revision"], name="unique_scoped_runbook_revision"
+                fields=["organization", "slug", "revision", "language"],
+                name="unique_scoped_runbook_revision",
             ),
             models.UniqueConstraint(
-                fields=["slug", "revision"],
+                fields=["slug", "revision", "language"],
                 condition=Q(organization__isnull=True),
                 name="unique_shared_runbook_revision",
             ),

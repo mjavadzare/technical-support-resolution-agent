@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 
+from support.i18n import LANGUAGES, text
 from support.models import Membership, Organization, Runbook
 
 VALID_INPUT = b"record_id,category,amount\nr-001,books,12.50\nr-002,books,7.50\nr-003,tools,10.00\n"
@@ -42,12 +43,18 @@ def ensure_runbooks():
         ),
     ]
     for slug, failure_code, title, content in books:
-        Runbook.objects.get_or_create(
-            organization=None,
-            slug=slug,
-            revision=1,
-            defaults={"failure_code": failure_code, "title": title, "content": content},
-        )
+        for language in LANGUAGES:
+            Runbook.objects.get_or_create(
+                organization=None,
+                slug=slug,
+                revision=1,
+                language=language,
+                defaults={
+                    "failure_code": failure_code,
+                    "title": text(title, language),
+                    "content": text(content, language),
+                },
+            )
 
 
 def ensure_organization(slug):

@@ -1,7 +1,9 @@
 from django.urls import path
 
 from support.dashboard import dashboard
+from support.downloads import LocalizedReportView, sample_download
 from support.health import live, operations, ready
+from support.i18n import language_catalog
 from support.operator_views import (
     OperatorFeedbackView,
     OperatorIdentityView,
@@ -26,6 +28,8 @@ from support.views import (
 
 urlpatterns = [
     path("", dashboard, name="workspace"),
+    path("api/i18n/<str:language>/", language_catalog),
+    path("api/samples/<str:language>/", sample_download),
     path("api/operator/me/", OperatorIdentityView.as_view()),
     path("api/operator/pilots/<uuid:session_id>/", SelfPilotView.as_view()),
     path("api/operator/tickets/", OperatorQueueView.as_view()),
@@ -40,6 +44,7 @@ urlpatterns = [
     path("api/tickets/<uuid:ticket_id>/replacements/", ReplacementView.as_view()),
     path("api/jobs/<uuid:job_id>/", JobView.as_view()),
     path("api/jobs/<uuid:job_id>/report/", ReportView.as_view()),
+    path("api/jobs/<uuid:job_id>/report.csv", LocalizedReportView.as_view()),
     path("api/tickets/<uuid:ticket_id>/tools/<str:tool_name>/", ToolView.as_view()),
     path("api/tickets/<uuid:ticket_id>/investigations/", InvestigationListView.as_view()),
     path("api/tickets/<uuid:ticket_id>/investigations/<uuid:run_id>/", InvestigationView.as_view()),

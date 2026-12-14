@@ -4,14 +4,15 @@ import httpx
 from django.conf import settings
 from openai import APIError, OpenAI
 
-from support.agent.loop import INSTRUCTIONS
+from support.agent.loop import instructions_for
 from support.agent.protocol import AgentStop
 
 
 class OpenAIProvider:
     name = "openai-responses"
 
-    def __init__(self, *, model=None, client=None):
+    def __init__(self, *, model=None, client=None, language="en"):
+        self.instructions = instructions_for(language)
         self.model = model or settings.OPENAI_MODEL
         if not self.model or (client is None and not settings.OPENAI_API_KEY):
             raise AgentStop("MODEL_NOT_CONFIGURED")
@@ -32,7 +33,7 @@ class OpenAIProvider:
         try:
             response = self.client.responses.create(
                 model=self.model,
-                instructions=INSTRUCTIONS,
+                instructions=self.instructions,
                 input=history,
                 tools=tools,
                 tool_choice="required",

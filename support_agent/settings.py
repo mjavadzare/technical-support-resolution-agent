@@ -31,6 +31,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "support.i18n.ProductLocaleMiddleware",
 ]
 ROOT_URLCONF = "support_agent.urls"
 TEMPLATES = [

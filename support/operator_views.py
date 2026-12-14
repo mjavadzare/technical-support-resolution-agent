@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from support.access import membership_for, ticket_for, tickets_for
 from support.actions import require_operator
 from support.feedback import record_feedback
+from support.i18n import localized_issues
 from support.models import Feedback, SelfPilotSession, Ticket, Verification
 from support.pilot import session_data, session_for, submit_pilot_feedback
 from support.replacements import replacement_data
@@ -27,6 +28,7 @@ def ticket_data(ticket):
         "state": ticket.state,
         "version": ticket.version,
         "message": ticket.message,
+        "language": ticket.language,
         "created_at": ticket.created_at,
         "requester": ticket.requester.get_username(),
         "job_state": ticket.job.state,
@@ -141,11 +143,14 @@ class OperatorTicketView(PrivateAPIView):
                     "state": job.state,
                     "version": job.version,
                     "input_sha256": job.input_sha256,
+                    "csv_locale": job.csv_locale,
                     "simulated": job.fault_mode != "none",
                     "attempt_id": str(attempt.pk) if attempt else None,
                     "attempt_number": attempt.number if attempt else None,
                     "failure_code": attempt.failure_code if attempt else None,
-                    "validation_errors": attempt.validation_errors if attempt else [],
+                    "validation_errors": localized_issues(attempt.validation_errors)
+                    if attempt
+                    else [],
                 },
                 "attempts": list(
                     job.attempts.order_by("-number").values(

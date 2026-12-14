@@ -11,7 +11,7 @@ from support.access import ticket_for
 from support.actions import PolicyError, require_operator
 from support.agent.client import InvestigationClient
 from support.agent.context import ENCODER_VERSION, LEGACY
-from support.agent.loop import INSTRUCTIONS, PROMPT_VERSION, investigate
+from support.agent.loop import PROMPT_VERSION, instructions_for, investigate
 from support.agent.openai_provider import OpenAIProvider
 from support.agent.protocol import AgentStop
 from support.agent.results import finalize
@@ -19,10 +19,11 @@ from support.agent.tools import definitions
 from support.models import Action, InvestigationRun, Job, ModelCall, Ticket
 
 
-def configuration():
+def configuration(language="en"):
     return {
         "provider": "openai-responses",
-        "instructions_sha256": hashlib.sha256(INSTRUCTIONS.encode()).hexdigest(),
+        "instructions_sha256": hashlib.sha256(instructions_for(language).encode()).hexdigest(),
+        "language": language,
         "tools_sha256": hashlib.sha256(
             json.dumps(definitions(proposals=True), sort_keys=True).encode()
         ).hexdigest(),
@@ -66,7 +67,7 @@ def create_run(user, ticket_id):
         model=settings.OPENAI_MODEL,
         prompt_version=PROMPT_VERSION,
         budget=copy.deepcopy(settings.INVESTIGATION_BUDGET),
-        configuration={**configuration(), "job_id": str(job.pk)},
+        configuration={**configuration(ticket.language), "job_id": str(job.pk)},
     )
     ticket.state, ticket.version = Ticket.State.INVESTIGATING, ticket.version + 1
     ticket.save(update_fields=["state", "version"])
@@ -132,7 +133,8 @@ def run_investigation(run_id, *, provider=None):
     try:
         require_operator(run.principal)
         ticket_for(run.principal, run.ticket_id)
-        current_configuration = configuration()
+        language = run.configuration.get("language", "en")
+        current_configuration = configuration(language)
         if run.prompt_version != PROMPT_VERSION or any(
             run.configuration.get(key) != current_configuration[key]
             for key in ["instructions_sha256", "tools_sha256"]
@@ -140,13 +142,14 @@ def run_investigation(run_id, *, provider=None):
             raise AgentStop("INVESTIGATION_CONFIGURATION_CHANGED")
         if run.configuration.get("context_encoder_version", ENCODER_VERSION) != ENCODER_VERSION:
             raise AgentStop("INVESTIGATION_CONFIGURATION_CHANGED")
-        provider = provider or OpenAIProvider(model=run.model)
+        provider = provider or OpenAIProvider(model=run.model, language=language)
         decision = investigate(
             InvestigationClient(run),
             provider,
             run.budget,
             on_call=record_call,
             context_profile=run.configuration.get("context_profile", LEGACY),
+            language=language,
         )
         return finalize(run.pk, decision)
     except (AgentStop, PolicyError) as exc:

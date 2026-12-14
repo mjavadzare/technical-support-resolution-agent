@@ -8,8 +8,10 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
 
+from support.i18n import LANGUAGES
+from support.locale_formats import canonical_amount, delimiter_for, header_name, valid_identifier
+
 COLUMNS = frozenset({"record_id", "category", "amount"})
-RECORD_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 AMOUNT = re.compile(r"(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?")
 
 
@@ -36,7 +38,9 @@ class ParsedCsv:
     rows: tuple[CsvRow, ...]
 
 
-def parse_csv(raw: bytes, *, max_bytes=1_048_576, max_rows=10_000) -> ParsedCsv:
+def parse_csv(raw: bytes, *, max_bytes=1_048_576, max_rows=10_000, csv_locale="en") -> ParsedCsv:
+    if csv_locale not in LANGUAGES:
+        raise ValueError("Unsupported CSV locale.")
     if max_bytes < 1 or max_rows < 1:
         raise ValueError("CSV limits must be positive.")
     if len(raw) > max_bytes:
@@ -47,12 +51,14 @@ def parse_csv(raw: bytes, *, max_bytes=1_048_576, max_rows=10_000) -> ParsedCsv:
         raise CsvValidationError("INVALID_ENCODING", "The CSV must use UTF-8 encoding.") from exc
     if "\x00" in text:
         raise CsvValidationError("INVALID_CSV", "Null characters are not accepted.")
-    reader = csv.reader(io.StringIO(text, newline=""), strict=True)
+    reader = csv.reader(
+        io.StringIO(text, newline=""), strict=True, delimiter=delimiter_for(text, csv_locale)
+    )
     try:
         header = next(reader, None)
         if not header:
             raise CsvValidationError("EMPTY_INPUT", "A header and data rows are required.")
-        header = [column.strip() for column in header]
+        header = [header_name(column, csv_locale) for column in header]
         if len(set(header)) != len(header):
             raise CsvValidationError("DUPLICATE_COLUMN", "Header names must be unique.", row=1)
         missing = COLUMNS - set(header)
@@ -76,7 +82,7 @@ def parse_csv(raw: bytes, *, max_bytes=1_048_576, max_rows=10_000) -> ParsedCsv:
                     "INVALID_FIELD_COUNT", "The row does not match the header.", row=number
                 )
             values = dict(zip(header, (cell.strip() for cell in cells), strict=True))
-            if not RECORD_ID.fullmatch(values["record_id"]):
+            if not valid_identifier(values["record_id"]):
                 raise CsvValidationError(
                     "INVALID_VALUE", "Invalid record identifier.", row=number, field="record_id"
                 )
@@ -94,6 +100,7 @@ def parse_csv(raw: bytes, *, max_bytes=1_048_576, max_rows=10_000) -> ParsedCsv:
                     row=number,
                     field="category",
                 )
+            values["amount"] = canonical_amount(values["amount"], csv_locale)
             if not AMOUNT.fullmatch(values["amount"]):
                 raise CsvValidationError(
                     "INVALID_VALUE",
