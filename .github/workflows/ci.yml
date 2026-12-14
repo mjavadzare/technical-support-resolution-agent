@@ -60,6 +60,8 @@ jobs:
       - run: python manage.py test --verbosity 2
       - name: Reproduce the isolated reviewer showcase without model or service credentials
         run: python manage.py showcase --settings=support_agent.showcase_settings --output artifacts/ci-showcase
+      - name: Reproduce synthetic clinical contracts without model, network or application data
+        run: python manage.py clinical_demo --settings=support_agent.clinical_demo_settings --output artifacts/ci-clinical --language en
       - name: Evaluate the rules baseline without consuming holdout
         run: |
           python manage.py migrate --noinput --settings=support_agent.evaluation_settings
@@ -76,6 +78,13 @@ jobs:
         with:
           name: reviewer-showcase-${{ github.sha }}
           path: artifacts/ci-showcase
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clinical-c1-${{ github.sha }}
+          path: artifacts/ci-clinical
           if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-artifact@v4

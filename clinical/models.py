@@ -1,0 +1,106 @@
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+
+
+class ClinicalOrganization(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=120)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+
+class ClinicalMembership(models.Model):
+    class Role(models.TextChoices):
+        COORDINATOR = "coordinator"
+        CLINICIAN = "clinician"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    organization = models.ForeignKey(ClinicalOrganization, on_delete=models.PROTECT)
+    role = models.CharField(max_length=16, choices=Role.choices)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(role__in=["coordinator", "clinician"]), name="clinical_valid_role"
+            )
+        ]
+
+
+class ReferralPacket(models.Model):
+    class State(models.TextChoices):
+        NEEDS_CLARIFICATION = "needs_clarification"
+        READY = "ready_for_clinician_review"
+        COMPLETE = "administratively_complete"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(ClinicalOrganization, on_delete=models.PROTECT)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    import_request_id = models.UUIDField()
+    input_sha256 = models.CharField(max_length=64)
+    payload = models.JSONField()
+    version = models.PositiveIntegerField(default=1)
+    state = models.CharField(max_length=32, choices=State.choices)
+    synthetic_only = models.BooleanField(default=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        indexes = [models.Index(fields=["organization", "created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "submitted_by", "import_request_id"],
+                name="clinical_unique_import_request",
+            ),
+            models.CheckConstraint(condition=Q(version__gte=1), name="clinical_positive_version"),
+            models.CheckConstraint(
+                condition=Q(synthetic_only=True), name="clinical_synthetic_only"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    state__in=[
+                        "needs_clarification",
+                        "ready_for_clinician_review",
+                        "administratively_complete",
+                    ]
+                ),
+                name="clinical_valid_packet_state",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            original = type(self).objects.get(pk=self.pk)
+            frozen = (
+                "organization_id",
+                "submitted_by_id",
+                "import_request_id",
+                "payload",
+                "input_sha256",
+                "synthetic_only",
+            )
+            if any(getattr(original, field) != getattr(self, field) for field in frozen):
+                raise ValidationError("A clinical packet input is immutable.")
+        return super().save(*args, **kwargs)
+
+
+class AdministrativeReview(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    packet = models.OneToOneField(
+        ReferralPacket, on_delete=models.PROTECT, related_name="administrative_review"
+    )
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    request_sha256 = models.CharField(max_length=64)
+    input_sha256 = models.CharField(max_length=64)
+    expected_version = models.PositiveIntegerField()
+    assessment = models.JSONField()
+    comment = models.CharField(max_length=2000)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("An administrative review is append-only.")
+        return super().save(*args, **kwargs)

@@ -131,6 +131,7 @@ check(
 )
 check(request("/", headers={"Host": "attacker.invalid"})[0] >= 400, "unknown Host rejected")
 check(request("/api/operator/me/")[0] == 401, "anonymous operator rejected")
+check(request("/api/clinical/v1/me/")[0] == 404, "clinical sandbox unavailable in production")
 connection = http.client.HTTPSConnection("localhost", 8443, context=context, timeout=10)
 connection.putrequest("POST", "/api/uploads/")
 connection.putheader("Content-Length", str(2 * 1024 * 1024 + 1))

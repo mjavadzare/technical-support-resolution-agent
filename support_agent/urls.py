@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from support.dashboard import dashboard
 from support.downloads import LocalizedReportView, sample_download
@@ -27,6 +27,7 @@ from support.views import (
 )
 
 urlpatterns = [
+    path("api/clinical/v1/", include("clinical.urls")),
     path("", dashboard, name="workspace"),
     path("api/i18n/<str:language>/", language_catalog),
     path("api/samples/<str:language>/", sample_download),

@@ -10,6 +10,7 @@ if os.environ.get("DJANGO_SETTINGS_MODULE") not in {
     "support_agent.production_settings",
     "support_agent.build_settings",
     "support_agent.showcase_settings",
+    "support_agent.clinical_demo_settings",
 }:
     environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
 DEBUG = env.bool("DJANGO_DEBUG", default=True)
@@ -27,7 +28,9 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",
     "support.apps.SupportConfig",
+    "clinical.apps.ClinicalConfig",
 ]
+CLINICAL_SANDBOX_ENABLED = False
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",

@@ -6,6 +6,12 @@ import json
 from django.contrib.auth import get_user_model
 from django.core.serializers.json import DjangoJSONEncoder
 
+from clinical.models import (
+    AdministrativeReview,
+    ClinicalMembership,
+    ClinicalOrganization,
+    ReferralPacket,
+)
 from evaluation.types import Grade, Recommendation
 from support.models import (
     Action,
@@ -56,6 +62,10 @@ def business_state_digest():
         Feedback,
         ReplacementUpload,
         SelfPilotSession,
+        ClinicalOrganization,
+        ClinicalMembership,
+        ReferralPacket,
+        AdministrativeReview,
     ]
     snapshot = {model._meta.label: list(model.objects.order_by("pk").values()) for model in models}
     return hashlib.sha256(

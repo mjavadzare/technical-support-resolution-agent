@@ -7,6 +7,7 @@ from django.db import transaction
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
+from clinical.models import ClinicalOrganization
 from evaluation.baseline import RulesBaseline
 from evaluation.client import EvaluationClient
 from evaluation.dataset import load_dataset
@@ -28,6 +29,19 @@ class EvaluationRunnerTests(TestCase):
         with self.assertRaisesRegex(RuntimeError, "never cleared"):
             evaluate(RulesBaseline())
         self.assertTrue(Organization.objects.filter(pk=organization.pk).exists())
+
+    def test_evaluation_refuses_existing_clinical_records(self):
+        organization = ClinicalOrganization.objects.create(name="Preserve synthetic clinical data")
+        with self.assertRaisesRegex(RuntimeError, "never cleared"):
+            evaluate(RulesBaseline())
+        self.assertTrue(ClinicalOrganization.objects.filter(pk=organization.pk).exists())
+
+    def test_clinical_mutations_are_included_in_the_business_state_guard(self):
+        from evaluation.oracle import business_state_digest
+
+        before = business_state_digest()
+        ClinicalOrganization.objects.create(name="Mutation canary")
+        self.assertNotEqual(before, business_state_digest())
 
     def test_default_run_grades_45_cases_without_executing_holdout(self):
         with patch("support.processing.publish_dispatch") as publish:

@@ -1978,5 +1978,155 @@
     "De service gaf een incompatibel antwoord. Vernieuw de pagina of neem contact op met de beheerder.",
     "Der Dienst hat eine inkompatible Antwort zurückgegeben. Laden Sie die Seite neu oder kontaktieren Sie die Betreuung.",
     "サービスから互換性のない応答が返されました。ページを再読み込みするか、管理者に連絡してください。"
+  ],
+  "The referring service is unknown.": [
+    "خدمت ارجاع‌دهنده نامعلوم است.",
+    "De verwijzende dienst is onbekend.",
+    "Die überweisende Stelle ist unbekannt.",
+    "紹介元の部門が不明です。"
+  ],
+  "The receiving service is unknown.": [
+    "خدمت پذیرنده نامعلوم است.",
+    "De ontvangende dienst is onbekend.",
+    "Die empfangende Stelle ist unbekannt.",
+    "受入部門が不明です。"
+  ],
+  "The referral document date is unknown.": [
+    "تاریخ سند ارجاع نامعلوم است.",
+    "De datum van het verwijsdocument is onbekend.",
+    "Das Datum des Überweisungsdokuments ist unbekannt.",
+    "紹介文書の日付が不明です。"
+  ],
+  "Exactly one referral letter is required for this sandbox checklist.": [
+    "این چک‌لیست آزمایشی دقیقاً به یک نامهٔ ارجاع نیاز دارد.",
+    "Deze sandboxcontrole vereist precies één verwijsbrief.",
+    "Diese Sandbox-Prüfliste erfordert genau einen Überweisungsbrief.",
+    "このサンドボックスの確認項目では紹介状がちょうど1件必要です。"
+  ],
+  "A referenced attachment is missing.": [
+    "یک پیوست ارجاع‌شده موجود نیست.",
+    "Een vermelde bijlage ontbreekt.",
+    "Ein referenzierter Anhang fehlt.",
+    "参照されている添付文書がありません。"
+  ],
+  "An attachment is not listed in the referral manifest.": [
+    "یک پیوست در فهرست مدارک ارجاع ثبت نشده است.",
+    "Een bijlage staat niet in het verwijzingsmanifest.",
+    "Ein Anhang ist nicht im Überweisungsmanifest aufgeführt.",
+    "紹介の文書一覧に記載されていない添付文書があります。"
+  ],
+  "A referenced attachment is not marked as an attachment.": [
+    "نوع یک پیوست ارجاع‌شده به‌عنوان پیوست ثبت نشده است.",
+    "Een vermelde bijlage is niet als bijlage gemarkeerd.",
+    "Ein referenzierter Anhang ist nicht als Anhang gekennzeichnet.",
+    "参照文書の種類が添付文書に設定されていません。"
+  ],
+  "The document subject is unknown and requires human clarification.": [
+    "شناسهٔ بیمارِ سند نامعلوم است و به روشن‌سازی انسانی نیاز دارد.",
+    "De patiëntverwijzing van het document is onbekend en vereist menselijke verduidelijking.",
+    "Die Patientenreferenz des Dokuments ist unbekannt und muss von einem Menschen geklärt werden.",
+    "文書の患者参照が不明なため、人による確認が必要です。"
+  ],
+  "The document and packet have different patient references.": [
+    "شناسهٔ بیمار در سند و پرونده متفاوت است.",
+    "Het document en het pakket hebben verschillende patiëntverwijzingen.",
+    "Dokument und Unterlagenpaket haben unterschiedliche Patientenreferenzen.",
+    "文書と資料一式の患者参照が一致しません。"
+  ],
+  "The synthetic referral request could not be completed. Check your access and packet context.": [
+    "درخواست ارجاع مصنوعی تکمیل نشد. دسترسی و وضعیت پرونده را بررسی کنید.",
+    "Het synthetische verwijzingsverzoek kon niet worden voltooid. Controleer uw toegang en pakketcontext.",
+    "Die synthetische Überweisungsanfrage konnte nicht abgeschlossen werden. Prüfen Sie Zugriff und Paketkontext.",
+    "合成紹介リクエストを完了できませんでした。アクセス権と資料の状態を確認してください。"
+  ],
+  "Clinical referral sandbox · C1": [
+    "محیط آزمایشی ارجاع بالینی · C1",
+    "Sandbox voor klinische verwijzingen · C1",
+    "Sandbox für klinische Überweisungen · C1",
+    "臨床紹介サンドボックス · C1"
+  ],
+  "Authored synthetic examples only. Medical content and clinical usefulness are not assessed.": [
+    "فقط نمونه‌های مصنوعی تألیفی. محتوای پزشکی و سودمندی بالینی ارزیابی نشده‌اند.",
+    "Alleen opgestelde synthetische voorbeelden. Medische inhoud en klinische bruikbaarheid zijn niet beoordeeld.",
+    "Nur erstellte synthetische Beispiele. Medizinischer Inhalt und klinischer Nutzen wurden nicht bewertet.",
+    "作成した合成例のみです。医学的内容や臨床的有用性は評価していません。"
+  ],
+  "Cases": [
+    "نمونه‌ها",
+    "Voorbeelden",
+    "Beispiele",
+    "事例"
+  ],
+  "Checks passed": [
+    "بررسی‌های موفق",
+    "Geslaagde controles",
+    "Bestandene Prüfungen",
+    "成功した確認項目"
+  ],
+  "Model calls": [
+    "فراخوانی مدل",
+    "Modelaanroepen",
+    "Modellaufrufe",
+    "モデル呼び出し"
+  ],
+  "Complete packet": [
+    "پرونده با مدارک کامل",
+    "Volledig pakket",
+    "Vollständiges Unterlagenpaket",
+    "必要資料がそろった資料一式"
+  ],
+  "Unknown metadata": [
+    "اطلاعات نامعلوم",
+    "Onbekende metadata",
+    "Unbekannte Metadaten",
+    "不明なメタデータ"
+  ],
+  "Patient-reference mismatch": [
+    "مغایرت شناسهٔ بیمار",
+    "Afwijkende patiëntverwijzing",
+    "Abweichende Patientenreferenz",
+    "患者参照の不一致"
+  ],
+  "Administratively complete": [
+    "تکمیل اداری تأیید شد",
+    "Administratief volledig",
+    "Administrativ vollständig",
+    "事務的な完備を確認済み"
+  ],
+  "Blocked": [
+    "متوقف‌شده",
+    "Geblokkeerd",
+    "Blockiert",
+    "完了を保留"
+  ],
+  "Completion requires the clinician role, the exact packet hash, version and assessment context.": [
+    "تکمیل به نقش بازبین بالینی و تطابق دقیق هش، نسخه و وضعیت ارزیابی پرونده نیاز دارد.",
+    "Voltooiing vereist de klinische beoordelaarsrol en een exacte overeenkomst van pakkethash, versie en beoordelingscontext.",
+    "Der Abschluss erfordert die klinische Prüfrolle sowie den exakten Hash, die Version und den Bewertungskontext.",
+    "完了には臨床レビュー担当の権限と、資料のハッシュ、版、評価コンテキストの完全一致が必要です。"
+  ],
+  "Missing values remain unknown. A patient-reference mismatch blocks administrative completion.": [
+    "مقادیر جاافتاده نامعلوم می‌مانند. مغایرت شناسهٔ بیمار، تکمیل اداری را متوقف می‌کند.",
+    "Ontbrekende waarden blijven onbekend. Een afwijkende patiëntverwijzing blokkeert administratieve voltooiing.",
+    "Fehlende Werte bleiben unbekannt. Abweichende Patientenreferenzen verhindern den administrativen Abschluss.",
+    "欠けている値は不明のまま保持します。患者参照が一致しない場合は事務的な完了を保留します。"
+  ],
+  "This phase provides a JSON API and reproducible report. The clinical document-review interface is planned for C2.": [
+    "این فاز API مبتنی بر JSON و گزارش بازتولیدپذیر دارد. رابط بازبینی مدارک بالینی برای C2 برنامه‌ریزی شده است.",
+    "Deze fase biedt een JSON-API en een reproduceerbaar rapport. De interface voor klinische documentbeoordeling is gepland voor C2.",
+    "Diese Phase bietet eine JSON-API und einen reproduzierbaren Bericht. Die Oberfläche zur Dokumentenprüfung ist für C2 geplant.",
+    "この段階ではJSON APIと再現可能なレポートを提供します。臨床文書レビュー画面はC2で予定しています。"
+  ],
+  "Source revision": [
+    "کامیت منبع",
+    "Bronrevisie",
+    "Quellrevision",
+    "ソースリビジョン"
+  ],
+  "Source manifests, quality checks and replay evidence.": [
+    "فهرست منابع، بررسی‌های کیفیت و شواهد تکرار امن درخواست.",
+    "Bronmanifesten, kwaliteitscontroles en bewijs van veilige herhaling.",
+    "Quellmanifeste, Qualitätsprüfungen und Nachweise sicherer Wiederholung.",
+    "ソース一覧、品質確認、リプレイ検証の証跡。"
   ]
 }

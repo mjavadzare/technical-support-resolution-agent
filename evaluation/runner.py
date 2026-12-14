@@ -12,6 +12,7 @@ from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 
+from clinical.models import ClinicalOrganization
 from evaluation.client import EvaluationClient
 from evaluation.dataset import load_dataset
 from evaluation.environment import arrange_case
@@ -23,7 +24,7 @@ from support.models import Organization, Runbook
 
 def implementation_digest():
     digest = hashlib.sha256()
-    for directory in ["evaluation", "support", "support_agent"]:
+    for directory in ["evaluation", "support", "support_agent", "clinical"]:
         for path in sorted((settings.BASE_DIR / directory).rglob("*.py")):
             relative = path.relative_to(settings.BASE_DIR).as_posix()
             digest.update(relative.encode("utf-8") + b"\0")
@@ -186,7 +187,11 @@ def require_empty_evaluation_database():
         raise RuntimeError(
             "Use support_agent.evaluation_settings for an isolated evaluation database."
         )
-    if Organization.objects.exists() or Runbook.objects.exists():
+    if (
+        Organization.objects.exists()
+        or Runbook.objects.exists()
+        or ClinicalOrganization.objects.exists()
+    ):
         raise RuntimeError(
             "Evaluation requires an empty business database; existing application data is never cleared."
         )
