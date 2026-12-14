@@ -1,0 +1,34 @@
+{
+  "run_url": "https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49260571217",
+  "artifacts": [
+    {
+      "id": 16736773686,
+      "name": "reviewer-showcase-94333c654ad5c4d721c4437c67af17c3ce6d1813",
+      "files": [
+        {
+          "sha256": "98589521dd43d3a7269d06002327ddfad18cc9c2a4486efbf1bb5e2c25cc2822",
+          "name": "report.json"
+        },
+        {
+          "sha256": "6386a590e4966451a8a15cf6dc44c4b773c6c758c15f926197f7f29391847c09",
+          "name": "report.md"
+        }
+      ],
+      "archive_sha256": "3938ad6e7e490608bf37cb4d896515b3b707155faa6aad30efefbf7265f42863"
+    },
+    {
+      "id": 16738530532,
+      "name": "production-readiness-94333c654ad5c4d721c4437c67af17c3ce6d1813",
+      "files": [
+        {
+          "sha256": "5412e409e256a46ac4bc153732b38c24f9210d60ba3f767edb8fc31c82d2aa30",
+          "name": "production-smoke.json"
+        }
+      ],
+      "archive_sha256": "7ff81162502e1257ca8f2dcba5d176dd6cd23ada471c18fb4a8541d7cb4ca2de"
+    }
+  ],
+  "run_id": 49260571217,
+  "source_revision": "94333c654ad5c4d721c4437c67af17c3ce6d1813",
+  "conclusion": "success"
+}

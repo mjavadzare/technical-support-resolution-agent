@@ -1,24 +1,59 @@
-# Technical Support Resolution Agent
+# Resolve · Technical Support Resolution Agent
 
-A production-oriented project for investigating technical support tickets, proposing bounded recovery actions, and verifying the resulting system state.
+Evidence-grounded support automation with operator-approved recovery and independently verified outcomes.
 
-The first workflow follows a CSV upload through a background report-generation job. The agent gathers evidence, distinguishes processing failures from queue delays and invalid input, and either proposes an approved retry, requests customer action, or escalates the case.
+Resolve follows a failed CSV upload through investigation, a proposed retry or corrected input, background processing and report verification. A bounded agent can gather evidence and propose an action; the application owns authorization, approval, dispatch and the resolved state. The English operator workspace exposes that history.
 
-## Project status
+**Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [English demo](docs/demo-script.md) · [hiring/interview kit](docs/hiring-kit.md).
 
-**Phase 9: maintainer self-test preparation; participant feedback pending.** The [self-test plan and setup](docs/self-pilot.md) use an authored invalid CSV, an authorized corrected upload, independently verified report, human review and private feedback. Original inputs remain in history, replay reuses one job, and an unknown processing outcome requires reconciliation. Automated acceptance fixtures are explicitly separated from participant evidence. This does not establish an external-user pilot or model quality.
+## Run the reviewer demo
 
-The [Phase 9 validation record](docs/phase-9-validation.md) records 220 PostgreSQL tests, 33 production-container acceptance checks and a separate browser QA fixture. Participant feedback and its release/retest cycle remain pending.
+Python 3.13, Git and the pinned dependencies are sufficient. From an authorized checkout, on Windows:
 
-Phase 8's [production bundle](docs/deployment-runbook.md) is validated in Docker/CI: Gunicorn behind local TLS, restricted PostgreSQL, authenticated Redis, recurring recovery, worker health, scoped access and fresh-database backup/restore. See [Phase 8 evidence and limits](docs/phase-8-validation.md). Hosted rollout and paid model requests remain deferred.
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe manage.py showcase --settings=support_agent.showcase_settings --output artifacts/showcase
+```
 
-Phase 7's live/holdout gates remain open. A [frozen context study](docs/context-experiments.md) compares lossless JSON encoders and adds explicit token-cost accounting and paired live-report scorecards. The [published offline reference](evaluation/reports/context-json-v1/README.md) contains 45 cases and 270 compatible replays, with 0.80% fewer synthetic context bytes; it does not establish token or monetary savings. Production still uses legacy formatting. The rules reference remains 45/45. See [Phase 7 validation](docs/phase-7-validation.md) for measured results and open gates.
+Open `artifacts/showcase/report.md` or `report.json`. The demo creates its own disposable database, checks real policy/service paths and produces a verified report: **3 rows, total 30.00; zero extra attempts/jobs on replay**. It uses authored fixtures and a synthetic recovery decision, with **zero model calls**. No API key, `.env`, Docker, Redis or application database is used. [Linux/macOS commands and exact scope](docs/showcase-reproduction.md).
 
-The English operator workspace at `/` provides scoped cases, evidence, separate approval/execution, verification proof, corrected CSV uploads with history, reviews, reply drafts and internal handoffs. Its [four-case demo](docs/operator-workspace.md) runs without model access. Hosted operations, external message delivery, real model measurements and external-user validation remain open.
+For the interactive UI, follow the [four-case operator demo](docs/operator-workspace.md). For actual Redis/PostgreSQL/TLS operations, use the separate [Docker runbook](docs/deployment-runbook.md).
 
-Start with the [operator demo](docs/operator-workspace.md), [local development guide](docs/local-development.md), or [API walkthrough](docs/api-walkthrough.md).
+## Engineering evidence
 
-This project targets Applied AI Engineer and AI Software Engineer skills: tool use, evidence-grounded decisions, evaluation, backend integration, durable workflows, and production feedback.
+| What is demonstrated | Evidence and boundary |
+| --- | --- |
+| Bounded agent integration | Typed tools, evidence citations, budgets and persisted model-call attempts; live model quality is unmeasured |
+| Durable automation | Approved retry, immutable corrected input, replay safety and unknown-outcome reconciliation; [reproducible reference](docs/evidence/showcase-v1/README.md) |
+| Backend/operations | 222 PostgreSQL tests and 33 production-container checks including real-worker recovery, trusted local TLS and fresh-database restore; [validation](docs/phase-10-validation.md) |
+| Evaluation discipline | Rules baseline 45/45 on authored development/validation cases; [raw reference](evaluation/reports/rules-v1-dev-validation.json); holdout untouched |
+| Context experiment | 135 paired trials / 270 replays, zero semantic changes, 0.80% fewer cumulative synthetic context bytes; [reference](evaluation/reports/context-json-v1/README.md); no measured token/cost saving |
+
+```mermaid
+flowchart LR
+    O[Operator] --> A[Scoped Django APIs]
+    L[Bounded agent] --> T[Evidence and proposal tools]
+    T --> A
+    A --> D[(PostgreSQL business state)]
+    A --> Q[Durable dispatch intent]
+    Q --> W[Redis and Celery]
+    W --> V[Independent report verifier]
+    V --> D
+    O --> P[Approve exact action]
+    P --> A
+```
+
+The model cannot approve its own action or declare success through prose. [Architecture and failure paths](docs/architecture.md) explain the consistency boundaries.
+
+## Current scope
+
+The reviewer package is designed for **Applied AI Engineer / AI Software Engineer** discussions. The repository remains private; an authorized reviewer can reproduce the demo. Public access, license selection and a recorded public demo remain publication decisions.
+
+Docker/CI and automated browser acceptance are validated. The [maintainer self-test](docs/self-pilot.md), external-user feedback/retest cycle, hosted operation, live model comparison and independent holdout remain open gates. Customer replies/handoffs are internal drafts/records. See the [case study](docs/case-study.md) for claims that the current evidence does and does not support.
+
+<details>
+<summary>Detailed specifications and implementation records</summary>
 
 ## Specifications
 
@@ -41,6 +76,7 @@ This project targets Applied AI Engineer and AI Software Engineer skills: tool u
 | [Docker operational runbook](docs/deployment-runbook.md) | Local TLS, release/rollback, backup/restore and CI reproduction |
 | [Corrected input lifecycle](docs/corrected-input.md) | Authorized replacement, immutable history, replay and durable verification |
 | [Maintainer self-test](docs/self-pilot.md) | Predeclared tasks, free local setup, honest feedback and measurement boundaries |
+| [Reviewer showcase](docs/showcase-reproduction.md) | One-command isolated reproduction, measured report and CI artifact |
 
 ## Machine-readable decision contract
 
@@ -58,3 +94,5 @@ The examples are authored specification fixtures. They are not outputs from a de
 - Versioned evaluation cases and recorded model, tool, latency, and cost information.
 
 The [roadmap](docs/roadmap.md) separates implementation milestones from deployment, real-user validation, and portfolio publication.
+
+</details>

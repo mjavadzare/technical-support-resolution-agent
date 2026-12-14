@@ -13,7 +13,7 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 | 7 | Quality and cost optimization | Offline study implemented; live/holdout gates pending | Controlled experiments report quality, latency, and cost tradeoffs |
 | 8 | Deployment and operational readiness | Docker/CI candidate validated; hosted gate deferred | Access, recovery, monitoring, release, and backup/restore checks pass |
 | 9 | Real-user pilot | Self-test tooling ready; maintainer feedback and external-user gates pending | Real usage and at least one feedback-to-release cycle are documented |
-| 10 | Hiring presentation | Not started | Public reproducibility, English demo, architecture explanation, and measured case study are ready |
+| 10 | Hiring presentation | Reviewer package validated; public access/license/recording pending | Reproducible demo, English presentation, architecture explanation and measured case study; public publication decisions completed |
 
 Documentation and decision records are maintained throughout. Phase 10 consolidates the evidence rather than postponing documentation until the end.
 
@@ -92,5 +92,11 @@ The maintainer selected Docker and CI without hosting/model costs. This containe
 ## Phase 9 scope
 
 Only the maintainer is currently available to participate. The [predeclared self-test](self-pilot.md) provides a fresh isolated fixture, UI correction/history, append-only participant feedback and a sanitized summary. Automated browser/API acceptance uses separate `automated_acceptance` sessions. No automated run counts as participant evidence. Feedback collection and one observation-to-release-to-retest cycle remain pending until the maintainer actually performs them. External users, live model measurements, hosting and the holdout remain deferred gates.
+
+## Phase 10 reviewer package
+
+The maintainer asked to proceed to presentation after automated acceptance. This does not mark the real-user pilot complete. The [reviewer showcase](showcase-reproduction.md) supplies a disposable, no-model reproduction path and source-attributed results. The [architecture](architecture.md), [case study](case-study.md), [English demo script](demo-script.md), [hiring kit](hiring-kit.md) and [preserved CI evidence](evidence/showcase-v1/README.md) are prepared for authorized review. Validation is recorded in [Phase 10 evidence](phase-10-validation.md).
+
+Public visibility, licensing and an actual recorded public demo remain owner/publication decisions. The repository stays private. The package does not invent user feedback or live-model measurements to close earlier gates.
 
 No release is described as production-proven before real operation has been observed. Broader ticket integrations, autonomous approvals, multi-agent decomposition, and advanced anomaly detection require a later decision informed by pilot findings.

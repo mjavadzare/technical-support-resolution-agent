@@ -1,0 +1,70 @@
+{
+  "schema_version": "showcase-v1",
+  "source": {
+    "revision": "94333c654ad5c4d721c4437c67af17c3ce6d1813",
+    "working_tree_dirty": false,
+    "requirements_sha256": "a755baf12b6ddea182f72480380a8e9b91f8bc49f109d4c18f9b8e0df71bfcf0"
+  },
+  "environment": {
+    "python": "3.13.18",
+    "django": "5.2.20",
+    "database": "disposable_in_memory_sqlite",
+    "dispatch": "inline",
+    "api_transport": "in_process_drf_client"
+  },
+  "scope": {
+    "authored_fixtures": true,
+    "synthetic_recovery_decision": true,
+    "model_calls": 0,
+    "holdout_consumed": false,
+    "participant_evidence": false,
+    "model_quality_measured": false,
+    "hosted_production_measured": false
+  },
+  "simulator": {
+    "mode": "inline",
+    "verified_reports": 1,
+    "typed_failures": 2,
+    "held_jobs": 1
+  },
+  "approved_recovery": {
+    "mode": "inline",
+    "synthetic_control_plane": true,
+    "model_calls": 0,
+    "approved_retries": 1,
+    "verified_resolutions": 1,
+    "attempts": 2,
+    "replay_created_attempts": 0,
+    "scheduled_recovery": false
+  },
+  "corrected_input": {
+    "ticket_state": "resolved",
+    "report": {
+      "row_count": 3,
+      "total_amount": "30.00",
+      "categories": [
+        {
+          "category": "books",
+          "row_count": 2,
+          "total_amount": "20.00"
+        },
+        {
+          "category": "tools",
+          "row_count": 1,
+          "total_amount": "10.00"
+        }
+      ]
+    },
+    "replacement_uploads": 1,
+    "verified_replacements": 1,
+    "automated_operator_reviews": 1,
+    "original_input_preserved": true,
+    "duplicate_upload_created_jobs": 0,
+    "feedback_submission": "automated_contract_only",
+    "premature_completion_rejected": true,
+    "stale_feedback_rejected": true,
+    "changed_feedback_replay_rejected": true,
+    "cross_organization_reads_rejected": true,
+    "participant_evidence": false
+  }
+}
