@@ -87,7 +87,12 @@ def assessment_for(packet):
     try:
         if not packet.synthetic_only or packet.input_sha256 != input_digest(packet.payload):
             raise ClinicalContractError("Packet integrity failure.")
-        return inspect_packet(packet.payload)
+        base = inspect_packet(packet.payload)
+        if packet.traceable:
+            from clinical.evidence import trace_assessment
+
+            return trace_assessment(packet, base)
+        return base
     except ClinicalContractError:
         raise ClinicalPolicyError("CLINICAL_PACKET_INTEGRITY_FAILURE") from None
 
@@ -119,6 +124,12 @@ def complete_packet(
     if packet.organization_id != member.organization_id:
         raise NotFound()
     request_id = request_uuid(request_id)
+    if packet.traceable:
+        from clinical.workflow import coordinator_review, require_current
+
+        require_current(packet)
+        if coordinator_review(packet, assessment_for(packet)) is None:
+            raise ClinicalPolicyError("CLINICAL_REVIEW_REQUIRED")
     if (
         type(expected_version) is not int
         or not 1 <= expected_version <= 2_147_483_647

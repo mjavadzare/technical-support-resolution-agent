@@ -5,6 +5,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from clinical.contracts import MAX_PACKET_BYTES, ClinicalContractError, strict_json
+from clinical.evidence import source_versions
+from clinical.models import ReferralPacket
 from clinical.policy import ISSUE_MESSAGES
 from clinical.services import (
     ClinicalPolicyError,
@@ -16,6 +18,13 @@ from clinical.services import (
     packet_for,
     packets_for,
     review_for,
+)
+from clinical.workflow import (
+    coordinator_review,
+    create_snapshot,
+    current,
+    export_packet,
+    review_sources,
 )
 from support.i18n import text
 
@@ -67,12 +76,34 @@ def row_data(packet):
         "synthetic_referral_id": packet.payload["referral"]["synthetic_id"],
         "input_sha256": packet.input_sha256,
         "created_at": packet.created_at.isoformat(),
+        "traceable": packet.traceable,
+        "revision": packet.revision,
+        "is_current": current(packet),
     }
 
 
 def packet_data(packet):
     assessment = assessment_for(packet)
     review = review_for(packet, assessment)
+    coordinator = coordinator_review(packet, assessment) if packet.traceable else None
+    workflow = None
+    if packet.traceable:
+        successor = ReferralPacket.objects.filter(parent=packet).first()
+        workflow = {
+            "parent_id": str(packet.parent_id) if packet.parent_id else None,
+            "successor_id": str(successor.pk) if successor else None,
+            "correction_comment": packet.correction_comment,
+            "sources": source_versions(packet),
+            "coordinator_review": None
+            if coordinator is None
+            else {
+                "review_id": str(coordinator.pk),
+                "assessment_sha256": coordinator.assessment_sha256,
+                "expected_version": coordinator.expected_version,
+                "reviewer_role": "coordinator",
+                "comment": coordinator.comment,
+            },
+        }
     assessment["issues"] = [
         {**issue, "message": text(ISSUE_MESSAGES[issue["code"]])} for issue in assessment["issues"]
     ]
@@ -92,7 +123,8 @@ def packet_data(packet):
             "created_at": review.created_at.isoformat(),
         },
         "clinical_validity": "not_assessed",
-        "export_available": False,
+        "workflow": workflow,
+        "export_available": bool(packet.traceable and current(packet) and review and coordinator),
     }
 
 
@@ -156,3 +188,71 @@ class PacketCompleteView(ClinicalAPIView):
         )
         packet, created = complete_packet(request.user, packet_id, **body)
         return Response(packet_data(packet), status=201 if created else 200)
+
+
+class TraceableImportView(ClinicalAPIView):
+    def post(self, request):
+        membership_for(request.user, "coordinator")
+        body = envelope(request.data, ["request_id", "packet", "evidence"])
+        packet, created = create_snapshot(request.user, **body)
+        return Response(packet_data(packet), status=201 if created else 200)
+
+
+class PacketRevisionView(ClinicalAPIView):
+    def post(self, request, packet_id):
+        membership_for(request.user, "coordinator")
+        body = envelope(
+            request.data,
+            [
+                "request_id",
+                "expected_version",
+                "input_sha256",
+                "assessment_sha256",
+                "packet",
+                "evidence",
+                "comment",
+            ],
+        )
+        packet, created = create_snapshot(request.user, parent_id=packet_id, **body)
+        return Response(packet_data(packet), status=201 if created else 200)
+
+
+class SourceReviewView(ClinicalAPIView):
+    def post(self, request, packet_id):
+        membership_for(request.user, "coordinator")
+        body = envelope(
+            request.data,
+            [
+                "request_id",
+                "expected_version",
+                "input_sha256",
+                "assessment_sha256",
+                "comment",
+            ],
+        )
+        packet, created = review_sources(request.user, packet_id, **body)
+        return Response(packet_data(packet), status=201 if created else 200)
+
+
+class PacketExportView(ClinicalAPIView):
+    def post(self, request, packet_id):
+        membership_for(request.user, "clinician")
+        body = envelope(
+            request.data,
+            [
+                "request_id",
+                "expected_version",
+                "input_sha256",
+                "assessment_sha256",
+            ],
+        )
+        artifact, created = export_packet(request.user, packet_id, **body)
+        return Response(
+            {
+                "export_id": str(artifact.pk),
+                "packet_id": str(artifact.packet_id),
+                "body": artifact.body,
+                "body_sha256": artifact.body_sha256,
+            },
+            status=201 if created else 200,
+        )

@@ -45,6 +45,14 @@ class ReferralPacket(models.Model):
     version = models.PositiveIntegerField(default=1)
     state = models.CharField(max_length=32, choices=State.choices)
     synthetic_only = models.BooleanField(default=True)
+    traceable = models.BooleanField(default=False)
+    parent = models.OneToOneField(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="successor"
+    )
+    revision = models.PositiveIntegerField(default=1)
+    evidence = models.JSONField(default=dict)
+    revision_request_sha256 = models.CharField(max_length=64, default="")
+    correction_comment = models.CharField(max_length=2000, default="")
     created_at = models.DateTimeField(default=timezone.now, editable=False)
 
     class Meta:
@@ -80,6 +88,12 @@ class ReferralPacket(models.Model):
                 "payload",
                 "input_sha256",
                 "synthetic_only",
+                "traceable",
+                "parent_id",
+                "revision",
+                "evidence",
+                "revision_request_sha256",
+                "correction_comment",
             )
             if any(getattr(original, field) != getattr(self, field) for field in frozen):
                 raise ValidationError("A clinical packet input is immutable.")
@@ -103,4 +117,45 @@ class AdministrativeReview(models.Model):
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("An administrative review is append-only.")
+        return super().save(*args, **kwargs)
+
+
+class CoordinatorReview(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    packet = models.OneToOneField(ReferralPacket, on_delete=models.PROTECT)
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    request_sha256 = models.CharField(max_length=64)
+    assessment_sha256 = models.CharField(max_length=64)
+    expected_version = models.PositiveIntegerField()
+    comment = models.CharField(max_length=2000)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("A coordinator review is append-only.")
+        return super().save(*args, **kwargs)
+
+
+class PacketExport(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    packet = models.ForeignKey(ReferralPacket, on_delete=models.PROTECT)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    request_sha256 = models.CharField(max_length=64)
+    body = models.JSONField()
+    body_sha256 = models.CharField(max_length=64)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["packet", "requested_by", "request_id"],
+                name="clinical_unique_export_request",
+            )
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("A packet export is immutable.")
         return super().save(*args, **kwargs)

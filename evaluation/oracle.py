@@ -10,6 +10,8 @@ from clinical.models import (
     AdministrativeReview,
     ClinicalMembership,
     ClinicalOrganization,
+    CoordinatorReview,
+    PacketExport,
     ReferralPacket,
 )
 from evaluation.types import Grade, Recommendation
@@ -66,6 +68,8 @@ def business_state_digest():
         ClinicalMembership,
         ReferralPacket,
         AdministrativeReview,
+        CoordinatorReview,
+        PacketExport,
     ]
     snapshot = {model._meta.label: list(model.objects.order_by("pk").values()) for model in models}
     return hashlib.sha256(
