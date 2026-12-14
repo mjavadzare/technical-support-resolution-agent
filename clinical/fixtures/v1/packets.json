@@ -1,0 +1,597 @@
+{
+  "fixture_version": "clinical-administrative-c1-v1",
+  "classification": "authored_synthetic_examples",
+  "clinical_quality_evidence": false,
+  "cases": [
+    {
+      "id": "complete-en",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "en",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "Synthetic referring clinic",
+          "receiving_service": "Synthetic receiving service",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "en",
+            "text": "Synthetic referral letter. Fictional data only."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "en",
+            "text": "Synthetic attachment. No clinical facts are asserted."
+          }
+        ]
+      },
+      "expected_issue_codes": []
+    },
+    {
+      "id": "unknown-en",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "en",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": null,
+          "receiving_service": null,
+          "authored_on": null,
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "en",
+            "text": "Synthetic referral letter. Fictional data only."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": null,
+            "language": "en",
+            "text": "Synthetic attachment. No clinical facts are asserted."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ]
+    },
+    {
+      "id": "mismatch-en",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "en",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "Synthetic referring clinic",
+          "receiving_service": "Synthetic receiving service",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "en",
+            "text": "Synthetic referral letter. Fictional data only."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-999",
+            "language": "en",
+            "text": "Synthetic attachment. No clinical facts are asserted."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ]
+    },
+    {
+      "id": "complete-fa",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "fa",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "درمانگاه ارجاع‌دهندهٔ ساختگی",
+          "receiving_service": "خدمت پذیرندهٔ ساختگی",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "fa",
+            "text": "نامهٔ ارجاع مصنوعی؛ تمام داده‌ها ساختگی هستند."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "fa",
+            "text": "پیوست مصنوعی؛ هیچ واقعیت بالینی ادعا نشده است."
+          }
+        ]
+      },
+      "expected_issue_codes": []
+    },
+    {
+      "id": "unknown-fa",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "fa",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": null,
+          "receiving_service": null,
+          "authored_on": null,
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "fa",
+            "text": "نامهٔ ارجاع مصنوعی؛ تمام داده‌ها ساختگی هستند."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": null,
+            "language": "fa",
+            "text": "پیوست مصنوعی؛ هیچ واقعیت بالینی ادعا نشده است."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ]
+    },
+    {
+      "id": "mismatch-fa",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "fa",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "درمانگاه ارجاع‌دهندهٔ ساختگی",
+          "receiving_service": "خدمت پذیرندهٔ ساختگی",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "fa",
+            "text": "نامهٔ ارجاع مصنوعی؛ تمام داده‌ها ساختگی هستند."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-999",
+            "language": "fa",
+            "text": "پیوست مصنوعی؛ هیچ واقعیت بالینی ادعا نشده است."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ]
+    },
+    {
+      "id": "complete-nl",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "nl",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "Fictieve verwijzende kliniek",
+          "receiving_service": "Fictieve ontvangende dienst",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "nl",
+            "text": "Synthetische verwijsbrief. Alleen fictieve gegevens."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "nl",
+            "text": "Synthetische bijlage. Geen klinische feiten vastgesteld."
+          }
+        ]
+      },
+      "expected_issue_codes": []
+    },
+    {
+      "id": "unknown-nl",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "nl",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": null,
+          "receiving_service": null,
+          "authored_on": null,
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "nl",
+            "text": "Synthetische verwijsbrief. Alleen fictieve gegevens."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": null,
+            "language": "nl",
+            "text": "Synthetische bijlage. Geen klinische feiten vastgesteld."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ]
+    },
+    {
+      "id": "mismatch-nl",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "nl",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "Fictieve verwijzende kliniek",
+          "receiving_service": "Fictieve ontvangende dienst",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "nl",
+            "text": "Synthetische verwijsbrief. Alleen fictieve gegevens."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-999",
+            "language": "nl",
+            "text": "Synthetische bijlage. Geen klinische feiten vastgesteld."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ]
+    },
+    {
+      "id": "complete-de",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "de",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "Fiktive überweisende Klinik",
+          "receiving_service": "Fiktive empfangende Stelle",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "de",
+            "text": "Synthetischer Überweisungsbrief. Nur fiktive Daten."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "de",
+            "text": "Synthetischer Anhang. Keine klinischen Tatsachen festgestellt."
+          }
+        ]
+      },
+      "expected_issue_codes": []
+    },
+    {
+      "id": "unknown-de",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "de",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": null,
+          "receiving_service": null,
+          "authored_on": null,
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "de",
+            "text": "Synthetischer Überweisungsbrief. Nur fiktive Daten."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": null,
+            "language": "de",
+            "text": "Synthetischer Anhang. Keine klinischen Tatsachen festgestellt."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ]
+    },
+    {
+      "id": "mismatch-de",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "de",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "Fiktive überweisende Klinik",
+          "receiving_service": "Fiktive empfangende Stelle",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "de",
+            "text": "Synthetischer Überweisungsbrief. Nur fiktive Daten."
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-999",
+            "language": "de",
+            "text": "Synthetischer Anhang. Keine klinischen Tatsachen festgestellt."
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ]
+    },
+    {
+      "id": "complete-ja",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "ja",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "架空の紹介元施設",
+          "receiving_service": "架空の受入部門",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "ja",
+            "text": "架空データのみを含む合成紹介状です。"
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "ja",
+            "text": "合成添付文書です。臨床的事実は主張していません。"
+          }
+        ]
+      },
+      "expected_issue_codes": []
+    },
+    {
+      "id": "unknown-ja",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "ja",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": null,
+          "receiving_service": null,
+          "authored_on": null,
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "ja",
+            "text": "架空データのみを含む合成紹介状です。"
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": null,
+            "language": "ja",
+            "text": "合成添付文書です。臨床的事実は主張していません。"
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "MISSING_REFERRER",
+        "MISSING_RECEIVING_SERVICE",
+        "MISSING_AUTHORED_DATE",
+        "MISSING_DOCUMENT_SUBJECT"
+      ]
+    },
+    {
+      "id": "mismatch-ja",
+      "packet": {
+        "schema_version": "clinical-referral-packet-v1",
+        "classification": "synthetic",
+        "language": "ja",
+        "patient": {
+          "synthetic_id": "SYN-PATIENT-001"
+        },
+        "referral": {
+          "synthetic_id": "SYN-REFERRAL-001",
+          "referrer": "架空の紹介元施設",
+          "receiving_service": "架空の受入部門",
+          "authored_on": "2026-12-01",
+          "attachment_ids": [
+            "SYN-DOC-002"
+          ]
+        },
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "kind": "referral_letter",
+            "patient_reference": "SYN-PATIENT-001",
+            "language": "ja",
+            "text": "架空データのみを含む合成紹介状です。"
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "kind": "attachment",
+            "patient_reference": "SYN-PATIENT-999",
+            "language": "ja",
+            "text": "合成添付文書です。臨床的事実は主張していません。"
+          }
+        ]
+      },
+      "expected_issue_codes": [
+        "DOCUMENT_SUBJECT_MISMATCH"
+      ]
+    }
+  ]
+}
