@@ -24,7 +24,17 @@ from support.demo import ensure_runbooks
 from support.i18n import LANGUAGES, catalog, localized_issues, messages, text
 from support.investigations import create_run, run_investigation
 from support.locale_formats import sample_csv
-from support.models import Membership, Organization, Runbook, Ticket
+from support.models import (
+    Action,
+    Dispatch,
+    InvestigationRun,
+    JobState,
+    Membership,
+    Organization,
+    ReplacementUpload,
+    Runbook,
+    Ticket,
+)
 from support.observations import ObservationTools
 from support.processing import process_attempt, submit_upload, verify_report
 from support.replacements import replace_upload
@@ -135,6 +145,15 @@ class LocaleFormatTests(SimpleTestCase):
         keys.update(re.findall(r"""\{% tr ['"](.+?)['"] %\}""", template))
         self.assertFalse(keys - set(messages()), sorted(keys - set(messages())))
         self.assertNotIn("innerHTML", script)
+        states = set(
+            Ticket.State.values
+            + JobState.values
+            + Action.State.values
+            + InvestigationRun.State.values
+            + Dispatch.State.values
+        )
+        states.update(value for value, _ in ReplacementUpload._meta.get_field("outcome").choices)
+        self.assertFalse({state.replace("_", " ") for state in states} - set(messages()))
 
 
 @override_settings(CELERY_TASK_ALWAYS_EAGER=True, OPENAI_API_KEY="", OPENAI_MODEL="")

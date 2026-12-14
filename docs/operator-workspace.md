@@ -1,6 +1,6 @@
 # Operator workspace
 
-Resolve is the English operator interface at `/`. It uses the existing Django service and scoped APIs; no frontend build, CDN, or additional package installation is required.
+Resolve is the operator interface at `/`, available in English, Persian, Dutch, German and Japanese. Persian uses RTL layout. It uses the existing Django service and scoped APIs; no frontend build, CDN, or additional package installation is required. The [multilingual guide](multilingual-support.md) covers language selection, native CSV formats and localized exports.
 
 ## Free local demo
 

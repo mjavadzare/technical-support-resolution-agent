@@ -2,7 +2,9 @@
 
 Evidence-grounded support automation with operator-approved recovery and independently verified outcomes.
 
-Resolve follows a failed CSV upload through investigation, a proposed retry or corrected input, background processing and report verification. A bounded agent can gather evidence and propose an action; the application owns authorization, approval, dispatch and the resolved state. The English operator workspace exposes that history.
+Resolve follows a failed CSV upload through investigation, a proposed retry or corrected input, background processing and report verification. A bounded agent can gather evidence and propose an action; the application owns authorization, approval, dispatch and the resolved state. The operator workspace supports English, Persian, Dutch, German and Japanese, including Persian RTL, localized input profiles and report exports.
+
+**Languages:** [فارسی](docs/locales/fa.md) · [Nederlands](docs/locales/nl.md) · [Deutsch](docs/locales/de.md) · [日本語](docs/locales/ja.md) · [language/API contract](docs/multilingual-support.md)
 
 **Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [English demo](docs/demo-script.md) · [hiring/interview kit](docs/hiring-kit.md).
 
@@ -26,7 +28,7 @@ For the interactive UI, follow the [four-case operator demo](docs/operator-works
 | --- | --- |
 | Bounded agent integration | Typed tools, evidence citations, budgets and persisted model-call attempts; live model quality is unmeasured |
 | Durable automation | Approved retry, immutable corrected input, replay safety and unknown-outcome reconciliation; [reproducible reference](docs/evidence/showcase-v1/README.md) |
-| Backend/operations | 222 PostgreSQL tests and 33 production-container checks including real-worker recovery, trusted local TLS and fresh-database restore; [validation](docs/phase-10-validation.md) |
+| Backend/operations | 240 PostgreSQL tests and 39 production-container checks including five language profiles, real-worker recovery, trusted local TLS and fresh-database restore; [latest validation](docs/multilingual-validation.md) |
 | Evaluation discipline | Rules baseline 45/45 on authored development/validation cases; [raw reference](evaluation/reports/rules-v1-dev-validation.json); holdout untouched |
 | Context experiment | 135 paired trials / 270 replays, zero semantic changes, 0.80% fewer cumulative synthetic context bytes; [reference](evaluation/reports/context-json-v1/README.md); no measured token/cost saving |
 
@@ -77,6 +79,7 @@ Docker/CI and automated browser acceptance are validated. The [maintainer self-t
 | [Corrected input lifecycle](docs/corrected-input.md) | Authorized replacement, immutable history, replay and durable verification |
 | [Maintainer self-test](docs/self-pilot.md) | Predeclared tasks, free local setup, honest feedback and measurement boundaries |
 | [Reviewer showcase](docs/showcase-reproduction.md) | One-command isolated reproduction, measured report and CI artifact |
+| [Multilingual support](docs/multilingual-support.md) | UI, ticket language, explicit CSV profiles, exact formatting and zero-cost validation |
 
 ## Machine-readable decision contract
 

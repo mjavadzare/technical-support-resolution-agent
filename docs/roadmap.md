@@ -97,6 +97,10 @@ Only the maintainer is currently available to participate. The [predeclared self
 
 The maintainer asked to proceed to presentation after automated acceptance. This does not mark the real-user pilot complete. The [reviewer showcase](showcase-reproduction.md) supplies a disposable, no-model reproduction path and source-attributed results. The [architecture](architecture.md), [case study](case-study.md), [English demo script](demo-script.md), [hiring kit](hiring-kit.md) and [preserved CI evidence](evidence/showcase-v1/README.md) are prepared for authorized review. Validation is recorded in [Phase 10 evidence](phase-10-validation.md).
 
+## Multilingual product extension
+
+Requested after Phase 10: English plus Persian, Dutch, German and Japanese across UI, errors, authored runbooks, ticket/agent language configuration, native CSV profiles and verified exports. Runtime implementation and zero-model acceptance are complete; [contract and native quickstarts](multilingual-support.md), [validation](multilingual-validation.md). Native-speaker translation review and per-language live model evaluation remain separate release gates. Earlier English evaluation/participant/hosting gates are unchanged.
+
 Public visibility, licensing and an actual recorded public demo remain owner/publication decisions. The repository stays private. The package does not invent user feedback or live-model measurements to close earlier gates.
 
 No release is described as production-proven before real operation has been observed. Broader ticket integrations, autonomous approvals, multi-agent decomposition, and advanced anomaly detection require a later decision informed by pilot findings.

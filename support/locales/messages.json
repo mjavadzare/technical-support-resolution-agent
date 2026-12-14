@@ -1930,5 +1930,47 @@
     "Controleer deze waarde.",
     "Bitte prüfen Sie diesen Wert.",
     "この値を確認してください。"
+  ],
+  "processing": [
+    "در حال پردازش",
+    "wordt verwerkt",
+    "wird verarbeitet",
+    "処理中"
+  ],
+  "dispatching": [
+    "در حال ارسال به پردازشگر",
+    "wordt verzonden",
+    "wird zugestellt",
+    "配信中"
+  ],
+  "rejected": [
+    "ردشده",
+    "afgewezen",
+    "abgelehnt",
+    "却下済み"
+  ],
+  "propose retry": [
+    "پیشنهاد اجرای مجدد",
+    "herhaling voorstellen",
+    "Wiederholung vorschlagen",
+    "再試行を提案"
+  ],
+  "get action": [
+    "دریافت وضعیت اقدام",
+    "actie ophalen",
+    "Aktion abrufen",
+    "操作状況を取得"
+  ],
+  "execute retry": [
+    "اجرای تکرار تأییدشده",
+    "goedgekeurde herhaling uitvoeren",
+    "freigegebene Wiederholung ausführen",
+    "承認済みの再試行を実行"
+  ],
+  "reconcile retry": [
+    "تطبیق نتیجهٔ اجرای مجدد",
+    "herhaling reconciliëren",
+    "Wiederholung abgleichen",
+    "再試行結果を照合"
   ]
 }

@@ -6,7 +6,10 @@
   const t = locale.t, num = locale.number, date = locale.date;
   let lastCounts = {};
   const states = ["open", "investigating", "awaiting_approval", "executing", "verifying", "waiting_on_customer", "resolved", "escalated"];
-  const human = (value) => t(String(value ?? "Unknown").replaceAll("_", " "));
+  const human = (value) => {
+    const raw = String(value ?? "Unknown"), key = raw.replaceAll("_", " ");
+    return locale.pack.messages[key] ?? (/^[A-Z0-9_]+$/.test(raw) ? raw : key);
+  };
   const short = (value) => String(value ?? "").slice(0, 8);
   const node = (tag, text, className) => {
     const item = document.createElement(tag);
@@ -56,10 +59,12 @@
     controller = new AbortController();
     token = ""; identity = null; selected = null; detail = null; busy = false;
     reviewContext = null; reviewRequest = null; queueRows = []; queueSignature = "";
+    lastCounts = {}; queueTotal = 0;
     replacementRequest = null; pilot = null; pilotContext = null; pilotRequest = null;
     approvalComments.clear(); openEvidence.clear();
     $("token").value = "";
     $("connect").disabled = false;
+    $("language").disabled = false;
     $("workspace").hidden = true;
     $("access").hidden = false;
     $("disconnect").hidden = true;
@@ -97,7 +102,7 @@
   }
 
   function report(error) {
-    if (error.name !== "AbortError") notice(error.message || "Connection failed. Check the service and refresh.", true);
+    if (error.name !== "AbortError") notice(["TypeError", "SyntaxError"].includes(error.name) ? "Connection failed. Check the service and refresh." : error.message || "Connection failed. Check the service and refresh.", true);
   }
 
   async function loadQueue() {

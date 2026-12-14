@@ -4,19 +4,19 @@ Status: version 1 contract implemented in [CSV processing](../support/csv_report
 
 ## Upload and validation
 
-The demo input is UTF-8 CSV with an optional UTF-8 byte-order mark, comma delimiter, and standard quoted fields. LF and CRLF line endings are accepted. The immutable input hash is SHA-256 of the original uploaded bytes, before decoding or trimming.
+The demo input is UTF-8 CSV with an optional UTF-8 byte-order mark and standard quoted fields. LF and CRLF line endings are accepted. The immutable input hash is SHA-256 of the original uploaded bytes, before decoding or trimming. Each job stores an explicit `csv_locale` (`en` by default); its producer and independent verifier use that same profile. The English profile retains comma delimiters. Other profiles accept comma or semicolon, identified from the header only. See [all language profiles](multilingual-support.md).
 
-The header contains exactly `record_id`, `category`, and `amount`, each once, in any order. Header names are case-sensitive; leading and trailing whitespace is removed. Duplicate or unknown columns, extra row fields, and missing required values are rejected. Empty data lines may be skipped; a file with no data rows is invalid. A missing or repeated header is invalid.
+The header contains exactly `record_id`, `category`, and `amount`, or the selected profile's native aliases, each once, in any order. Header names are case-sensitive; leading and trailing whitespace is removed. Aliases map to canonical names before duplicate detection, so `amount` and its native alias cannot both appear. Duplicate or unknown columns, extra row fields, and missing required values are rejected. Empty data lines may be skipped; a file with no data rows is invalid. A missing or repeated header is invalid.
 
 Initial demo limits are 1 MiB per upload and 10,000 non-empty data rows. These are configurable limits to be enforced during parsing, not measured server capacity claims. Input parsing and arithmetic are deterministic application operations.
 
 | Field | Validation |
 | --- | --- |
-| `record_id` | Strip surrounding whitespace; 1-64 ASCII letters, digits, underscores, or hyphens; unique within the file |
+| `record_id` | Strip surrounding whitespace; 1-64 Unicode letters, numbers or combining marks, underscores or hyphens; unique by exact remaining string; control and bidi-format characters rejected |
 | `category` | Strip surrounding whitespace; 1-64 characters; category identity uses the remaining exact string, including case |
 | `amount` | Strip surrounding whitespace; a non-negative decimal with up to 10 integer digits and at most 2 fractional digits |
 
-Accepted amount syntax is `^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$`. Negative values, exponent notation, separators, non-finite values, and excess fractional digits are rejected. Arithmetic uses exact decimal values, with sufficient precision for all allowed rows; output amounts always have two fractional digits.
+After the selected profile's explicit numeric normalization, accepted amount syntax is `^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$`. Persian maps Persian/Arabic digits and `٫`; Dutch/German allow a decimal comma when no decimal point is present; Japanese applies NFKC to numeric cells. Canonical ASCII decimal points remain accepted. Negative values, exponent notation, thousands separators, mixed comma/point formats, non-finite values, and excess fractional digits are rejected. A decimal comma inside comma-delimited CSV must be quoted. Arithmetic uses exact decimal values, with sufficient precision for all allowed rows; canonical JSON amounts always have two fractional digits and ASCII digits.
 
 Validation errors use structured codes such as `INVALID_ENCODING`, `INVALID_CSV`, `FILE_TOO_LARGE`, `TOO_MANY_ROWS`, `EMPTY_INPUT`, `MISSING_COLUMN`, `DUPLICATE_COLUMN`, `UNEXPECTED_COLUMN`, `INVALID_FIELD_COUNT`, `INVALID_VALUE`, and `DUPLICATE_RECORD_ID`. An error includes the field and a row number when applicable; row 1 is the header. Tool-visible errors omit raw customer row contents.
 

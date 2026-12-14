@@ -7,16 +7,16 @@ The simulator implements the business entities and verification. Phase 4 adds in
 | Entity | Required information and ownership |
 | --- | --- |
 | Organization / principal | Organization membership and server-enforced role |
-| Ticket | Organization, requester, linked job, state, version, timestamps |
-| Job | Organization, immutable input reference and hash, current attempt, state, version, retry limit |
+| Ticket | Organization, requester, linked job, output language, original message and separate Unicode search projection, state, version, timestamps |
+| Job | Organization, immutable input reference and hash, explicit CSV locale, current attempt, state, version, retry limit |
 | JobAttempt | Job, attempt number, queued/started/finished timestamps, failure code |
 | ReportArtifact | Organization, job, producing attempt, input hash, storage reference, validation result |
-| InvestigationRun | Ticket/job snapshot, state, model and prompt versions, budget, timestamps |
+| InvestigationRun | Ticket/job snapshot, frozen output language and instruction hash, state, model and prompt versions, budget, timestamps |
 | Evidence | Organization, run, source reference, observed timestamp, bounded redacted observation |
 | Action | Ticket/job, expected job version, operation, request hash, server-generated idempotency key, state |
 | Approval | Action, approver, decision, expiry, approved request hash and job version |
 | ActionExecution | One action/approval/attempt, copied idempotency key and hashes, reconciliation deadline, verification and final result |
-| Runbook | Scope, supported failure codes, instructions, owner, revision |
+| Runbook | Scope, language, supported failure codes, instructions, owner, revision |
 | Feedback | Ticket, latest run (nullable for manual review), operator, idempotent request UUID, ticket/job versions, verdict, summary, reason, reply draft and handoff target |
 | ReplacementUpload | Same ticket, immutable previous/new jobs, original new attempt, uploader/request UUID, expected versions, deadline, reconciliation outcome and verification |
 | SelfPilotSession | One declared operator and authored ticket, source release/plan, self-test or automated collection, immutable private feedback and frozen measurements |
