@@ -43,7 +43,13 @@ def check(condition, name):
 
 def wait(predicate, seconds=45):
     deadline = time.monotonic() + seconds
-    while not predicate():
+    while True:
+        try:
+            if predicate():
+                return
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            # A stopped/restarting proxy may close TLS before it can return a health status.
+            pass
         if time.monotonic() >= deadline:
             raise RuntimeError("Acceptance wait timed out.")
         time.sleep(1)
