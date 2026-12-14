@@ -80,7 +80,7 @@ class OperationsTests(TestCase):
         self.assertEqual(result["status"], "degraded")
         self.assertNotIn("private", json.dumps(result))
         self.assertFalse(ServiceHeartbeat.objects.get(name="maintenance").healthy)
-        self.assertEqual(commands.call_count, 3)
+        self.assertEqual(commands.call_count, 4)
 
     @patch("support.operations.maintenance_lock")
     @patch("support.tasks.worker_heartbeat.apply_async")

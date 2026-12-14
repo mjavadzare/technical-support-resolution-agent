@@ -22,6 +22,7 @@ from support.models import (
     JobState,
     Membership,
     Organization,
+    ReplacementUpload,
     ReportArtifact,
     Runbook,
     Ticket,
@@ -52,6 +53,7 @@ def business_state_digest():
         Approval,
         InvestigationRun,
         Feedback,
+        ReplacementUpload,
     ]
     snapshot = {model._meta.label: list(model.objects.order_by("pk").values()) for model in models}
     return hashlib.sha256(

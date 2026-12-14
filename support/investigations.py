@@ -41,8 +41,12 @@ def configuration():
 def create_run(user, ticket_id):
     require_operator(user)
     authorized = ticket_for(user, ticket_id)
-    Job.objects.select_for_update().get(pk=authorized.job_id)
+    job = Job.objects.select_for_update().get(pk=authorized.job_id)
     ticket = Ticket.objects.select_for_update().get(pk=authorized.pk)
+    if ticket.job_id != job.pk:
+        raise PolicyError("STALE_STATE")
+    if ticket.replacements.filter(finished_at__isnull=True).exists():
+        raise PolicyError("REPLACEMENT_PENDING")
     existing = ticket.investigations.filter(state__in=["pending", "running"]).first()
     if existing:
         return existing, False
@@ -62,7 +66,7 @@ def create_run(user, ticket_id):
         model=settings.OPENAI_MODEL,
         prompt_version=PROMPT_VERSION,
         budget=copy.deepcopy(settings.INVESTIGATION_BUDGET),
-        configuration=configuration(),
+        configuration={**configuration(), "job_id": str(job.pk)},
     )
     ticket.state, ticket.version = Ticket.State.INVESTIGATING, ticket.version + 1
     ticket.save(update_fields=["state", "version"])
@@ -90,7 +94,7 @@ def publish_run(run_id):
 @transaction.atomic
 def fail_run(run_id, code):
     context = InvestigationRun.objects.select_related("ticket").get(pk=run_id)
-    Job.objects.select_for_update().get(pk=context.ticket.job_id)
+    job = Job.objects.select_for_update().get(pk=context.ticket.job_id)
     ticket = Ticket.objects.select_for_update().get(pk=context.ticket_id)
     run = InvestigationRun.objects.select_for_update().get(pk=run_id)
     if run.state not in {"pending", "running"}:
@@ -98,8 +102,9 @@ def fail_run(run_id, code):
     run.state, run.error_code, run.finished_at = InvestigationRun.State.FAILED, code, timezone.now()
     run.save(update_fields=["state", "error_code", "finished_at"])
     run.actions.filter(state=Action.State.PENDING_APPROVAL).update(state=Action.State.INVALIDATED)
-    ticket.state, ticket.version = Ticket.State.ESCALATED, ticket.version + 1
-    ticket.save(update_fields=["state", "version"])
+    if ticket.job_id == job.pk and run.created_at >= job.created_at:
+        ticket.state, ticket.version = Ticket.State.ESCALATED, ticket.version + 1
+        ticket.save(update_fields=["state", "version"])
     return run
 
 

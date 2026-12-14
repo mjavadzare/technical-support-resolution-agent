@@ -186,6 +186,8 @@ def locked_action(user, ticket_id, action_id):
         .get(pk=authorized.job_id)
     )
     ticket = Ticket.objects.select_for_update().get(pk=authorized.pk)
+    if ticket.job_id != job.pk:
+        raise PolicyError("STALE_STATE")
     action = Action.objects.select_for_update().filter(pk=action_id, ticket=ticket, job=job).first()
     if action is None:
         raise NotFound()

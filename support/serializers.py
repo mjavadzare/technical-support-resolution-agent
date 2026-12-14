@@ -23,6 +23,14 @@ class UploadSerializer(StrictSerializer):
     fault_mode = serializers.ChoiceField(choices=Job.Fault.choices, default=Job.Fault.NONE)
 
 
+class ReplacementSerializer(StrictSerializer):
+    file = serializers.FileField(allow_empty_file=True)
+    request_id = serializers.UUIDField()
+    expected_job_id = serializers.UUIDField()
+    expected_ticket_version = serializers.IntegerField(min_value=1)
+    expected_job_version = serializers.IntegerField(min_value=1)
+
+
 class TicketToolSerializer(StrictSerializer):
     ticket_id = serializers.UUIDField(required=False)
 

@@ -75,7 +75,12 @@ def maintenance_cycle(limit):
     with maintenance_lock() as acquired:
         if not acquired:
             return {"status": "skipped", "failed_steps": []}
-        for command in ("recover_actions", "dispatch_pending", "dispatch_investigations"):
+        for command in (
+            "recover_actions",
+            "recover_replacements",
+            "dispatch_pending",
+            "dispatch_investigations",
+        ):
             try:
                 call_command(command, limit=limit, stdout=io.StringIO(), stderr=io.StringIO())
             except Exception:

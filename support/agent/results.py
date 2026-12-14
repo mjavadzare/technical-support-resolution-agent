@@ -58,6 +58,8 @@ def finalize(run_id, decision):
         .get(pk=context.ticket.job_id)
     )
     ticket = Ticket.objects.select_for_update().get(pk=context.ticket_id)
+    if ticket.job_id != job.pk or context.created_at < job.created_at:
+        raise AgentStop("STALE_OR_UNGROUNDED_DECISION")
     run = InvestigationRun.objects.select_for_update().get(pk=run_id)
     require_operator(context.principal)
     # Access is rechecked after any membership change during a paid model call.

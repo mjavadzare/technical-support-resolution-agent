@@ -9,6 +9,7 @@ from support.access import membership_for, ticket_for, tickets_for
 from support.actions import require_operator
 from support.feedback import record_feedback
 from support.models import Feedback, Ticket, Verification
+from support.replacements import replacement_data
 from support.serializers import EvidencePageSerializer, FeedbackSerializer, QueueSerializer
 from support.views import PrivateAPIView, operator_action_data
 
@@ -112,6 +113,7 @@ class OperatorTicketView(PrivateAPIView):
         feedback = ticket.feedback.select_related("operator").order_by("-created_at", "-id")
         verification = (
             Verification.objects.filter(ticket=ticket, job_version=job.version)
+            .filter(Q(artifact__job=job) | Q(artifact__isnull=True))
             .order_by("-created_at", "-id")
             .first()
         )
@@ -137,6 +139,7 @@ class OperatorTicketView(PrivateAPIView):
                 "investigations": [
                     {
                         "run_id": str(run.pk),
+                        "is_current": run.created_at >= job.created_at,
                         "state": run.state,
                         "model": run.model,
                         "created_at": run.created_at,
@@ -187,6 +190,15 @@ class OperatorTicketView(PrivateAPIView):
                 },
                 "feedback": [feedback_data(item) for item in feedback[:20]],
                 "feedback_count": feedback.count(),
+                "replacements": [
+                    replacement_data(row)
+                    for row in ticket.replacements.select_related(
+                        "job", "previous_job__current_attempt"
+                    ).order_by("-created_at", "-id")[:5]
+                ],
+                "replacement_pending": ticket.replacements.filter(
+                    finished_at__isnull=True
+                ).exists(),
                 "states": Ticket.State.values,
             }
         )

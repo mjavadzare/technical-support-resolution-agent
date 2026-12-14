@@ -16,6 +16,7 @@ from support.recovery import execute_retry
 from support.serializers import (
     TOOL_SERIALIZERS,
     ExecuteActionSerializer,
+    ReplacementSerializer,
     ReviewActionSerializer,
     StrictSerializer,
     UploadSerializer,
@@ -86,6 +87,40 @@ class UploadView(PrivateAPIView):
         raw = values["file"].read(settings.CSV_MAX_BYTES + 1)
         ticket = submit_upload(request.user, raw, values["message"], values["fault_mode"])
         return Response({"ticket_id": str(ticket.pk), "job_id": str(ticket.job_id)}, status=201)
+
+
+class ReplacementView(PrivateAPIView):
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get(self, request, ticket_id):
+        from support.replacements import replacement_data
+
+        ticket = ticket_for(request.user, ticket_id)
+        rows = ticket.replacements.select_related("job", "previous_job__current_attempt").order_by(
+            "-created_at", "-id"
+        )[:5]
+        return Response({"results": [replacement_data(row) for row in rows]})
+
+    def post(self, request, ticket_id):
+        from support.replacements import replace_upload
+
+        ticket_for(request.user, ticket_id)
+        serializer = ReplacementSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        values = dict(serializer.validated_data)
+        raw = values.pop("file").read(settings.CSV_MAX_BYTES + 1)
+        replacement, created = replace_upload(request.user, ticket_id, raw, **values)
+        replacement.refresh_from_db()
+        return Response(
+            {
+                "replacement_id": str(replacement.pk),
+                "ticket_id": str(replacement.ticket_id),
+                "previous_job_id": str(replacement.previous_job_id),
+                "job_id": str(replacement.job_id),
+                "outcome": replacement.outcome,
+            },
+            status=201 if created else 200,
+        )
 
 
 class TicketListView(PrivateAPIView):

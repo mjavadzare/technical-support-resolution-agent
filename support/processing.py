@@ -35,41 +35,47 @@ def submit_upload(user, raw, message, fault_mode=Job.Fault.NONE):
     ):
         raise PermissionDenied("Simulator faults require an enabled simulator and operator role.")
     with transaction.atomic():
-        job = Job.objects.create(
-            organization=membership.organization,
-            requester=user,
-            input_bytes=raw,
-            input_sha256=hashlib.sha256(raw).hexdigest(),
-            fault_mode=fault_mode,
+        job = create_queued_job(
+            organization=membership.organization, requester=user, raw=raw, fault_mode=fault_mode
         )
-        queued_at = timezone.now()
-        held = fault_mode == Job.Fault.QUEUE_DELAY
-        if held:
-            queued_at -= timedelta(seconds=settings.QUEUE_DELAY_SECONDS + 5)
-        attempt = JobAttempt.objects.create(job=job, number=1, queued_at=queued_at)
-        job.current_attempt = attempt
-        job.save(update_fields=["current_attempt"])
         ticket = Ticket.objects.create(
-            organization=membership.organization,
-            requester=user,
-            job=job,
-            message=message,
+            organization=membership.organization, requester=user, job=job, message=message
         )
-        dispatch = Dispatch.objects.create(
-            attempt=attempt,
-            state=Dispatch.State.HELD if held else Dispatch.State.PENDING,
-        )
-        JobEvent.objects.create(job=job, attempt=attempt, code="JOB_QUEUED")
-        if held:
-            JobEvent.objects.create(
-                job=job,
-                attempt=attempt,
-                code="WORKER_OBSERVATION",
-                details={"simulated": True, "eligible_workers": 0, "queue": "held-simulator"},
-            )
-        else:
-            transaction.on_commit(lambda: publish_dispatch(dispatch.pk))
     return ticket
+
+
+def create_queued_job(*, organization, requester, raw, fault_mode=Job.Fault.NONE, version=1):
+    """Internal factory; callers authorize and validate size inside their transaction."""
+    job = Job.objects.create(
+        organization=organization,
+        requester=requester,
+        input_bytes=raw,
+        input_sha256=hashlib.sha256(raw).hexdigest(),
+        fault_mode=fault_mode,
+        version=version,
+    )
+    queued_at = timezone.now()
+    held = fault_mode == Job.Fault.QUEUE_DELAY
+    if held:
+        queued_at -= timedelta(seconds=settings.QUEUE_DELAY_SECONDS + 5)
+    attempt = JobAttempt.objects.create(job=job, number=1, queued_at=queued_at)
+    job.current_attempt = attempt
+    job.save(update_fields=["current_attempt"])
+    dispatch = Dispatch.objects.create(
+        attempt=attempt,
+        state=Dispatch.State.HELD if held else Dispatch.State.PENDING,
+    )
+    JobEvent.objects.create(job=job, attempt=attempt, code="JOB_QUEUED")
+    if held:
+        JobEvent.objects.create(
+            job=job,
+            attempt=attempt,
+            code="WORKER_OBSERVATION",
+            details={"simulated": True, "eligible_workers": 0, "queue": "held-simulator"},
+        )
+    else:
+        transaction.on_commit(lambda: publish_dispatch(dispatch.pk))
+    return job
 
 
 def publish_dispatch(dispatch_id, *, republish=False):
@@ -80,7 +86,25 @@ def publish_dispatch(dispatch_id, *, republish=False):
         republish and dispatch.state == Dispatch.State.SENT
     ):
         return False
-    from support.models import ActionExecution
+    from support.models import ActionExecution, ReplacementUpload
+
+    replacement = ReplacementUpload.objects.filter(attempt_id=dispatch.attempt_id).first()
+    if replacement and (
+        replacement.finished_at
+        or replacement.outcome == "unknown"
+        or replacement.deadline_at <= timezone.now()
+    ):
+        from support.replacements import reconcile_replacement
+
+        reconcile_replacement(dispatch.attempt_id)
+        return False
+    if (
+        republish
+        and dispatch.last_attempt_at
+        and (timezone.now() - dispatch.last_attempt_at).total_seconds()
+        < settings.ACTION_REDISPATCH_SECONDS
+    ):
+        return False
 
     execution = (
         ActionExecution.objects.select_related("action", "attempt__job")

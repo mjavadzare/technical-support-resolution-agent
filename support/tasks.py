@@ -9,6 +9,9 @@ def generate_report(attempt_id):
     from support.recovery import reconcile_attempt
 
     reconcile_attempt(attempt_id)
+    from support.replacements import reconcile_replacement
+
+    reconcile_replacement(attempt_id)
 
 
 @shared_task(soft_time_limit=100, time_limit=120)

@@ -164,6 +164,49 @@ class Verification(IdentifiedModel):
     checks = models.JSONField()
 
 
+class ReplacementUpload(IdentifiedModel):
+    """Immutable input lineage plus the reconciled outcome of one explicit upload."""
+
+    ticket = models.ForeignKey(Ticket, on_delete=models.PROTECT, related_name="replacements")
+    previous_job = models.OneToOneField(
+        Job, on_delete=models.PROTECT, related_name="successor_upload"
+    )
+    job = models.OneToOneField(Job, on_delete=models.PROTECT, related_name="replacement_upload")
+    attempt = models.OneToOneField(
+        JobAttempt, on_delete=models.PROTECT, related_name="replacement_upload"
+    )
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    expected_ticket_version = models.PositiveIntegerField()
+    expected_job_version = models.PositiveIntegerField()
+    deadline_at = models.DateTimeField()
+    last_reconciled_at = models.DateTimeField(null=True)
+    finished_at = models.DateTimeField(null=True)
+    outcome = models.CharField(
+        max_length=32,
+        default="processing",
+        choices=[
+            ("processing", "Processing"),
+            ("unknown", "Unknown"),
+            ("resolved", "Resolved"),
+            ("waiting_on_customer", "Waiting on customer"),
+            ("escalated", "Escalated"),
+        ],
+    )
+    error_code = models.CharField(max_length=64, blank=True)
+    verification = models.ForeignKey(Verification, null=True, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ticket", "request_id"], name="unique_replacement_request"
+            ),
+            models.CheckConstraint(
+                condition=~Q(previous_job=models.F("job")), name="different_replacement_job"
+            ),
+        ]
+
+
 class Runbook(IdentifiedModel):
     organization = models.ForeignKey(Organization, null=True, on_delete=models.PROTECT)
     slug = models.SlugField()

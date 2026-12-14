@@ -24,6 +24,10 @@ def record_feedback(user, ticket_id, **values):
         ):
             raise PolicyError("IDEMPOTENCY_CONFLICT")
         return previous, False
+    if ticket.job_id != job.pk:
+        raise PolicyError("STALE_REVIEW")
+    if ticket.replacements.filter(finished_at__isnull=True).exists():
+        raise PolicyError("REPLACEMENT_PENDING")
     if (ticket.version, job.version) != (
         values["expected_ticket_version"],
         values["expected_job_version"],
@@ -33,7 +37,11 @@ def record_feedback(user, ticket_id, **values):
         raise PolicyError("INVESTIGATION_ACTIVE")
     if ticket.actions.filter(execution__isnull=False, execution__finished_at__isnull=True).exists():
         raise PolicyError("EXECUTION_UNRESOLVED")
-    latest = ticket.investigations.order_by("-created_at", "-id").first()
+    latest = (
+        ticket.investigations.filter(created_at__gte=job.created_at)
+        .order_by("-created_at", "-id")
+        .first()
+    )
     if values["run_id"] != (latest.pk if latest else None):
         raise PolicyError("STALE_REVIEW")
     disposition = values["disposition"]
