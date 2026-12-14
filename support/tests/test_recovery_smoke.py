@@ -33,6 +33,11 @@ class RecoverySmokeTests(TransactionTestCase):
             call_command("smoke_recovery", stdout=io.StringIO())
         self.assertFalse(Organization.objects.exists())
 
+    def test_isolated_production_mode_refuses_a_normal_database(self):
+        with self.assertRaisesMessage(CommandError, "resolve_ci_"):
+            call_command("smoke_recovery", isolated_production=True, maintenance=True, broker=True)
+        self.assertFalse(Organization.objects.exists())
+
     def test_prepared_fixture_can_be_reviewed_and_executed_through_authenticated_http(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "credentials.json"

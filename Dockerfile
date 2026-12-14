@@ -6,8 +6,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     && useradd --create-home --uid 10001 app \
-    && mkdir -p /run/resolve \
-    && chown app:app /app /run/resolve
+    && mkdir -p /run/resolve /app/artifacts \
+    && chown app:app /app /run/resolve /app/artifacts
 COPY --chown=app:app . .
 USER app
 RUN DJANGO_SETTINGS_MODULE=support_agent.build_settings python manage.py collectstatic --noinput

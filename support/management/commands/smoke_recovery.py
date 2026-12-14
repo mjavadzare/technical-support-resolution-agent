@@ -7,6 +7,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
+from django.db import connection, transaction
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 
@@ -27,12 +28,27 @@ class Command(BaseCommand):
         parser.add_argument("--broker", action="store_true")
         parser.add_argument("--timeout", type=int, default=30)
         parser.add_argument("--prepare-only", action="store_true")
+        parser.add_argument("--maintenance", action="store_true")
+        parser.add_argument("--isolated-production", action="store_true")
         parser.add_argument(
             "--credentials-file", type=Path, default=Path("artifacts/recovery-demo.json")
         )
 
     def handle(self, *args, **options):
-        if not settings.SIMULATOR_ENABLED:
+        isolated = options["isolated_production"]
+        if isolated and (
+            connection.vendor != "postgresql"
+            or not str(connection.settings_dict["NAME"]).startswith("resolve_ci_")
+            or settings.OPENAI_API_KEY
+            or settings.OPENAI_MODEL
+            or not options["broker"]
+            or not options["maintenance"]
+            or options["prepare_only"]
+        ):
+            raise CommandError(
+                "Isolated production smoke requires a resolve_ci_ PostgreSQL database, maintenance, broker and no model configuration."
+            )
+        if not settings.SIMULATOR_ENABLED and not isolated:
             raise CommandError("Recovery smoke requires SIMULATOR_ENABLED=true.")
         if options["broker"] == settings.CELERY_TASK_ALWAYS_EAGER:
             raise CommandError(
@@ -42,9 +58,17 @@ class Command(BaseCommand):
         label = uuid.uuid4().hex[:12]
         organization = ensure_organization(f"recovery-smoke-{label}")
         user = ensure_principal(f"recovery-smoke-{label}", organization, Membership.Role.OPERATOR)
-        ticket = submit_upload(
-            user, VALID_INPUT, "Synthetic approved recovery smoke", Job.Fault.TRANSIENT
-        )
+        with transaction.atomic():
+            ticket = submit_upload(
+                user,
+                VALID_INPUT,
+                "Synthetic approved recovery smoke",
+                Job.Fault.NONE if isolated else Job.Fault.TRANSIENT,
+            )
+            if isolated:
+                # Trusted CI fixture only, committed before the outbox publishes.
+                # Production HTTP fault controls remain disabled on every service.
+                Job.objects.filter(pk=ticket.job_id).update(fault_mode=Job.Fault.TRANSIENT)
         self.wait(
             lambda: Job.objects.get(pk=ticket.job_id).state in {"succeeded", "failed"}, timeout
         )
@@ -122,7 +146,8 @@ class Command(BaseCommand):
             request_hash=action.request_hash,
             expected_job_version=action.expected_job_version,
         )
-        execute_retry(user, ticket.pk, action.pk, request_hash=action.request_hash)
+        if not options["maintenance"]:
+            execute_retry(user, ticket.pk, action.pk, request_hash=action.request_hash)
         self.wait(
             lambda: Action.objects.get(pk=action.pk).state in {"succeeded", "failed", "unknown"},
             timeout,
@@ -163,6 +188,7 @@ class Command(BaseCommand):
                     "verified_resolutions": 1,
                     "attempts": 2,
                     "replay_created_attempts": 0,
+                    "scheduled_recovery": options["maintenance"],
                 }
             )
         )

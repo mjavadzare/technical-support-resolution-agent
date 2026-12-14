@@ -1,0 +1,265 @@
+"""Real container acceptance, using only synthetic customer data and no model API."""
+
+import http.client
+import json
+import re
+import ssl
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+COMPOSE = [
+    "docker",
+    "compose",
+    "--env-file",
+    "deploy/production.env",
+    "-f",
+    "compose.production.yaml",
+]
+values = dict(line.split("=", 1) for line in Path("deploy/production.env").read_text().splitlines())
+report = {"release": values["RELEASE_ID"], "model_requests": 0, "checks": []}
+
+
+def compose(*arguments):
+    result = subprocess.run([*COMPOSE, *arguments], capture_output=True, text=True, check=False)
+    if result.returncode:
+        # Do not echo command/output: provisioning and database commands can contain secrets.
+        raise RuntimeError("Container command failed; inspect private service state.")
+    return result.stdout.strip()
+
+
+def command(*arguments):
+    return compose("exec", "-T", "web", "python", "manage.py", *arguments)
+
+
+def check(condition, name):
+    if not condition:
+        raise AssertionError(name)
+    report["checks"].append(name)
+    print("Passed:", name, flush=True)
+
+
+def wait(predicate, seconds=45):
+    deadline = time.monotonic() + seconds
+    while not predicate():
+        if time.monotonic() >= deadline:
+            raise RuntimeError("Acceptance wait timed out.")
+        time.sleep(1)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+compose(
+    "cp", "proxy:/data/caddy/pki/authorities/local/root.crt", "artifacts/production-local-ca.crt"
+)
+context = ssl.create_default_context(cafile="artifacts/production-local-ca.crt")
+opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
+
+
+def request(path, *, token=None, data=None, headers=None, method=None, http=False):
+    request_headers = dict(headers or {})
+    if token:
+        request_headers["Authorization"] = "Token " + token
+    base = "http://localhost:8080" if http else "https://localhost:8443"
+    req = urllib.request.Request(base + path, data=data, headers=request_headers, method=method)
+    try:
+        response = opener.open(req, timeout=10)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        return response.status, response.headers, response.read()
+
+
+check(
+    "no issues" in command("check", "--deploy", "--fail-level", "WARNING").lower(),
+    "deployment checks",
+)
+status, headers, _ = request("/", http=True)
+check(
+    status == 308 and headers["Location"].startswith("https://localhost:8443/"),
+    "HTTP redirects to TLS",
+)
+status, headers, shell = request("/")
+check(
+    status == 200
+    and "no-store" in headers["Cache-Control"]
+    and "max-age=3600" in headers["Strict-Transport-Security"],
+    "trusted TLS and secure shell headers",
+)
+assets = re.findall(rb'(?:src|href)="(/static/[^\"]+)"', shell)
+check(
+    len(assets) == 2
+    and all(
+        re.search(rb"\.[a-f0-9]{12}\.", asset) and request(asset.decode())[0] == 200
+        for asset in assets
+    ),
+    "manifest assets served by WhiteNoise",
+)
+check(
+    request("/", headers={"X-Forwarded-Proto": "http", "X-Forwarded-Host": "attacker.invalid"})[0]
+    == 200,
+    "proxy overwrites untrusted forwarded headers",
+)
+check(request("/", headers={"Host": "attacker.invalid"})[0] >= 400, "unknown Host rejected")
+check(request("/api/operator/me/")[0] == 401, "anonymous operator rejected")
+check(
+    request("/api/uploads/", data=b"x" * (2 * 1024 * 1024 + 1))[0] == 413, "oversize body rejected"
+)
+check(request("/health/operations/")[0] == 200, "maintenance and real worker healthy")
+
+
+def provision(username, organization):
+    path = f"/app/artifacts/{username}.json"
+    command(
+        "operator_access",
+        "create",
+        "--username",
+        username,
+        "--organization",
+        organization,
+        "--create-organization",
+        "--credentials-file",
+        path,
+    )
+    return json.loads(
+        compose(
+            "exec",
+            "-T",
+            "web",
+            "python",
+            "-c",
+            f"from pathlib import Path; print(Path('{path}').read_text())",
+        )
+    )["operator_token"]
+
+
+token = provision("ci-operator", "ci-primary")
+other_token = provision("ci-other", "ci-other")
+check(request("/api/operator/me/", token=token)[0] == 200, "provisioned operator authenticated")
+boundary = "resolve-ci-upload"
+csv = "record_id,category,amount\nr-001,books,20.00\nr-002,tools,10.00\n"
+body = (
+    f'--{boundary}\r\nContent-Disposition: form-data; name="message"\r\n\r\nProduction CI report\r\n--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="report.csv"\r\nContent-Type: text/csv\r\n\r\n{csv}\r\n--{boundary}--\r\n'
+).encode()
+status, _, result = request(
+    "/api/uploads/",
+    token=token,
+    data=body,
+    headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+)
+check(status == 201, "production upload accepted")
+uploaded = json.loads(result)
+job_path = f"/api/jobs/{uploaded['job_id']}/"
+report_path = job_path + "report/"
+wait(lambda: request(report_path, token=token)[0] == 200)
+payload = json.loads(request(report_path, token=token)[2])
+check(
+    payload["content"]["total_amount"] == "30.00" and payload["content"]["row_count"] == 2,
+    "real worker generated independently checked report",
+)
+check(request(job_path, token=other_token)[0] == 404, "cross-organization read rejected")
+# The proxy also caps streaming/chunked bodies, where Content-Length is absent.
+connection = http.client.HTTPSConnection("localhost", 8443, context=context, timeout=10)
+connection.request(
+    "POST",
+    "/api/uploads/",
+    body=iter([body, b"x" * (2 * 1024 * 1024)]),
+    headers={
+        "Authorization": "Token " + token,
+        "Content-Type": f"multipart/form-data; boundary={boundary}",
+    },
+    encode_chunked=True,
+)
+response = connection.getresponse()
+response.read()
+connection.close()
+check(response.status in {400, 413}, "streaming upload bounded")
+
+recovery = json.loads(
+    command(
+        "smoke_recovery", "--broker", "--maintenance", "--isolated-production", "--timeout", "60"
+    )
+)
+check(
+    recovery["scheduled_recovery"]
+    and recovery["verified_resolutions"] == 1
+    and recovery["attempts"] == 2
+    and recovery["replay_created_attempts"] == 0,
+    "scheduled approved retry verified once",
+)
+command("operator_access", "revoke", "--username", "ci-other")
+check(request("/api/operator/me/", token=other_token)[0] == 401, "revoked token rejected")
+
+# Stop writers, preserve web for trusted administration, and compare the complete persistent state.
+compose("stop", "maintenance", "worker", "proxy")
+before = json.loads(command("database_snapshot"))
+backup = compose("run", "--rm", "backup")
+directory = re.search(r"Backup ready: (/backups/backup-[a-zA-Z0-9]+)", backup).group(1)
+compose(
+    "run",
+    "--rm",
+    "-e",
+    f"BACKUP_DIRECTORY={directory}",
+    "-e",
+    "RESTORE_DATABASE=restore_ci_candidate",
+    "restore",
+)
+restored = json.loads(
+    compose(
+        "exec",
+        "-T",
+        "web",
+        "sh",
+        "-c",
+        'DATABASE_URL="${DATABASE_URL%/*}/restore_ci_candidate" python manage.py database_snapshot',
+    )
+)
+check(before == restored, "fresh-database restore preserves business/auth state digest and counts")
+# Independently check the known report after restore through the real ORM verifier.
+proof = compose(
+    "exec",
+    "-T",
+    "web",
+    "sh",
+    "-c",
+    'DATABASE_URL="${DATABASE_URL%/*}/restore_ci_candidate" python -c \'import django; django.setup(); from support.models import Ticket; from support.processing import verify_report; ticket=Ticket.objects.get(message="Production CI report"); proof=verify_report(ticket); assert proof.passed; assert proof.artifact.payload["content"]["total_amount"] == "30.00"; print("verified")\'',
+)
+check(proof == "verified", "restored report passes independent verification")
+check(before["counts"]["support.ModelCall"] == 0, "zero persisted model calls")
+# The guarded restore refuses an active database name before making any change.
+refused = subprocess.run(
+    [
+        *COMPOSE,
+        "run",
+        "--rm",
+        "-e",
+        f"BACKUP_DIRECTORY={directory}",
+        "-e",
+        "RESTORE_DATABASE=resolve_ci_candidate",
+        "restore",
+    ],
+    capture_output=True,
+    text=True,
+)
+check(refused.returncode != 0, "restore refuses active database target")
+compose("up", "-d", "worker", "maintenance", "proxy")
+wait(lambda: request("/health/operations/")[0] == 200)
+check(
+    request(report_path, token=token)[0] == 200,
+    "original candidate remains usable after restore drill",
+)
+Path("artifacts/production-smoke.json").write_text(json.dumps(report, indent=2) + "\n")
+print(
+    json.dumps(
+        {
+            "production_checks": len(report["checks"]),
+            "model_requests": 0,
+            "backup_restore": "passed",
+        }
+    )
+)
