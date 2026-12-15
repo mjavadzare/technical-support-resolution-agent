@@ -103,7 +103,8 @@ def retrieve(payload):
                 if (
                     len(line) > 500
                     or len(chunks) >= MAX_CHUNKS
-                    or len(canonical_bytes(chunks + [chunk])) > MAX_INPUT_BYTES
+                    or len(canonical_bytes({"untrusted_chunks": chunks + [chunk]}))
+                    > MAX_INPUT_BYTES
                 ):
                     truncated = True
                 else:
@@ -188,9 +189,9 @@ def extract(payload, provider=None):
         try:
             result["model_calls"] = provider.model_calls_per_step
             reply = provider.extract(chunks)
-            result["model_calls"], result["usage"] = reply.model_calls, reply.usage
             if type(reply.model_calls) is not int or reply.model_calls not in (0, 1):
                 raise ExtractionFailure("INVALID_OUTPUT")
+            result["model_calls"], result["usage"] = reply.model_calls, reply.usage
             if time.monotonic() - started > TIMEOUT:
                 raise ExtractionFailure("PROVIDER_TIMEOUT")
             proposed = reply.data

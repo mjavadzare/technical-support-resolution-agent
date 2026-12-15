@@ -4,12 +4,11 @@ The HTTP/browser workflow never instantiates this adapter. Development uses
 MockTransport; enabling paid clinical inference is a separate release decision.
 """
 
-import json
 from pathlib import Path
 
 from openai import APIError, APITimeoutError
 
-from clinical.contracts import ClinicalContractError, input_digest, strict_json
+from clinical.contracts import ClinicalContractError, canonical_bytes, input_digest, strict_json
 from clinical.evidence import FIELDS
 from clinical.extraction import MAX_OUTPUT_TOKENS, TIMEOUT, ExtractionFailure, ProviderReply
 from clinical.pipeline import source_digest
@@ -62,7 +61,7 @@ class OpenAIExtractionProvider:
             response = self.client.with_options(max_retries=0, timeout=TIMEOUT).responses.create(
                 model=self.model,
                 instructions=INSTRUCTIONS,
-                input=json.dumps({"untrusted_chunks": chunks}, ensure_ascii=False),
+                input=canonical_bytes({"untrusted_chunks": chunks}).decode("utf-8"),
                 text={
                     "format": {
                         "type": "json_schema",

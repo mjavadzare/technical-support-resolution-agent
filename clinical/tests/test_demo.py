@@ -15,14 +15,15 @@ from django.test import SimpleTestCase
 
 class ClinicalDemoTests(SimpleTestCase):
     def test_normal_application_profile_is_rejected_before_database_writes(self):
-        with patch("clinical.management.commands.clinical_demo.call_command") as migrate:
-            with self.assertRaisesRegex(CommandError, "clinical_demo_settings"):
-                call_command(
-                    "clinical_demo",
-                    output=Path("artifacts/must-not-be-created"),
-                    stdout=io.StringIO(),
-                )
-            migrate.assert_not_called()
+        for command in ["clinical_demo", "clinical_extract_demo"]:
+            with patch("clinical.management.commands.clinical_demo.call_command") as migrate:
+                with self.assertRaisesRegex(CommandError, "clinical_demo_settings"):
+                    call_command(
+                        command,
+                        output=Path("artifacts/must-not-be-created"),
+                        stdout=io.StringIO(),
+                    )
+                migrate.assert_not_called()
 
     def test_disposable_cli_preserves_application_canary_and_exports_no_credentials(self):
         with tempfile.TemporaryDirectory() as directory:

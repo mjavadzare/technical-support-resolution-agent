@@ -134,6 +134,16 @@ check(request("/", headers={"Host": "attacker.invalid"})[0] >= 400, "unknown Hos
 check(request("/api/operator/me/")[0] == 401, "anonymous operator rejected")
 check(request("/api/clinical/v1/me/")[0] == 404, "clinical sandbox unavailable in production")
 check(request("/clinical/")[0] == 404, "clinical browser unavailable in production")
+check(
+    request(
+        "/api/clinical/v1/packets/00000000-0000-4000-8000-000000000000/extractions/",
+        method="POST",
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+    )[0]
+    == 404,
+    "clinical extraction unavailable in production",
+)
 connection = http.client.HTTPSConnection("localhost", 8443, context=context, timeout=10)
 connection.putrequest("POST", "/api/uploads/")
 connection.putheader("Content-Length", str(2 * 1024 * 1024 + 1))

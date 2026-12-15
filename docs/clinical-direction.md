@@ -1,6 +1,6 @@
 # Clinical referral preparation: proposed next product phase
 
-Status: [C1](clinical-c1.md) and [C2](clinical-c2.md) are implemented as a synthetic-only domain/API and a separate local browser workspace. C3–C7 remain planned. No medical-quality result or patient deployment is established. The ordinary/production browser remains the support-resolution simulator, with clinical routes disabled.
+Status: [C1](clinical-c1.md), [C2](clinical-c2.md) and [C3](clinical-c3.md) are implemented as a synthetic-only domain/API, a separate local browser workspace and bounded source proposals. C4–C7 remain planned. The C3 model adapter is mocked; the runtime uses a local baseline with zero model calls. No medical-quality result or patient deployment is established. Ordinary/production profiles keep clinical routes disabled.
 
 ## Intended user and outcome
 

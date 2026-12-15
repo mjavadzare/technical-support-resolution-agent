@@ -80,7 +80,7 @@ Container CI exercises all profiles through the real worker with PostgreSQL and 
 
 ## Translation maintenance
 
-The original [catalog](../support/locales/messages.json) maps English source keys to fa/nl/de/ja, in that fixed order. The separate [Arabic catalog](../support/locales/ar.json) maps the same 419 English source keys to Arabic; loading rejects missing or extra keys. The merged runtime order is fa/nl/de/ja/ar. Product text is rendered with Django escaping or DOM textContent; user/model-authored text never enters the translator. Add every UI key in all five translations with identical named placeholders. Tests enforce catalog and placeholder coverage. Technical CLI diagnostics and machine keys stay English/canonical. For updated authored runbooks, publish a new revision rather than rewriting existing evidence.
+The original [catalog](../support/locales/messages.json) maps English source keys to fa/nl/de/ja, in that fixed order. The separate [Arabic catalog](../support/locales/ar.json) maps the same English source keys to Arabic; loading rejects missing or extra keys. C3 adds eight translated source-suggestion labels without rewriting the original 419 entries. The merged runtime order is fa/nl/de/ja/ar. Product text is rendered with Django escaping or DOM textContent; user/model-authored text never enters the translator. Add every UI key in all five translations with identical named placeholders. Tests enforce catalog and placeholder coverage. Technical CLI diagnostics and machine keys stay English/canonical. For updated authored runbooks, publish a new revision rather than rewriting existing evidence.
 
 ## Clinical packet compatibility
 

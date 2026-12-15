@@ -125,7 +125,7 @@ export async function verifyExtraction(run: Extraction, detail: ClinicalDetail) 
   const r = run.result, fail = () => { throw new Error("Inconsistent extraction context."); };
   if (run.packet_id !== detail.packet_id || run.expected_version !== detail.version || run.assessment_sha256 !== detail.assessment.assessment_sha256 || r.input_sha256 !== detail.input_sha256) fail();
   const {result_sha256, ...core} = r;
-  if (await digest(core) !== result_sha256 || await digest(r.chunks) !== r.retrieval_sha256 || new TextEncoder().encode(canonicalJSON(r.chunks)).length > 12000) fail();
+  if (await digest(core) !== result_sha256 || await digest(r.chunks) !== r.retrieval_sha256 || new TextEncoder().encode(canonicalJSON({untrusted_chunks:r.chunks})).length > 12000) fail();
   const chunkIds = new Set<string>();
   for (const chunk of r.chunks) {
     const doc = detail.packet.documents.find(doc => doc.document_id === chunk.document_id);
