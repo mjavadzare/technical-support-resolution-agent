@@ -159,3 +159,30 @@ class PacketExport(models.Model):
         if not self._state.adding:
             raise ValidationError("A packet export is immutable.")
         return super().save(*args, **kwargs)
+
+
+class ExtractionRun(models.Model):
+    """An immutable proposal; it confers no source-review or export permission."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    packet = models.ForeignKey(ReferralPacket, on_delete=models.PROTECT)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    request_sha256 = models.CharField(max_length=64)
+    expected_version = models.PositiveIntegerField()
+    assessment_sha256 = models.CharField(max_length=64)
+    result = models.JSONField()
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["packet", "requested_by", "request_id"],
+                name="clinical_unique_extraction_request",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("An extraction proposal is immutable.")
+        return super().save(*args, **kwargs)

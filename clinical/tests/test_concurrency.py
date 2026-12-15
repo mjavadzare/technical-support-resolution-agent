@@ -6,11 +6,13 @@ from uuid import uuid4
 from django.db import connection, connections
 from django.test import TransactionTestCase, override_settings
 
+from clinical.extraction_service import propose
 from clinical.fixtures import traceable_example
 from clinical.models import (
     AdministrativeReview,
     ClinicalOrganization,
     CoordinatorReview,
+    ExtractionRun,
     PacketExport,
     ReferralPacket,
 )
@@ -50,6 +52,17 @@ class ClinicalConcurrencyTests(TransactionTestCase):
         self.assertEqual(len({row.pk for row, _ in results}), 1)
         self.assertEqual(sum(created for _, created in results), 1)
         self.assertEqual(ReferralPacket.objects.count(), 1)
+
+    def test_same_extraction_request_serializes_one_run_without_changing_packet(self):
+        packet = self.traceable()
+        body = self.context(packet)
+        results = self.parallel(lambda: propose(self.coordinator, packet.pk, **body))
+        self.assertEqual(len({run.pk for run, _ in results}), 1)
+        self.assertEqual(sum(created for _, created in results), 1)
+        self.assertEqual(ExtractionRun.objects.count(), 1)
+        packet.refresh_from_db()
+        self.assertEqual(packet.version, 1)
+        self.assertFalse(CoordinatorReview.objects.exists())
 
     def test_same_clinician_completion_commits_one_review_and_one_version_transition(self):
         packet, _ = import_packet(

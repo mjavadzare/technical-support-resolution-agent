@@ -242,6 +242,24 @@ class SourceReviewView(ClinicalAPIView):
         return Response(packet_data(packet), status=201 if created else 200)
 
 
+class ExtractionView(ClinicalAPIView):
+    def post(self, request, packet_id):
+        from clinical.extraction_service import propose, run_data
+
+        membership_for(request.user, "coordinator")
+        body = envelope(
+            request.data,
+            [
+                "request_id",
+                "expected_version",
+                "input_sha256",
+                "assessment_sha256",
+            ],
+        )
+        run, created = propose(request.user, packet_id, **body)
+        return Response(run_data(run), status=201 if created else 200)
+
+
 class PacketExportView(ClinicalAPIView):
     def post(self, request, packet_id):
         membership_for(request.user, "clinician")
