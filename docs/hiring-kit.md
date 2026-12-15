@@ -4,23 +4,23 @@ Use these as project descriptions, not employment history. The owner should adap
 
 ## Project card
 
-**Resolve — evidence-grounded support automation**
+**Resolve — evidence-grounded support automation & bounded clinical referral workflow**
 
-Built a bounded agent integration and a durable CSV-report recovery workflow with scoped tools, operator approval, immutable input history and independent verification. Includes an English operator UI, deterministic evaluation, operational Docker/CI checks and a no-model reproducible reviewer demo.
+Built a bounded agent integration, durable CSV-report recovery workflow and a separate synthetic six-language clinical referral sandbox (C1–C7 engineering scope) with strict TypeScript/Zod API boundaries, scoped tools, dual-role human review, immutable history, offline evaluation harnesses, pinned FHIR R4 export/reconciliation and operational Docker/CI checks. Includes reproducible zero-model demos and drills.
 
-**Stack:** Python, Django/DRF, PostgreSQL, Celery, Redis, an OpenAI Responses adapter, Gunicorn, WhiteNoise, Caddy, Docker Compose and GitHub Actions. The agent adapter is implemented; no paid model experiment is claimed. See [why the loop is framework-independent](adr/0002-bounded-investigator.md).
+**Stack:** Python 3.13, Django/DRF, PostgreSQL, Celery, Redis, strict TypeScript/Zod/esbuild, JSON Schema Draft 2020-12, mocked OpenAI Responses & FHIR R4 (`4.0.1`) adapters, Gunicorn, WhiteNoise, Caddy, Docker Compose and GitHub Actions. No paid model experiment or clinical readiness is claimed. See [why the loop is framework-independent](adr/0002-bounded-investigator.md).
 
 ## Resume bullets: Applied AI Engineer
 
-- Built a bounded support-investigation agent with typed tools, evidence-linked decisions, policy-checked proposals and persisted model-call/context telemetry; separated model recommendations from application approval and verification.
-- Developed an independent evaluation harness and rules baseline scoring 45/45 on authored development/validation cases; preserved a separate unused holdout and explicit live-model evaluation gates.
-- Ran 135 paired context-encoding trials across 45 authored cases: zero semantic changes and 0.80% fewer cumulative synthetic context bytes, with token/cost benefits left unclaimed pending live measurements.
+- Built a bounded support-investigation agent and a separate synthetic clinical referral extraction/review workflow across six languages (`en`/`fa`/`nl`/`de`/`ja`/`ar`, including Persian/Arabic RTL and Unicode code-point citation offsets), keeping agent proposals strictly isolated from human approval and export authority.
+- Designed independent offline evaluation harnesses and paired regression gates: support rules baseline (45/45 on dev/validation, separate unused holdout), clinical C4 source-context follow-up resolving 18/96 observed critical cases with zero lost supported fields (explicitly reporting retrieval coverage falling 93.02% → 83.72%), and a separately-versioned 36-case v2 adversarial challenge suite quantifying both resilience invariants (72/72) and open inline-paraphrase/narrative recall gaps.
+- Ran 135 paired context-encoding trials across 45 authored cases (zero semantic changes, 0.80% fewer cumulative synthetic context bytes) and built hash-bound offline verification protocols for C5 multilingual human review (`not_collected`) and C7 supervised validation (`not_started`) with explicit safety-stop and governance gates.
 
 ## Resume bullets: AI Software Engineer
 
-- Implemented approved retries and corrected-input workflows in Django/PostgreSQL/Celery, with durable dispatch intent, immutable inputs, version-bound authorization, replay safety and unknown-outcome reconciliation.
-- Built an English operator workspace for evidence review, separate approval/execution, verified reports, corrected-file history and append-only operator feedback.
-- Validated a Docker operational candidate through 33 acceptance checks covering trusted local TLS, real-worker recovery, scoped access/revocation and actual fresh-database backup/restore; added a disposable one-command reviewer demo.
+- Implemented approved retries, immutable corrected inputs, version-bound authorization, replay safety and unknown-outcome reconciliation in Django/PostgreSQL/Celery, plus strict TypeScript/Zod browser contracts tested against real Django API responses.
+- Built a pinned FHIR R4 (`4.0.1`) synthetic referral export adapter (`ServiceRequest`/`DocumentReference`/`Provenance`) enforcing zero external attachment URL fetches, durable persisted export dispatch/reconciliation without duplicate POSTs, host-admin token create/rotate/revoke lifecycle (invalidating in-flight signed download cookies) and append-only redacted audit trails.
+- Hardened a Docker production candidate with trusted local TLS, real-worker recovery, scoped access/revocation, fresh-database backup/restore and disabled clinical-route (`404`) enforcement, alongside one-command isolated zero-model showcase and operational drills.
 
 When mentioning test counts, cite the source release and distinguish local skipped PostgreSQL checks from the PostgreSQL CI suite. Do not translate test coverage into a reliability percentage or production SLO.
 

@@ -50,3 +50,15 @@ CI now enforces both engineering checks and publishes the complete report. Quali
 Fresh regression tests cover 36 header/footer combinations across six languages, quotations/fences, mixed passages, fullwidth headings, names containing incidental marker words, safe documents alongside old attachments, subject mismatch, denied-source provider output, fingerprint changes, legacy replay and all-abstention failure. Real API-to-TypeScript checks include 78 ordinary/legacy/corrupted envelopes and twelve excluded-source/forged-decision cases, alongside the existing sixty C2 cases. Browser acceptance uses separate fictional QA packets; no participant feedback is synthesized.
 
 Next work remains qualified annotation and language review, followed by measured narrative/source-role improvements with newly authored regression cases. A semantic model or richer document-role metadata should be compared under the same evidence/budget rules; a phrase filter does not close that gap.
+
+## Separately versioned v2 adversarial challenge diagnostic
+
+[clinical/evaluation/challenge_v2.py](../clinical/evaluation/challenge_v2.py) adds 36 separately-versioned adversarial cases (6 templates x 6 languages) without modifying frozen C4 v1:
+
+- **Verified resilience invariants (18 cases / 72 known fields):** entity names containing incidental marker words (`incidental-qualifier-entity`), eligible letters paired with superseded attachments (`safe-doc-alongside-excluded-attachment`) and astral/RTL mixed Unicode spans (`bidi-unicode-inline-spans`) pass with 0 critical errors and 72/72 supported fields.
+- **Honestly surfaced open baseline gaps (18 cases):** paraphrased inline obsolescence (`inline-paraphrase-obsolete`) exposes 6/6 critical cases (24 unsupported assertions) because the heading-only filter does not parse prose; two-sentence prose (`narrative-multi-sentence`) and mixed valid+quoted documents (`mixed-valid-plus-quoted-doc`) safely abstain with 0 critical errors and 0/24 recall each.
+
+~~~powershell
+.venv/Scripts/python.exe -X utf8 -m clinical.evaluation.challenge_v2 --plan
+.venv/Scripts/python.exe -X utf8 -m clinical.evaluation.challenge_v2 --output artifacts/clinical-challenge-v2-NEW --fail-on-resilience-regression
+~~~
