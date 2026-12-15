@@ -186,3 +186,124 @@ class ExtractionRun(models.Model):
         if not self._state.adding:
             raise ValidationError("An extraction proposal is immutable.")
         return super().save(*args, **kwargs)
+
+
+class ClinicalCredentialEvent(models.Model):
+    class Operation(models.TextChoices):
+        CREATED = "created"
+        ROTATED = "rotated"
+        REVOKED = "revoked"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(ClinicalOrganization, on_delete=models.PROTECT)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    role = models.CharField(max_length=16, choices=ClinicalMembership.Role.choices)
+    operation = models.CharField(max_length=16, choices=Operation.choices)
+    token_sha256_prefix = models.CharField(max_length=12, default="")
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        indexes = [models.Index(fields=["organization", "created_at"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(role__in=["coordinator", "clinician"]),
+                name="clinical_credential_valid_role",
+            ),
+            models.CheckConstraint(
+                condition=Q(operation__in=["created", "rotated", "revoked"]),
+                name="clinical_credential_valid_op",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("A clinical credential event is append-only.")
+        return super().save(*args, **kwargs)
+
+
+class FhirExportDispatch(models.Model):
+    class State(models.TextChoices):
+        PENDING = "pending"
+        UNKNOWN_OUTCOME = "unknown_outcome"
+        DELIVERED = "delivered"
+        RECONCILED_EXISTING = "reconciled_existing"
+        FAILED = "failed"
+
+    TERMINAL_STATES = frozenset({"delivered", "reconciled_existing"})
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(ClinicalOrganization, on_delete=models.PROTECT)
+    export = models.OneToOneField(
+        PacketExport, on_delete=models.PROTECT, related_name="fhir_dispatch"
+    )
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    target_base_url = models.CharField(max_length=255)
+    bundle_sha256 = models.CharField(max_length=64)
+    idempotency_key = models.CharField(max_length=64, unique=True)
+    state = models.CharField(max_length=24, choices=State.choices, default=State.PENDING)
+    attempts = models.PositiveIntegerField(default=0)
+    last_http_status = models.PositiveSmallIntegerField(null=True, blank=True)
+    server_bundle_id = models.CharField(max_length=120, blank=True)
+    last_error_code = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    updated_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        indexes = [models.Index(fields=["organization", "state", "created_at"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    state__in=[
+                        "pending",
+                        "unknown_outcome",
+                        "delivered",
+                        "reconciled_existing",
+                        "failed",
+                    ]
+                ),
+                name="clinical_fhir_dispatch_valid_state",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            original = type(self).objects.get(pk=self.pk)
+            frozen = (
+                "organization_id",
+                "export_id",
+                "requested_by_id",
+                "target_base_url",
+                "bundle_sha256",
+                "idempotency_key",
+            )
+            if any(getattr(original, field) != getattr(self, field) for field in frozen):
+                raise ValidationError("A FHIR export dispatch identity is immutable.")
+            if original.state in self.TERMINAL_STATES and (
+                self.state != original.state
+                or self.server_bundle_id != original.server_bundle_id
+                or self.attempts != original.attempts
+            ):
+                raise ValidationError("A completed FHIR export dispatch is immutable.")
+        return super().save(*args, **kwargs)
+
+
+class ClinicalAuditEvent(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(ClinicalOrganization, on_delete=models.PROTECT)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT
+    )
+    actor_role = models.CharField(max_length=16, blank=True)
+    event_type = models.CharField(max_length=48)
+    packet = models.ForeignKey(ReferralPacket, null=True, blank=True, on_delete=models.PROTECT)
+    export = models.ForeignKey(PacketExport, null=True, blank=True, on_delete=models.PROTECT)
+    metadata = models.JSONField(default=dict)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        indexes = [models.Index(fields=["organization", "created_at"])]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("A clinical audit event is append-only.")
+        return super().save(*args, **kwargs)
