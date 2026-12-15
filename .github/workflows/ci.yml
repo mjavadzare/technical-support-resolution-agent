@@ -73,8 +73,10 @@ jobs:
           python -m clinical.evaluation.language_review --plan
           python -m clinical.evaluation.language_review --output artifacts/ci-clinical-c5
           python -c "import json; r=json.load(open('artifacts/ci-clinical-c5/report.json')); assert r['selected_languages']==['en','fa','nl','de','ja','ar']; assert r['model_calls']==r['network_calls']==0; assert r['gates']['software_multilingual_parity'] is True; assert all(r['per_language'][l]['human_review']['status']=='not_collected' for l in r['selected_languages']); assert r['gates']['c5_human_review_complete'] is False; assert r['promotion_eligible'] is False; print('C5 multilingual parity verified; human language review remains uncollected')"
-      - name: Verify C6 FHIR R4 profile contracts and mocked reconciliation without network calls
-        run: python -m clinical.fhir_r4 --check
+      - name: Verify C6 FHIR R4 profile contracts, durable reconciliation and access-lifecycle drill
+        run: |
+          python -m clinical.fhir_r4 --check
+          python manage.py clinical_c6_drill --settings=support_agent.clinical_demo_settings --output artifacts/ci-clinical-c6
       - name: Evaluate the rules baseline without consuming holdout
         run: |
           python manage.py migrate --noinput --settings=support_agent.evaluation_settings
@@ -119,6 +121,13 @@ jobs:
         with:
           name: clinical-c5-${{ github.sha }}
           path: artifacts/ci-clinical-c5
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clinical-c6-${{ github.sha }}
+          path: artifacts/ci-clinical-c6
           if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-artifact@v4

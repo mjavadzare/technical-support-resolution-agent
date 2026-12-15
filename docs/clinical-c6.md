@@ -1,6 +1,6 @@
-# C6 (stage 1): pinned FHIR R4 synthetic export adapter and reconciliation
+# C6: pinned FHIR R4 export adapter, durable reconciliation and operational access controls
 
-Status: offline pinned **FHIR R4 (`4.0.1`)** mapping, Draft 2020-12 profile validation, a scoped clinician-only export endpoint and a mocked sandbox reconciliation client are implemented. Live FHIR test-server integration, full operational access-lifecycle drills and C7 supervised clinical validation remain open. Clinical routes remain disabled (`404`) in ordinary and production profiles.
+Status: pinned **FHIR R4 (`4.0.1`)** synthetic referral mapping, Draft 2020-12 profile validation, durable persisted dispatch/reconciliation (`FhirExportDispatch`), clinical credential lifecycle (`clinical_access create|rotate|revoke`), append-only redacted operational audit logs (`ClinicalAuditEvent`, `GET /api/clinical/v1/audit/`) and an isolated operational recovery drill (`clinical_c6_drill`) are implemented. Live external FHIR test-server integration and C7 supervised clinical validation remain open. Clinical routes remain disabled (`404`) in ordinary and production profiles.
 
 ## Pinned resource mapping (`4.0.1`)
 
@@ -33,11 +33,16 @@ The outer envelope (`clinical-fhir-r4-export-v1`) declares `conformance_claim: "
   - 0 matches → retries `POST` once using the identical deterministic `X-Idempotency-Key`.
   - >1 matches → fails closed (`FhirSandboxError`).
 
+- **Durable export dispatch & reconciliation (`clinical/operations.py`, `FhirExportDispatch`):** persists one dispatch record per immutable `PacketExport` bound to `target_base_url`, `bundle_sha256` and unique `idempotency_key`. Post-commit timeouts persist `unknown_outcome`; any subsequent `execute_fhir_dispatch` or `reconcile_fhir_dispatch` call reconciles before retrying, prevents duplicate POSTs, and freezes terminal states (`delivered`, `reconciled_existing`).
+- **Clinical credential lifecycle (`manage.py clinical_access`):** host-admin CLI supporting `create`, `rotate` and `revoke` for scoped clinical principals (`coordinator`/`clinician`) without ever printing tokens to stdout or overwriting credential files (`O_CREAT | O_EXCL`, `0o600`). Rotating a clinical token immediately invalidates both the previous API token and any in-flight signed export download cookie (`ExportCookieAuthentication`). Revoking blocks API access while preserving immutable packets, reviews, exports, dispatches and audit logs.
+- **Append-only redacted audit trail (`ClinicalAuditEvent`, `GET /api/clinical/v1/audit/`):** organization-scoped, `Cache-Control: no-store`, hidden (`404`) when `CLINICAL_SANDBOX_ENABLED` is `False`, and restricted to allowlisted scalar metadata keys that reject tokens, bearer headers and narrative document text.
+
 ## Offline verification
 
-Runs across all six languages with zero Django database access, zero model calls and mocked HTTP transport (`httpx.MockTransport`):
+Runs across all six languages and exercises the isolated C6 operational drill with zero real database mutation, zero model calls and mocked HTTP transport (`httpx.MockTransport`):
 
 ~~~powershell
 .venv/Scripts/python.exe -X utf8 -m clinical.fhir_r4 --check
-.venv/Scripts/python.exe -X utf8 manage.py test clinical.tests.test_fhir_r4 --verbosity 2
+.venv/Scripts/python.exe -X utf8 manage.py clinical_c6_drill --settings=support_agent.clinical_demo_settings --output artifacts/c6-drill-NEW
+.venv/Scripts/python.exe -X utf8 manage.py test clinical.tests.test_fhir_r4 clinical.tests.test_c6_operations --verbosity 2
 ~~~
