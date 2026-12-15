@@ -39,6 +39,7 @@ For the interactive UI, follow the [four-case operator demo](docs/operator-works
 | C2 reference validation | 294 Python tests, 10 Node tests, five-language automated browser exercise and an actual checksummed native browser download; production/container results and limits in [the validation record](docs/clinical-c2-validation.md) |
 | Arabic extension | Six-language support and clinical workflows, 298 Python tests, 11 Node tests, 42 production-container checks and an actual Arabic browser download; [source-specific validation](docs/arabic-validation.md) |
 | Clinical C3 extraction | Bounded local retrieval, mocked model adapter, immutable proposals and explicit staging; 309 Python tests, 42 extraction DTO cases, 92 demo checks and 43 production-container checks; [validation](docs/clinical-c3-validation.md); no live-model or clinical-quality claim |
+| Clinical C4 evaluation | Separate 96-case / 16-template provisional corpus in six languages, independent semantic/source graders and hash-bound reports; original baseline has 18 critical cases, so quality/promotion gates remain closed; [rubric and reproduction](docs/clinical-c4.md) |
 | Context experiment | 135 paired trials / 270 replays, zero semantic changes, 0.80% fewer cumulative synthetic context bytes; [reference](evaluation/reports/context-json-v1/README.md); no measured token/cost saving |
 
 ```mermaid

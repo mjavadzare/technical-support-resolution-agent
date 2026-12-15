@@ -54,7 +54,7 @@ def source_identity(allow_dirty=False):
     }
 
 
-def review_metrics(raw, dataset_sha256, results_sha256, case_ids):
+def review_metrics(raw, dataset_sha256, rubric_sha256, results_sha256, case_ids):
     if raw is None:
         return {
             "status": "not_collected",
@@ -65,9 +65,11 @@ def review_metrics(raw, dataset_sha256, results_sha256, case_ids):
         }
     require(
         isinstance(raw, dict)
-        and set(raw) == {"review_version", "dataset_sha256", "results_sha256", "events"}
+        and set(raw)
+        == {"review_version", "dataset_sha256", "rubric_sha256", "results_sha256", "events"}
         and raw["review_version"] == "administrative-observations-v1"
         and raw["dataset_sha256"] == dataset_sha256
+        and raw["rubric_sha256"] == rubric_sha256
         and raw["results_sha256"] == results_sha256
         and isinstance(raw["events"], list)
         and 0 < len(raw["events"]) <= 384,
@@ -169,7 +171,11 @@ def evaluate(dataset, splits=("dev", "validation"), *, extractor=None, reviews=N
             for template in dict.fromkeys(c["template_id"] for c in selected)
         },
         "reviewer_overrides": review_metrics(
-            reviews, dataset.sha256, result_hash, {c["id"] for c in selected}
+            reviews,
+            dataset.sha256,
+            input_digest(dataset.rubric),
+            result_hash,
+            {c["id"] for c in selected},
         ),
         "gates": {
             "zero_observed_critical_errors": summary["critical_cases"] == 0,
@@ -192,6 +198,7 @@ def write_report(output, report):
     observations = {
         "review_version": "administrative-observations-v1",
         "dataset_sha256": report["dataset_sha256"],
+        "rubric_sha256": report["rubric_sha256"],
         "results_sha256": report["results_sha256"],
         "events": [],
     }

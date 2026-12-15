@@ -240,6 +240,7 @@ class ClinicalEvaluationTests(SimpleTestCase):
         raw = {
             "review_version": "administrative-observations-v1",
             "dataset_sha256": "d",
+            "rubric_sha256": "q",
             "results_sha256": "r",
             "events": [
                 {"case_id": "case-a", "field": field, "decision": decision}
@@ -248,12 +249,13 @@ class ClinicalEvaluationTests(SimpleTestCase):
                 )
             ],
         }
-        result = review_metrics(raw, "d", "r", ids)
+        result = review_metrics(raw, "d", "q", "r", ids)
         self.assertEqual(result["overrides"], 2)
         self.assertEqual(result["override_rate"], 2 / 3)
         self.assertFalse(result["qualified_review_established"])
         for mutate in (
             lambda r: r.update(results_sha256="other"),
+            lambda r: r.update(rubric_sha256="other"),
             lambda r: r["events"].append(r["events"][0]),
             lambda r: r["events"][0].update(case_id="unselected"),
             lambda r: r.update(events=[]),
@@ -261,7 +263,7 @@ class ClinicalEvaluationTests(SimpleTestCase):
             broken = copy.deepcopy(raw)
             mutate(broken)
             with self.assertRaises(ValueError):
-                review_metrics(broken, "d", "r", ids)
+                review_metrics(broken, "d", "q", "r", ids)
 
     def test_cli_ignores_credentials_and_database_and_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:

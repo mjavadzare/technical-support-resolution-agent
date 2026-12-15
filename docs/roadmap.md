@@ -112,3 +112,7 @@ Requested after Phase 10: English plus Persian, Dutch, German and Japanese acros
 Public visibility, licensing and an actual recorded public demo remain owner/publication decisions. The repository stays private. The package does not invent user feedback or live-model measurements to close earlier gates.
 
 No release is described as production-proven before real operation has been observed. Broader ticket integrations, autonomous approvals, multi-agent decomposition, and advanced anomaly detection require a later decision informed by pilot findings.
+
+## Clinical C4 evaluation infrastructure
+
+[C4](clinical-c4.md) now provides a separate provisional corpus, independent semantic/source graders, per-language/template reports and bound optional reviewer observations. The original baseline has critical semantic failures; quality remains blocked. Qualified annotation/native-language review and the clinical C4 exit are still open. C5–C7 and support participant/hosting/live-model gates are unchanged.
