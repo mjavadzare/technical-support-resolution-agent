@@ -144,6 +144,17 @@ check(
     == 404,
     "clinical extraction unavailable in production",
 )
+check(
+    request(
+        "/api/clinical/v1/packets/00000000-0000-4000-8000-000000000000/export/fhir-r4/",
+        method="POST",
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+    )[0]
+    == 404,
+    "clinical FHIR R4 export unavailable in production",
+)
+check(request("/api/clinical/v1/audit/")[0] == 404, "clinical audit unavailable in production")
 connection = http.client.HTTPSConnection("localhost", 8443, context=context, timeout=10)
 connection.putrequest("POST", "/api/uploads/")
 connection.putheader("Content-Length", str(2 * 1024 * 1024 + 1))

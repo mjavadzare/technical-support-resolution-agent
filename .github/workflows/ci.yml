@@ -68,6 +68,11 @@ jobs:
         run: |
           python -m clinical.evaluation --output artifacts/ci-clinical-c4 --reference docs/evidence/clinical-c4-v1/report.json --fail-on-critical --fail-on-regression
           python -c "import json; r=json.load(open('artifacts/ci-clinical-c4/report.json')); assert r['summary']['cases']==96; assert r['independent_template_clusters']==16; assert r['model_calls']==r['network_calls']==0; assert r['comparison']['engineering_non_regression']; assert r['promotion_eligible'] is False; assert r['gates']['qualified_annotation_review'] is False; print('Paired engineering check passed; clinical promotion remains blocked')"
+      - name: Run separately-versioned v2 adversarial challenge diagnostics without model calls
+        run: |
+          python -m clinical.evaluation.challenge_v2 --plan
+          python -m clinical.evaluation.challenge_v2 --output artifacts/ci-clinical-c4-challenge-v2 --fail-on-resilience-regression
+          python -c "import json; r=json.load(open('artifacts/ci-clinical-c4-challenge-v2/report.json')); assert r['overall']['cases']==36; assert r['frozen_v1_untouched'] is True; assert r['gates']['resilience_invariants_passed'] is True; assert r['gates']['open_gaps_honestly_reported'] is True; assert r['promotion_eligible'] is False; print('v2 challenge resilience passed; open narrative/inline gaps transparently reported')"
       - name: Verify C5 multilingual review packages and honest uncollected human review status
         run: |
           python -m clinical.evaluation.language_review --plan
@@ -119,6 +124,13 @@ jobs:
         with:
           name: clinical-c4-${{ github.sha }}
           path: artifacts/ci-clinical-c4
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clinical-c4-challenge-v2-${{ github.sha }}
+          path: artifacts/ci-clinical-c4-challenge-v2
           if-no-files-found: ignore
           retention-days: 14
       - uses: actions/upload-artifact@v4
