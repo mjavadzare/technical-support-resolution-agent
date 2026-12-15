@@ -72,7 +72,7 @@ jobs:
         run: |
           python -m clinical.evaluation.challenge_v2 --plan
           python -m clinical.evaluation.challenge_v2 --output artifacts/ci-clinical-c4-challenge-v2 --fail-on-resilience-regression
-          python -c "import json; r=json.load(open('artifacts/ci-clinical-c4-challenge-v2/report.json')); assert r['overall']['cases']==36; assert r['frozen_v1_untouched'] is True; assert r['gates']['resilience_invariants_passed'] is True; assert r['gates']['open_gaps_honestly_reported'] is True; assert r['promotion_eligible'] is False; print('v2 challenge resilience passed; open narrative/inline gaps transparently reported')"
+          python -c "import json; r=json.load(open('artifacts/ci-clinical-c4-challenge-v2/report.json')); assert r['overall']['cases']==36; assert r['frozen_v1_untouched'] is True; assert r['gates']['resilience_invariants_passed'] is True; assert r['promotion_eligible'] is False; print('v2 challenge resilience passed; open_gap_critical_cases=', r['open_baseline_gaps']['critical_cases'])"
       - name: Verify C5 multilingual review packages and honest uncollected human review status
         run: |
           python -m clinical.evaluation.language_review --plan

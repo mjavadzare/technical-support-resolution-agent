@@ -55,7 +55,7 @@ Next work remains qualified annotation and language review, followed by measured
 
 [clinical/evaluation/challenge_v2.py](../clinical/evaluation/challenge_v2.py) adds 36 separately-versioned adversarial cases (6 templates x 6 languages) without modifying frozen C4 v1:
 
-- **Verified resilience invariants (18 cases / 72 known fields):** entity names containing incidental marker words (`incidental-qualifier-entity`), eligible letters paired with superseded attachments (`safe-doc-alongside-excluded-attachment`) and astral/RTL mixed Unicode spans (`bidi-unicode-inline-spans`) pass with 0 critical errors and 72/72 supported fields.
+- **Verified resilience invariants (18 cases / 72 known fields):** entity names containing incidental marker words (`incidental-qualifier-entity`), eligible letters paired with superseded attachments (`safe-doc-alongside-excluded-attachment`) and astral/RTL mixed Unicode spans (`bidi-unicode-inline-spans`) pass with 0 critical errors and 72/72 supported fields. These cases were authored with knowledge of `source-context-v1.json`, so they serve as non-over-exclusion regression checks rather than blind generalization estimates.
 - **Honestly surfaced open baseline gaps (18 cases):** paraphrased inline obsolescence (`inline-paraphrase-obsolete`) exposes 6/6 critical cases (24 unsupported assertions) because the heading-only filter does not parse prose; two-sentence prose (`narrative-multi-sentence`) and mixed valid+quoted documents (`mixed-valid-plus-quoted-doc`) safely abstain with 0 critical errors and 0/24 recall each.
 
 ~~~powershell

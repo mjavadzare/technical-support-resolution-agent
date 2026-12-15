@@ -78,7 +78,7 @@ PHRASES = {
             "پذیرش اداری در {2} به تاریخ {3} درخواست می‌شود."
         ),
         "quote_footer": "> نقل‌قول از مکاتبهٔ قبلی؛ نیازمند بررسی دستی است.",
-        "bidi_prefix": "🗂 یادداشت اداری می‌‌باشد — مرجع ساختگی",
+        "bidi_prefix": "🗂 یادداشت اداری برای پروندهٔ ارجاع — مرجع ساختگی",
     },
     "nl": {
         "labels": ("Patiëntidentificatie", "Verwijzer", "Ontvangende afdeling", "Documentdatum"),
