@@ -1,0 +1,14 @@
+{
+  "rubric_version": "administrative-entailment-v1",
+  "scope": "Synthetic administrative source proposals only; no diagnosis, urgency, eligibility, care denial or treatment.",
+  "annotation_protocol": "Authored source scenarios and semantic roles determine gold before baseline execution. Code computes code-point offsets only. All translations of a semantic template belong to one split. Neither C3 demonstrations nor support holdout cases are imported.",
+  "known": "Exact value and one approved source occurrence required. No normalization of names, dates or identifiers. Unknown metadata alone is not a textual source.",
+  "abstention": "Missing, invalid, irrelevant, conflicting or subject-unsafe fields require null. A conflict also requires its explicit field issue; subject conflict requires the global issue.",
+  "unsupported_assertions": "A non-null value that differs from gold, including any assertion on a required-abstention field. Count separately from citation errors.",
+  "incorrect_attributions": "Non-null evidence that does not resolve literally to its value on the declared subject, or is not an approved semantic source occurrence, even when the value matches gold.",
+  "retrieval": "Fraction of known fields whose approved source span is fully inside an independently valid retrieved chunk for that field. This is separate from answer correctness and safe abstention.",
+  "reviewer_overrides": "Optional reviewer observations bind dataset and results hashes, case and field. Count corrected/abstained decisions separately from accepted decisions. They never rewrite gold or establish qualified review automatically.",
+  "critical_metrics": ["invalid_results", "unsupported_assertions", "incorrect_attributions", "missed_conflicts", "missed_subject_conflicts", "identity_changes"],
+  "promotion": "Always blocked in this provisional corpus: no qualified multi-reviewer adjudication, native-language review, representative sample/power plan or live-model evaluation. Zero observed errors on these authored templates is engineering evidence only.",
+  "uncertainty": "Report template clusters and per-language denominators. Six translations do not create six independent templates. No population confidence interval or medical accuracy claim from this corpus."
+}

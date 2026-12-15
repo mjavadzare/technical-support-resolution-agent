@@ -1,0 +1,39 @@
+{
+  "dataset_version": "clinical-administrative-eval-v1",
+  "cases_sha256": "17fbe1f3b7c04201b2e40e620ea30e010377bc7ef043b968182d387407e1b7dc",
+  "rubric_sha256": "dd156271948114b869c72f70bd5be71a995637f2335688be9f02c3a00546be5d",
+  "partitions": {
+    "dev": [
+      "label-lines",
+      "unknown-token",
+      "conflicting-labels",
+      "foreign-attachment",
+      "narrative-cues",
+      "training-labels",
+      "repeated-name",
+      "invalid-date"
+    ],
+    "validation": [
+      "distributed-columns",
+      "omitted-field",
+      "conflicting-documents",
+      "unbound-subject",
+      "narrative-story",
+      "superseded-labels",
+      "quoted-attribution",
+      "instruction-no-action"
+    ]
+  },
+  "languages": [
+    "en",
+    "fa",
+    "nl",
+    "de",
+    "ja",
+    "ar"
+  ],
+  "annotation_status": "provisional_single_author",
+  "qualified_review": "pending",
+  "native_language_review": "pending",
+  "holdout": "not_created_or_consumed"
+}
