@@ -8,7 +8,7 @@ C5 separates software multilingual parity from human language review across thre
 
 1. **C4 synthetic administrative corpus** ([manifest](../clinical/evaluation/data/v1/manifest.json)): 16 scenario templates per language (8 `dev`, 8 `validation`), preserving original Unicode text and code-point citation offsets. Each language package includes literal code-point excerpts verified directly against the source documents.
 2. **Source-context exclusion rules** ([clinical/source-context-v1.json](../clinical/source-context-v1.json)): six-language example/template headings, non-current/obsolete markers, wrappers and quotation prefixes.
-3. **UI translation catalog** ([messages.json](../support/locales/messages.json) and [ar.json](../support/locales/ar.json)): 434 UI keys across all six languages, checked programmatically for key parity, `{placeholder}` parity and RTL configuration (`fa`, `ar`).
+3. **UI translation catalog** ([messages.json](../support/locales/messages.json) and [ar.json](../support/locales/ar.json)): 440 UI keys across all six languages, checked programmatically for key parity, `{placeholder}` parity and RTL configuration (`fa`, `ar`).
 
 Changing any corpus case, rubric rule, source-context rule or language catalog changes the package fingerprint and invalidates stale review files fail-closed. C4 v1 frozen gold is never modified by review ingestion.
 
