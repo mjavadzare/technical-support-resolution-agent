@@ -12,6 +12,7 @@ async function main() {
       if (schema === "extractionSchema") await schemas.verifyExtraction(parsed, schemas.clinicalDetailSchema.parse(detail));
       if (schema === "clinicalFhirExportSchema") await schemas.verifyFhirExport(parsed, schemas.clinicalDetailSchema.parse(detail));
       if (schema === "clinicalAuditListSchema") schemas.verifyAuditList(parsed, schemas.clinicalIdentitySchema.parse(identity));
+      if (schema === "clinicalGovernanceSchema") await schemas.verifyGovernance(parsed);
       valid = true;
     } catch { /* Never echo source text, credentials or response values. */ }
     if (valid === rejects) failures.push(name);

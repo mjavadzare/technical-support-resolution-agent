@@ -321,3 +321,72 @@ class ClinicalFrontendTests(TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
         self.assertEqual(json.loads(result.stdout)["checked"], 26)
+
+    def test_real_governance_dashboard_response_matches_typescript_and_rejects_forgery(self):
+        with override_settings(CLINICAL_SANDBOX_ENABLED=False):
+            self.assertEqual(self.client.get(ROOT + "governance/").status_code, 404)
+
+        self.client.credentials()
+        self.assertEqual(self.client.get(ROOT + "governance/").status_code, 401)
+
+        self.login(self.coordinator)
+        self.assertEqual(self.client.get(ROOT + "governance/?unexpected=1").status_code, 400)
+        coord_resp = self.client.get(ROOT + "governance/")
+        self.assertEqual(coord_resp.status_code, 200)
+        self.assertIn("no-store", coord_resp["Cache-Control"])
+
+        self.login(self.clinician)
+        clin_resp = self.client.get(ROOT + "governance/")
+        self.assertEqual(clin_resp.status_code, 200)
+        gov = clin_resp.data
+        self.assertEqual(gov, coord_resp.data)
+        self.assertFalse(gov["promotion_eligible"])
+        self.assertEqual(gov["model_calls_in_http_runtime"], 0)
+        self.assertEqual(gov["evidence"]["c5_multilingual"]["ui_key_count"], 455)
+        self.assertEqual(gov["safety_case"]["hazards_total"], 12)
+        self.assertEqual(gov["safety_case"]["partial_known_gap_hazards"], ["HAZ-05"])
+
+        cases = [{"name": "governance-valid", "schema": "clinicalGovernanceSchema", "data": gov}]
+        for label, mutate in [
+            ("bad-checksum", lambda x: x.update(governance_sha256="0" * 64)),
+            ("forged-promotion", lambda x: x.update(promotion_eligible=True)),
+            ("forged-model-call", lambda x: x.update(model_calls_in_http_runtime=1)),
+            (
+                "forged-patient-use",
+                lambda x: x["evidence"]["c7_supervised_study"].update(
+                    real_patient_use_authorized=True
+                ),
+            ),
+            (
+                "forged-remote-url",
+                lambda x: x["evidence"]["c6_fhir_r4"].update(external_attachment_urls_allowed=True),
+            ),
+            ("forged-hazard-count", lambda x: x["safety_case"].update(hazards_total=11)),
+            ("hidden-open-gap", lambda x: x["safety_case"].update(partial_known_gap_hazards=[])),
+            (
+                "forged-open-promotion-gate",
+                lambda x: x["open_gates"].update(clinical_promotion="open"),
+            ),
+        ]:
+            forged = copy.deepcopy(gov)
+            mutate(forged)
+            cases.append(
+                {
+                    "name": f"governance-{label}",
+                    "schema": "clinicalGovernanceSchema",
+                    "data": forged,
+                    "rejects": True,
+                }
+            )
+        result = subprocess.run(
+            [NODE, "frontend/check-clinical-contract.cjs"],
+            cwd=settings.BASE_DIR,
+            input=json.dumps(cases),
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
+        self.assertEqual(json.loads(result.stdout)["checked"], 9)
