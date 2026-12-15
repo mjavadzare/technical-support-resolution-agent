@@ -241,7 +241,7 @@ class Command(BaseCommand):
             "# "
             + text("Source suggestions", options["language"])
             + "\n\n"
-            + text("Draft suggestions only. No review has been recorded.", options["language"])
+            + text("Draft suggestions only. Generating them does not record a review.", options["language"])
             + "\n\nThe proposals require a separate correction and both role reviews before export. "
             + "This report records automated synthetic acceptance, not human or medical evaluation.\n\n"
             + f"Source: {identity['revision']}\n\nChecks passed: {report['checks_passed']}; languages: {len(report['cases'])}; model/network calls: 0.\n",

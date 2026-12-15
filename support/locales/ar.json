@@ -423,7 +423,7 @@
   "Find source suggestions": "ابحث عن اقتراحات من المصادر",
   "Add suggestions to draft": "أضف الاقتراحات إلى المسودة",
   "Suggested source": "المصدر المقترح",
-  "Draft suggestions only. No review has been recorded.": "هذه اقتراحات أولية فقط. لم تُسجّل أي مراجعة.",
-  "Some fields need manual clarification. No review has been recorded.": "تحتاج بعض الحقول إلى توضيح يدوي. لم تُسجّل أي مراجعة.",
-  "Inspect suggested source": "افحص المصدر المقترح"
+  "Inspect suggested source": "افحص المصدر المقترح",
+  "Draft suggestions only. Generating them does not record a review.": "هذه اقتراحات أولية فقط. لا يؤدي إنشاؤها إلى تسجيل مراجعة.",
+  "Some fields need manual clarification. Generating suggestions does not record a review.": "تحتاج بعض الحقول إلى توضيح يدوي. لا يؤدي إنشاء الاقتراحات إلى تسجيل مراجعة."
 }

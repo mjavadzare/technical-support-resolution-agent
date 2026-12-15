@@ -2543,22 +2543,22 @@
     "Vorgeschlagene Quelle",
     "候補の出典"
   ],
-  "Draft suggestions only. No review has been recorded.": [
-    "این‌ها فقط پیشنهادهای پیش‌نویس هستند؛ هنوز هیچ بازبینی ثبت نشده است.",
-    "Alleen conceptsuggesties. Er is geen controle vastgelegd.",
-    "Nur Entwurfsvorschläge. Es wurde keine Prüfung erfasst.",
-    "下書きの候補です。確認記録はまだ登録されていません。"
-  ],
-  "Some fields need manual clarification. No review has been recorded.": [
-    "بعضی اطلاعات به روشن‌سازی دستی نیاز دارند؛ هنوز هیچ بازبینی ثبت نشده است.",
-    "Sommige velden vereisen handmatige verduidelijking. Er is geen controle vastgelegd.",
-    "Einige Felder müssen manuell geklärt werden. Es wurde keine Prüfung erfasst.",
-    "一部の項目は手動での確認が必要です。確認記録はまだ登録されていません。"
-  ],
   "Inspect suggested source": [
     "بررسی منبع پیشنهادی",
     "Voorgestelde bron bekijken",
     "Vorgeschlagene Quelle ansehen",
     "候補の出典を確認"
+  ],
+  "Draft suggestions only. Generating them does not record a review.": [
+    "این‌ها فقط پیشنهادهای پیش‌نویس هستند؛ تولید آن‌ها بازبینی ثبت نمی‌کند.",
+    "Alleen conceptsuggesties. Het genereren ervan legt geen controle vast.",
+    "Nur Entwurfsvorschläge. Ihre Erstellung erfasst keine Prüfung.",
+    "下書きの候補です。候補の生成によって確認記録が登録されることはありません。"
+  ],
+  "Some fields need manual clarification. Generating suggestions does not record a review.": [
+    "بعضی اطلاعات به روشن‌سازی دستی نیاز دارند؛ تولید پیشنهاد بازبینی ثبت نمی‌کند.",
+    "Sommige velden vereisen handmatige verduidelijking. Het genereren van suggesties legt geen controle vast.",
+    "Einige Felder müssen manuell geklärt werden. Das Erstellen von Vorschlägen erfasst keine Prüfung.",
+    "一部の項目は手動での確認が必要です。候補の生成によって確認記録が登録されることはありません。"
   ]
 }

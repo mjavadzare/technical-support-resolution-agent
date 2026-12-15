@@ -153,7 +153,7 @@ function showSuggestion(field: Field) {
 }
 function renderExtraction() {
   el.suggestions.replaceChildren();
-  el.extractionStatus.textContent = extraction ? t(extraction.result.status === "proposal" ? "Draft suggestions only. No review has been recorded." : "Some fields need manual clarification. No review has been recorded.") : "";
+  el.extractionStatus.textContent = extraction ? t(extraction.result.status === "proposal" ? "Draft suggestions only. Generating them does not record a review." : "Some fields need manual clarification. Generating suggestions does not record a review.") : "";
   if (!extraction) return;
   for (const field of fields) {
     const suggestion = extraction.result.suggestions[field], wrapper = node("div");
