@@ -226,6 +226,18 @@ def write_report(output, report):
         "Reviewer overrides are uncollected unless explicitly supplied and hash-bound. Populate events with case_id, field and decision (accepted/corrected/abstained) in a copy of review-template.json, then rerun with --reviews and a fresh output directory. Observations do not certify reviewer qualifications or change gold.",
         "",
     ]
+    if "comparison" in report:
+        comparison = report["comparison"]
+        lines.extend(
+            [
+                "Paired reference: " + comparison["reference_revision"],
+                "",
+                f"Resolved critical cases: {comparison['resolved_critical_cases']}; new critical cases: {comparison['new_critical_cases']}; lost supported fields: {comparison['lost_supported_fields']}; retrieved known-field delta: {comparison['retrieved_gold_delta']}.",
+                "",
+                "This is a visible development regression comparison. A passing engineering check does not establish clinical quality or independent validation.",
+                "",
+            ]
+        )
     (output / "report.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 

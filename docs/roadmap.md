@@ -115,4 +115,4 @@ No release is described as production-proven before real operation has been obse
 
 ## Clinical C4 evaluation infrastructure
 
-[C4](clinical-c4.md) now provides a separate provisional corpus, independent semantic/source graders, per-language/template reports and bound optional reviewer observations. The original baseline has critical semantic failures; quality remains blocked. Qualified annotation/native-language review and the clinical C4 exit are still open. C5–C7 and support participant/hosting/live-model gates are unchanged.
+[C4](clinical-c4.md) now provides a separate provisional corpus, independent semantic/source graders, per-language/template reports and bound optional reviewer observations. The [source-context follow-up](clinical-source-context.md) resolves the eighteen original critical cases on the fixed visible corpus, with no lost supported fields and a documented retrieval reduction. Qualified annotation/native-language review and the clinical C4 exit are still open. C5–C7 and support participant/hosting/live-model gates are unchanged.

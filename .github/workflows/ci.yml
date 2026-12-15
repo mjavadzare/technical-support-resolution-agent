@@ -64,10 +64,10 @@ jobs:
         run: python manage.py clinical_demo --settings=support_agent.clinical_demo_settings --output artifacts/ci-clinical --language en
       - name: Reproduce bounded clinical extraction and separate review gates without model calls
         run: python manage.py clinical_extract_demo --settings=support_agent.clinical_demo_settings --output artifacts/ci-clinical-c3 --language en
-      - name: Measure provisional clinical baseline quality without model calls or application state
+      - name: Check clinical source-context regressions without model calls or application state
         run: |
-          python -m clinical.evaluation --output artifacts/ci-clinical-c4
-          python -c "import json; r=json.load(open('artifacts/ci-clinical-c4/report.json')); assert r['summary']['cases']==96; assert r['independent_template_clusters']==16; assert r['model_calls']==r['network_calls']==0; assert r['promotion_eligible'] is False; assert r['gates']['qualified_annotation_review'] is False; print('Provisional baseline measured; clinical promotion remains blocked')"
+          python -m clinical.evaluation --output artifacts/ci-clinical-c4 --reference docs/evidence/clinical-c4-v1/report.json --fail-on-critical --fail-on-regression
+          python -c "import json; r=json.load(open('artifacts/ci-clinical-c4/report.json')); assert r['summary']['cases']==96; assert r['independent_template_clusters']==16; assert r['model_calls']==r['network_calls']==0; assert r['comparison']['engineering_non_regression']; assert r['promotion_eligible'] is False; assert r['gates']['qualified_annotation_review'] is False; print('Paired engineering check passed; clinical promotion remains blocked')"
       - name: Evaluate the rules baseline without consuming holdout
         run: |
           python manage.py migrate --noinput --settings=support_agent.evaluation_settings

@@ -1,6 +1,6 @@
 # C4: provisional administrative extraction evaluation
 
-The independent evaluation infrastructure is implemented. Qualified annotation review, native-language review and representative clinical evaluation remain open; C4's clinical exit is not complete. The current baseline fails the provisional semantic rubric. Clinical routes remain disabled in ordinary/production profiles.
+The independent evaluation infrastructure is implemented. Qualified annotation review, native-language review and representative clinical evaluation remain open; C4's clinical exit is not complete. The original baseline failed the provisional semantic rubric. A [source-context follow-up](clinical-source-context.md) removes the eighteen observed critical cases while retaining supported answers; narrative/retrieval limitations remain. Clinical routes remain disabled in ordinary/production profiles.
 
 ## Dataset and annotation boundary
 
