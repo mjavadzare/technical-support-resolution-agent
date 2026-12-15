@@ -78,7 +78,7 @@ class ClinicalLanguageReviewTests(SimpleTestCase):
         self.assertEqual(planned["languages"], list(LANGUAGES))
         self.assertEqual(planned["rtl_languages"], ["ar", "fa"])
         self.assertEqual(planned["cases_per_language"], dict.fromkeys(LANGUAGES, 16))
-        self.assertEqual(planned["ui_catalog_keys"], 434)
+        self.assertEqual(planned["ui_catalog_keys"], 440)
         self.assertTrue(planned["ui_placeholder_parity_ok"])
         self.assertEqual(planned["human_review_status"], "not_collected")
         self.assertEqual(planned["model_calls"], 0)

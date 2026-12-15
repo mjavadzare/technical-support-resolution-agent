@@ -246,3 +246,78 @@ class ClinicalFrontendTests(TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
         self.assertEqual(json.loads(result.stdout)["checked"], 60)
+
+    def test_real_fhir_r4_export_and_audit_responses_match_typescript_and_reject_forgery(self):
+        cases = []
+        for language in ["en", "fa", "nl", "de", "ja", "ar"]:
+            data = self.completed(language)
+            fhir_resp = self.action(data, "export/fhir-r4", self.export_body(data))
+            self.assertEqual(fhir_resp.status_code, 201, fhir_resp.data)
+            fhir_data = fhir_resp.data
+            cases.append(
+                {
+                    "name": language + "-fhir",
+                    "schema": "clinicalFhirExportSchema",
+                    "data": fhir_data,
+                    "detail": data,
+                }
+            )
+            for label, mutate in [
+                ("bad-hash", lambda x: x.update(bundle_sha256="0" * 64)),
+                (
+                    "remote-url",
+                    lambda x: x["bundle"]["entry"][1]["resource"]["content"][0][
+                        "attachment"
+                    ].update(url="https://evil.example/doc.pdf"),
+                ),
+                (
+                    "active-order",
+                    lambda x: x["bundle"]["entry"][0]["resource"].update(
+                        status="active", intent="order"
+                    ),
+                ),
+            ]:
+                forged = copy.deepcopy(fhir_data)
+                mutate(forged)
+                cases.append(
+                    {
+                        "name": f"{language}-fhir-{label}",
+                        "schema": "clinicalFhirExportSchema",
+                        "data": forged,
+                        "detail": data,
+                        "rejects": True,
+                    }
+                )
+        me = self.client.get(ROOT + "me/").data
+        audit = self.client.get(ROOT + "audit/").data
+        cases.append(
+            {
+                "name": "audit-valid",
+                "schema": "clinicalAuditListSchema",
+                "data": audit,
+                "identity": me,
+            }
+        )
+        cross_org = copy.deepcopy(audit)
+        cross_org["results"][0]["organization_id"] = "00000000-0000-4000-8000-000000000000"
+        cases.append(
+            {
+                "name": "audit-cross-org",
+                "schema": "clinicalAuditListSchema",
+                "data": cross_org,
+                "identity": me,
+                "rejects": True,
+            }
+        )
+        result = subprocess.run(
+            [NODE, "frontend/check-clinical-contract.cjs"],
+            cwd=settings.BASE_DIR,
+            input=json.dumps(cases),
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
+        self.assertEqual(json.loads(result.stdout)["checked"], 26)
