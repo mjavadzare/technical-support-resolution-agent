@@ -417,5 +417,13 @@
   "Prepare reviewed packet": "جهّز الملف المُراجع",
   "Download JSON snapshot": "نزّل نسخة JSON",
   "Snapshot ready with both reviews and its checksum. Use the download link.": "النسخة جاهزة مع المراجعتين وبصمتها. استخدم رابط التنزيل.",
-  "Snapshot ready. Use the download link within 60 seconds, or prepare it again.": "النسخة جاهزة. استخدم رابط التنزيل خلال ٦٠ ثانية أو جهّزها مجددًا."
+  "Snapshot ready. Use the download link within 60 seconds, or prepare it again.": "النسخة جاهزة. استخدم رابط التنزيل خلال ٦٠ ثانية أو جهّزها مجددًا.",
+  "Source suggestions": "اقتراحات موثقة بالمصادر",
+  "Find draft fields in the saved documents. Review each source before adding suggestions to a correction.": "ابحث عن حقول مقترحة في المستندات المحفوظة. راجع كل مصدر قبل إضافة الاقتراحات إلى تصحيح.",
+  "Find source suggestions": "ابحث عن اقتراحات من المصادر",
+  "Add suggestions to draft": "أضف الاقتراحات إلى المسودة",
+  "Suggested source": "المصدر المقترح",
+  "Draft suggestions only. No review has been recorded.": "هذه اقتراحات أولية فقط. لم تُسجّل أي مراجعة.",
+  "Some fields need manual clarification. No review has been recorded.": "تحتاج بعض الحقول إلى توضيح يدوي. لم تُسجّل أي مراجعة.",
+  "Inspect suggested source": "افحص المصدر المقترح"
 }

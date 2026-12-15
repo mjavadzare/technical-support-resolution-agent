@@ -37,6 +37,14 @@
             <section class="card"><h2 data-i18n="Administrative fields">{% tr "Administrative fields" %}</h2><p class="muted" data-i18n="Source links require an exact text match. This does not verify medical meaning.">{% tr "Source links require an exact text match. This does not verify medical meaning." %}</p><div id="fields"></div></section>
             <section class="card source"><h2 data-i18n="Original source">{% tr "Original source" %}</h2><p id="source-label"></p><pre id="source-text" dir="auto"></pre></section>
           </div>
+          <section class="card">
+            <h2 data-i18n="Source suggestions">{% tr "Source suggestions" %}</h2>
+            <p data-i18n="Find draft fields in the saved documents. Review each source before adding suggestions to a correction.">{% tr "Find draft fields in the saved documents. Review each source before adding suggestions to a correction." %}</p>
+            <button id="extract" data-i18n="Find source suggestions">{% tr "Find source suggestions" %}</button>
+            <p id="extraction-status" role="status" aria-live="polite"></p>
+            <div id="suggestions"></div>
+            <button id="stage-suggestions" hidden data-i18n="Add suggestions to draft">{% tr "Add suggestions to draft" %}</button>
+          </section>
           <section class="card"><h2 data-i18n="Documents in this version">{% tr "Documents in this version" %}</h2><p class="muted" data-i18n="Edits are saved only as a new version. Original documents and previous reviews remain available.">{% tr "Edits are saved only as a new version. Original documents and previous reviews remain available." %}</p><div id="documents"></div></section>
           <section class="card">
             <h2 data-i18n="Human review">{% tr "Human review" %}</h2><div id="reviews"></div>

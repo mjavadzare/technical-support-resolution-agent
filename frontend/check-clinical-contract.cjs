@@ -9,6 +9,7 @@ async function main() {
       const parsed = schemas[schema].parse(data);
       if (schema === "clinicalDetailSchema") await schemas.verifyClinicalDetail(parsed);
       if (schema === "clinicalExportSchema") await schemas.verifyExport(parsed, schemas.clinicalDetailSchema.parse(detail));
+      if (schema === "extractionSchema") await schemas.verifyExtraction(parsed, schemas.clinicalDetailSchema.parse(detail));
       valid = true;
     } catch { /* Never echo source text, credentials or response values. */ }
     if (valid === rejects) failures.push(name);

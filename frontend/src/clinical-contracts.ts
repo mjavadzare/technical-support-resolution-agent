@@ -95,6 +95,53 @@ export const clinicalDetailSchema = row.extend({
   if ((v.state === "administratively_complete") !== (r !== null) || v.export_available !== Boolean(v.is_current && cr && r)) fail();
 });
 export type ClinicalDetail = z.infer<typeof clinicalDetailSchema>;
+export const extractionSchema = z.strictObject({
+  run_id: id, packet_id: id, expected_version: version, assessment_sha256: hash,
+  result: z.strictObject({
+    schema_version: z.literal("administrative-extraction-v1"), classification: z.literal("synthetic"),
+    input_sha256: hash, provider: z.literal("literal-label-baseline"), provider_fingerprint: hash,
+    implementation_sha256: hash, retrieval_sha256: hash, result_sha256: hash,
+    chunks: z.array(z.strictObject({
+      chunk_id: z.string().max(100), document_id: documentId, document_sha256: hash,
+      start: number, end: version, text: z.string().max(1000), fields: z.array(z.enum(fields)).min(1).max(4),
+    })).max(12),
+    suggestions: z.record(z.enum(fields), z.strictObject({
+      value: z.string().min(1).max(240), evidence: citation,
+    }).nullable()),
+    status: z.enum(["proposal", "manual_review"]),
+    issues: z.array(z.strictObject({
+      code: z.enum(["SUBJECT_CONFLICT", "RETRIEVAL_LIMIT", "NO_RETRIEVED_SOURCES", "UNKNOWN_FIELD", "CONFLICTING_VALUES", "INVALID_OUTPUT", "UNSUPPORTED_SOURCE", "PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE", "PROVIDER_REFUSAL", "INCOMPLETE_OUTPUT"]),
+      field: z.enum(fields).nullable(),
+    })).max(8),
+    model_calls: z.literal(0), usage: z.null(), clinical_validity: z.literal("not_assessed"),
+    bounds: z.strictObject({
+      max_chunks: z.literal(12), max_input_bytes: z.literal(12000), max_model_calls: z.literal(1),
+      timeout_seconds: z.literal(5), max_output_tokens: z.literal(900),
+    }),
+  }),
+});
+export type Extraction = z.infer<typeof extractionSchema>;
+export async function verifyExtraction(run: Extraction, detail: ClinicalDetail) {
+  const r = run.result, fail = () => { throw new Error("Inconsistent extraction context."); };
+  if (run.packet_id !== detail.packet_id || run.expected_version !== detail.version || run.assessment_sha256 !== detail.assessment.assessment_sha256 || r.input_sha256 !== detail.input_sha256) fail();
+  const {result_sha256, ...core} = r;
+  if (await digest(core) !== result_sha256 || await digest(r.chunks) !== r.retrieval_sha256 || new TextEncoder().encode(canonicalJSON(r.chunks)).length > 12000) fail();
+  const chunkIds = new Set<string>();
+  for (const chunk of r.chunks) {
+    const doc = detail.packet.documents.find(doc => doc.document_id === chunk.document_id);
+    if (!doc || chunkIds.has(chunk.chunk_id) || chunk.start >= chunk.end || chunk.end > [...doc.text].length || [...chunk.text].length > 500 || [...doc.text].slice(chunk.start, chunk.end).join("") !== chunk.text || await digest(doc) !== chunk.document_sha256 || doc.patient_reference !== detail.packet.patient.synthetic_id) fail();
+    chunkIds.add(chunk.chunk_id);
+  }
+  for (const field of fields) {
+    const suggestion = r.suggestions[field];
+    if (!suggestion) continue;
+    const c = suggestion.evidence, doc = detail.packet.documents.find(doc => doc.document_id === c.document_id);
+    if (!doc || await digest(doc) !== c.document_sha256 || c.start >= c.end || c.end > [...doc.text].length || [...suggestion.value].length > 120 || [...doc.text].slice(c.start, c.end).join("") !== suggestion.value || doc.patient_reference !== detail.packet.patient.synthetic_id || !r.chunks.some(chunk => chunk.document_id === c.document_id && chunk.fields.includes(field) && chunk.start <= c.start && c.end <= chunk.end)) fail();
+    if (field === "patient_id" && suggestion.value !== detail.packet.patient.synthetic_id) fail();
+    if (field === "authored_on" && !z.iso.date().safeParse(suggestion.value).success) fail();
+  }
+  if ((r.status === "proposal") !== (r.issues.length === 0 && fields.every(field => r.suggestions[field] !== null))) fail();
+}
 export const clinicalExportSchema = z.strictObject({
   export_id: id, packet_id: id, body_sha256: hash,
   download_url: z.string().regex(/^\/api\/clinical\/v1\/downloads\/[a-f0-9-]{36}\/$/),

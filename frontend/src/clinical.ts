@@ -5,6 +5,7 @@ import {
   clinicalDetailSchema, clinicalExportSchema, clinicalIdentitySchema, clinicalQueueSchema,
   canonicalJSON, digest, fields, fieldValues, verifyClinicalDetail, verifyExport,
   type ClinicalDetail, type ClinicalIdentity, type Evidence, type Field, type Packet,
+  extractionSchema, verifyExtraction, type Extraction,
 } from "./clinical-contracts";
 
 function element<T extends HTMLElement>(id: string, tag: { new(...args: never[]): T }): T {
@@ -32,6 +33,8 @@ const el = {
   export: element("export", HTMLButtonElement), exportResult: element("export-result", HTMLElement),
   discard: element("discard", HTMLButtonElement),
   download: element("download-export", HTMLAnchorElement),
+  extract: element("extract", HTMLButtonElement), stage: element("stage-suggestions", HTMLButtonElement),
+  extractionStatus: element("extraction-status", HTMLElement), suggestions: element("suggestions", HTMLElement),
 };
 const locale = createResolveLocale(decode(catalogSchema, JSON.parse(element("locale-catalog", HTMLScriptElement).textContent ?? "")));
 const t = locale.t;
@@ -54,6 +57,7 @@ let session = new AbortController(), languageSequence = 0;
 let downloadURL: string | null = null;
 const choices = new Map<Field, string | null>(), faults = new Set<string>(), requests = new Map<string, string>();
 let shownField: Field | null = null;
+let extraction: Extraction | null = null, shownSuggestion: Field | null = null, stagedEvidence: Evidence | null = null;
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
   const result = document.createElement(tag);
   if (text !== undefined) result.textContent = text;
@@ -77,6 +81,10 @@ function controls() {
   el.complete.disabled = blocked || dirty || !note || !el.ack.checked || !d?.workflow.coordinator_review || Boolean(d.review);
   el.export.disabled = blocked || dirty || !d?.export_available;
   el.download.hidden = !downloadURL || blocked || dirty || !d?.export_available;
+  el.extract.hidden = !coordinator;
+  el.extract.disabled = blocked || dirty;
+  el.stage.hidden = !coordinator || !extraction;
+  el.stage.disabled = blocked || dirty || !extraction || !fields.some(field => extraction?.result.suggestions[field]);
   el.refresh.disabled = busy || dirty; el.previous.disabled = busy || dirty || offset === 0; el.next.disabled = busy || dirty || offset + 10 >= total;
   el.discard.hidden = !coordinator; el.discard.disabled = busy || !dirty;
   el.comment.disabled = busy || !d?.is_current; el.ack.disabled = busy || dirty || !d?.is_current;
@@ -115,6 +123,7 @@ function resetDraft(value: ClinicalDetail) {
   detail = value; draft = structuredClone(value.packet); dirty = false; shownField = null; choices.clear();
   fields.forEach(field => choices.set(field, value.assessment.traceability.evidence[field]?.document_id ?? null));
   el.comment.value = ""; el.ack.checked = false; el.exportResult.textContent = "";
+  extraction = null; shownSuggestion = null; stagedEvidence = null;
 }
 function clearDownload(nextURL?: string) {
   if (downloadURL && downloadURL !== nextURL) {
@@ -123,7 +132,7 @@ function clearDownload(nextURL?: string) {
   downloadURL = null; el.download.hidden = true; el.download.removeAttribute("href");
 }
 function showSource(field: Field) {
-  shownField = field; const d = detail, citation = d?.assessment.traceability.evidence[field];
+  shownSuggestion = null; shownField = field; const d = detail, citation = d?.assessment.traceability.evidence[field];
   el.sourceText.replaceChildren();
   const doc = d?.packet.documents.find(item => item.document_id === citation?.document_id);
   if (!doc || !citation || !d) { el.sourceLabel.textContent = t("No accepted source link"); return; }
@@ -131,7 +140,31 @@ function showSource(field: Field) {
   const points = [...doc.text];
   el.sourceText.append(document.createTextNode(points.slice(0, citation.start).join("")), node("mark", points.slice(citation.start, citation.end).join("")), document.createTextNode(points.slice(citation.end).join("")));
 }
-function changed() { dirty = true; el.ack.checked = false; controls(); el.step.textContent = t("Save a corrected version before reviewing. Both reviews will restart."); }
+function changed() { dirty = true; stagedEvidence = null; el.ack.checked = false; controls(); el.step.textContent = t("Save a corrected version before reviewing. Both reviews will restart."); }
+function showSuggestion(field: Field) {
+  const suggestion = extraction?.result.suggestions[field], d = detail;
+  if (!suggestion || !d) return;
+  shownSuggestion = field; shownField = null;
+  const c = suggestion.evidence, doc = d.packet.documents.find(doc => doc.document_id === c.document_id);
+  if (!doc) return;
+  const points = [...doc.text];
+  el.sourceLabel.textContent = t("Suggested source") + " · " + t(labels[field]) + " · " + doc.document_id + " · " + locale.number(c.start) + "–" + locale.number(c.end);
+  el.sourceText.replaceChildren(document.createTextNode(points.slice(0, c.start).join("")), node("mark", points.slice(c.start, c.end).join("")), document.createTextNode(points.slice(c.end).join("")));
+}
+function renderExtraction() {
+  el.suggestions.replaceChildren();
+  el.extractionStatus.textContent = extraction ? t(extraction.result.status === "proposal" ? "Draft suggestions only. No review has been recorded." : "Some fields need manual clarification. No review has been recorded.") : "";
+  if (!extraction) return;
+  for (const field of fields) {
+    const suggestion = extraction.result.suggestions[field], wrapper = node("div");
+    wrapper.append(node("p", t(labels[field]) + ": " + (suggestion?.value ?? t("Unknown source"))));
+    if (suggestion) {
+      const button = node("button", t("Inspect suggested source"));
+      button.onclick = () => showSuggestion(field); wrapper.append(button);
+    }
+    el.suggestions.append(wrapper);
+  }
+}
 function renderDetail() {
   const d = detail, p = draft;
   el.detail.hidden = !d; el.empty.hidden = Boolean(d);
@@ -184,7 +217,9 @@ function renderDetail() {
   el.reviews.replaceChildren();
   if (d.workflow.coordinator_review) el.reviews.append(node("p", t("Coordinator review") + ": " + d.workflow.coordinator_review.comment));
   if (d.review) el.reviews.append(node("p", t("Clinician administrative review") + ": " + d.review.comment));
-  if (shownField) showSource(shownField);
+  renderExtraction();
+  if (shownSuggestion) showSuggestion(shownSuggestion);
+  else if (shownField) showSource(shownField);
   else { el.sourceLabel.textContent = t("Choose Inspect accepted source beside a field."); el.sourceText.replaceChildren(); }
   controls();
 }
@@ -211,7 +246,7 @@ async function openPacket(id: string) {
     await verifyClinicalDetail(value);
     if (captured !== epoch || request !== sequence) return;
     if (value.packet_id !== id) throw new Error(t("Refresh the packet and check your access."));
-    faults.delete("detail"); faults.delete("export"); resetDraft(value); message("Packet loaded.");
+    faults.delete("detail"); faults.delete("export"); faults.delete("extraction"); resetDraft(value); message("Packet loaded.");
     el.queue.querySelectorAll<HTMLElement>("button").forEach(button => button.setAttribute("aria-current", String(button.dataset["packetId"] === value.packet_id)));
   } catch (error) {
     if (captured === epoch && request === sequence) { faults.add("detail"); handle(error); }
@@ -232,6 +267,11 @@ async function draftEvidence(p: Packet): Promise<Evidence> {
   for (const field of fields) {
     const doc = p.documents.find(doc => doc.document_id === choices.get(field)), value = values[field];
     if (!doc || value === null) continue;
+    const staged = stagedEvidence?.[field];
+    if (staged) {
+      if (staged.document_id !== doc.document_id || staged.document_sha256 !== await digest(doc) || [...doc.text].slice(staged.start, staged.end).join("") !== value) throw new Error(t("The selected source must contain the exact field value."));
+      evidence[field] = staged; continue;
+    }
     const position = doc.text.indexOf(value);
     if (position < 0) throw new Error(t("The selected source must contain the exact field value."));
     const start = [...doc.text.slice(0, position)].length;
@@ -276,6 +316,8 @@ function disconnect() {
   epoch++; sequence++; session.abort(); session = new AbortController();
   token = ""; identity = null; detail = null; draft = null; dirty = busy = false; offset = total = 0;
   shownField = null;
+  extraction = null; shownSuggestion = null; stagedEvidence = null;
+  el.suggestions.replaceChildren(); el.extractionStatus.textContent = "";
   choices.clear(); faults.clear(); requests.clear(); el.token.value = ""; el.comment.value = ""; el.ack.checked = false;
   el.queue.replaceChildren(); el.fields.replaceChildren(); el.documents.replaceChildren(); el.reviews.replaceChildren(); el.sourceText.replaceChildren();
   for (const item of [el.identity, el.title, el.state, el.step, el.historyNote, el.history, el.issues, el.sourceLabel, el.page]) item.replaceChildren();
@@ -311,6 +353,33 @@ el.save.onclick = () => { if (!el.save.disabled) void mutate("revisions"); };
 el.accept.onclick = () => { if (!el.accept.disabled) void mutate("source-review"); };
 el.complete.onclick = () => { if (!el.complete.disabled) void mutate("complete"); };
 el.export.onclick = () => { if (!el.export.disabled) void mutate("export"); };
+el.extract.onclick = () => {
+  const d = detail, captured = epoch, request = sequence;
+  if (!d || el.extract.disabled) return;
+  busy = true; controls();
+  void (async () => {
+    try {
+      const ctx = context(d), body = {...ctx, request_id: requestId("extract:" + d.packet_id, ctx)};
+      const value = await api("packets/" + d.packet_id + "/extractions/", extractionSchema, "extraction", body);
+      await verifyExtraction(value, d);
+      if (captured !== epoch || request !== sequence || detail?.packet_id !== d.packet_id) return;
+      faults.delete("extraction"); extraction = value; renderDetail();
+    } catch (error) { if (captured === epoch) { faults.add("extraction"); handle(error); } }
+    finally { if (captured === epoch) { busy = false; renderDetail(); controls(); } }
+  })();
+};
+el.stage.onclick = () => {
+  if (!draft || !extraction || el.stage.disabled) return;
+  clearDownload(); changed();
+  stagedEvidence = {patient_id:null, referrer:null, receiving_service:null, authored_on:null};
+  for (const field of fields) {
+    const suggestion = extraction.result.suggestions[field];
+    if (!suggestion) continue;
+    if (field !== "patient_id") draft.referral[field] = suggestion.value;
+    choices.set(field, suggestion.evidence.document_id); stagedEvidence[field] = suggestion.evidence;
+  }
+  renderDetail();
+};
 el.language.onchange = () => {
   const language = languageSchema.parse(el.language.value), captured = epoch, request = ++languageSequence;
   void (async () => {

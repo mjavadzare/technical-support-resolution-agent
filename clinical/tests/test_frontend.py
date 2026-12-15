@@ -7,6 +7,7 @@ from unittest import skipUnless
 from django.conf import settings
 from django.test import TestCase, override_settings
 
+from clinical.tests import test_extraction as extraction_helpers
 from clinical.tests import test_workflow as helpers
 from clinical.tests.test_api import ROOT
 
@@ -26,6 +27,70 @@ class ClinicalFrontendTests(TestCase):
     completed = helpers.TraceableWorkflowTests.completed
     export_body = helpers.TraceableWorkflowTests.export_body
     replacement_body = helpers.TraceableWorkflowTests.replacement_body
+
+    def test_extraction_responses_resolve_against_real_sources_and_detect_corruption(self):
+        cases = []
+        for language in ["en", "fa", "nl", "de", "ja", "ar"]:
+            row, data = extraction_helpers.ExtractionAPITests.create(self, language)
+            self.login(self.coordinator)
+            body = self.export_body(data)
+            response = self.client.post(
+                ROOT + f"packets/{row.pk}/extractions/", body, format="json"
+            )
+            self.assertEqual(response.status_code, 201, response.data)
+            value = response.data
+            cases.append(
+                {"name": language, "schema": "extractionSchema", "data": value, "detail": data}
+            )
+            for name, mutate in [
+                ("hash", lambda x: x["result"].update(result_sha256="0" * 64)),
+                ("source", lambda x: x["result"]["chunks"][0].update(text="fabricated")),
+                (
+                    "value",
+                    lambda x: x["result"]["suggestions"]["referrer"].update(value="unsupported"),
+                ),
+                ("context", lambda x: x.update(packet_id="00000000-0000-4000-8000-000000000000")),
+                ("model", lambda x: x["result"].update(model_calls=1)),
+                (
+                    "patient",
+                    lambda x: x["result"]["suggestions"]["patient_id"].update(
+                        value="SYN-PATIENT-999"
+                    ),
+                ),
+            ]:
+                altered = copy.deepcopy(value)
+                mutate(altered)
+                # Rehash corrupt bodies as an independent server might; semantic checks must still fail.
+                from clinical.contracts import input_digest
+
+                r = altered["result"]
+                r["retrieval_sha256"] = input_digest(r["chunks"])
+                r["result_sha256"] = input_digest(
+                    {k: v for k, v in r.items() if k != "result_sha256"}
+                )
+                if name == "hash":
+                    r["result_sha256"] = "0" * 64
+                cases.append(
+                    {
+                        "name": language + name,
+                        "schema": "extractionSchema",
+                        "data": altered,
+                        "detail": data,
+                        "rejects": True,
+                    }
+                )
+        result = subprocess.run(
+            [NODE, "frontend/check-clinical-contract.cjs"],
+            cwd=settings.BASE_DIR,
+            input=json.dumps(cases),
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
+        self.assertEqual(json.loads(result.stdout)["checked"], 42)
 
     # This one test consumes real serializers; lifecycle coverage lives in the workflow tests.
     def test_real_serializers_and_unicode_hashes_match_typescript_and_tampering_is_rejected(self):

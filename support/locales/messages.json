@@ -2512,5 +2512,53 @@
     "Momentopname gereed. Gebruik de downloadlink binnen 60 seconden of bereid deze opnieuw voor.",
     "Momentaufnahme bereit. Downloadlink innerhalb von 60 Sekunden verwenden oder erneut vorbereiten.",
     "準備が完了しました。60秒以内にダウンロードするか、再度準備してください。"
+  ],
+  "Source suggestions": [
+    "پیشنهادهای دارای منبع",
+    "Suggesties met bron",
+    "Quellenbasierte Vorschläge",
+    "出典付き候補"
+  ],
+  "Find draft fields in the saved documents. Review each source before adding suggestions to a correction.": [
+    "اطلاعات پیشنهادی را از اسناد ذخیره‌شده پیدا کنید. پیش از افزودن به نسخهٔ اصلاحی، هر منبع را بررسی کنید.",
+    "Zoek conceptvelden in de opgeslagen documenten. Controleer elke bron voordat u suggesties aan een correctie toevoegt.",
+    "Entwurfsfelder in gespeicherten Dokumenten suchen. Jede Quelle prüfen, bevor Vorschläge in eine Korrektur übernommen werden.",
+    "保存済み文書から項目の候補を探します。修正版に追加する前に、各出典を確認してください。"
+  ],
+  "Find source suggestions": [
+    "یافتن پیشنهاد از منابع",
+    "Bronvoorstellen zoeken",
+    "Quellenvorschläge suchen",
+    "出典から候補を検索"
+  ],
+  "Add suggestions to draft": [
+    "افزودن پیشنهادها به پیش‌نویس",
+    "Suggesties aan concept toevoegen",
+    "Vorschläge in Entwurf übernehmen",
+    "候補を下書きに追加"
+  ],
+  "Suggested source": [
+    "منبع پیشنهادی",
+    "Voorgestelde bron",
+    "Vorgeschlagene Quelle",
+    "候補の出典"
+  ],
+  "Draft suggestions only. No review has been recorded.": [
+    "این‌ها فقط پیشنهادهای پیش‌نویس هستند؛ هنوز هیچ بازبینی ثبت نشده است.",
+    "Alleen conceptsuggesties. Er is geen controle vastgelegd.",
+    "Nur Entwurfsvorschläge. Es wurde keine Prüfung erfasst.",
+    "下書きの候補です。確認記録はまだ登録されていません。"
+  ],
+  "Some fields need manual clarification. No review has been recorded.": [
+    "بعضی اطلاعات به روشن‌سازی دستی نیاز دارند؛ هنوز هیچ بازبینی ثبت نشده است.",
+    "Sommige velden vereisen handmatige verduidelijking. Er is geen controle vastgelegd.",
+    "Einige Felder müssen manuell geklärt werden. Es wurde keine Prüfung erfasst.",
+    "一部の項目は手動での確認が必要です。確認記録はまだ登録されていません。"
+  ],
+  "Inspect suggested source": [
+    "بررسی منبع پیشنهادی",
+    "Voorgestelde bron bekijken",
+    "Vorgeschlagene Quelle ansehen",
+    "候補の出典を確認"
   ]
 }

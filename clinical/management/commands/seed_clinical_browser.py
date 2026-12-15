@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import BaseCommand, CommandError, call_command
 from rest_framework.authtoken.models import Token
 
+from clinical.extraction_fixtures import seed_extraction_examples
 from clinical.models import ClinicalMembership, ClinicalOrganization
 from clinical.seeding import seed_examples
 
@@ -42,6 +43,7 @@ class Command(BaseCommand):
             credentials[role] = Token.objects.get_or_create(user=user)[0].key
             if role == "coordinator":
                 seed_examples(user, organization)
+                seed_extraction_examples(user, organization)
         target = expected.parent / "clinical-browser-credentials.json"
         target.write_text(json.dumps(credentials, indent=2) + "\n", "utf-8")
         self.stdout.write(
