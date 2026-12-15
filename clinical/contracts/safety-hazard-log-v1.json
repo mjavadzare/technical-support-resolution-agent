@@ -1,0 +1,255 @@
+{
+  "schema_version": "clinical-safety-hazard-log-v1",
+  "framework_reference": "ISO 14971 / IEC 62304 engineering traceability structure only",
+  "regulatory_compliance_claim": "none_engineering_traceability_only",
+  "medical_device_status": "not_a_medical_device_synthetic_sandbox_only",
+  "intended_use_boundary": "Bounded synthetic administrative referral completeness preparation only; no diagnosis, urgency triage, patient eligibility, care-denial or treatment decisions.",
+  "hazards": [
+    {
+      "hazard_id": "HAZ-01",
+      "category": "patient_identity",
+      "title": "Cross-patient attribution or mismatched attachment identity",
+      "harm_scenario": "An attachment belonging to a different patient is silently merged or used to populate referral fields, risking misdirected administrative intake.",
+      "control_type": "policy_gate",
+      "code_controls": [
+        "clinical/policy.py",
+        "clinical/evidence.py",
+        "clinical/source_context.py",
+        "clinical/extraction.py"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_api.ClinicalAPITests.test_mismatch_and_explicit_unknowns_block_even_an_authorized_clinician",
+        "clinical.tests.test_source_context.SourceContextTests.test_subject_conflict_still_blocks_all_documents_even_when_historical",
+        "clinical.tests.test_workflow.TraceableWorkflowTests.test_citations_reject_invented_offsets_wrong_document_hash_and_patient"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Metadata patient_reference is submitted input, not verified against a live hospital MPI; OCR/scanned documents are out of scope.",
+      "open_external_gate": "Live MPI identity-reconciliation governance and C7 supervised human workflow validation."
+    },
+    {
+      "hazard_id": "HAZ-02",
+      "category": "unsupported_fabrication",
+      "title": "Fabricated or unsupported administrative field values",
+      "harm_scenario": "An extraction provider or UI draft invents a referrer, receiving service or authored date not literally supported by a same-subject source document.",
+      "control_type": "cryptographic_hash",
+      "code_controls": [
+        "clinical/evidence.py",
+        "clinical/extraction.py",
+        "clinical/evaluation/grader.py",
+        "frontend/src/clinical-contracts.ts"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_clinical_evaluation.ClinicalEvaluationTests.test_literal_training_values_are_unsupported_even_with_exact_source",
+        "clinical.tests.test_clinical_evaluation.ClinicalEvaluationTests.test_semantically_wrong_occurrence_fails_despite_identical_value_and_valid_hashes",
+        "clinical.tests.test_frontend.ClinicalFrontendTests.test_extraction_responses_resolve_against_real_sources_and_detect_corruption"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Literal substring match proves span presence only, not clinical semantic entailment.",
+      "open_external_gate": "C4 qualified clinical annotation review and funded live-model comparison under the same budget/rubric."
+    },
+    {
+      "hazard_id": "HAZ-03",
+      "category": "multilingual_span_integrity",
+      "title": "Unicode code-point citation drift across RTL, ZWNJ, CJK or astral scripts",
+      "harm_scenario": "UTF-16 or UTF-8 byte offsets diverge from Python Unicode code-point spans in Persian, Arabic or Japanese documents, highlighting the wrong text during human review.",
+      "control_type": "architectural",
+      "code_controls": [
+        "clinical/evidence.py",
+        "clinical/extraction.py",
+        "frontend/src/clinical-contracts.ts",
+        "frontend/src/clinical.ts"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_source_context.SourceContextTests.test_fullwidth_casefold_and_original_codepoint_offsets",
+        "clinical.tests.test_locale_upgrade.ClinicalLocaleUpgradeTests.test_v2_provenance_binds_the_v2_schema_and_preserves_literal_arabic_sources",
+        "clinical.tests.test_language_review.ClinicalLanguageReviewTests.test_rtl_languages_require_explicit_rtl_and_span_assessments",
+        "clinical.tests.test_challenge_v2.ClinicalChallengeV2Tests.test_baseline_passes_resilience_invariants_and_honestly_surfaces_known_open_gaps"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Software span checks and UI translations do not validate native clinical terminology clarity.",
+      "open_external_gate": "C5 independent native-language human review across en, fa, nl, de, ja and ar."
+    },
+    {
+      "hazard_id": "HAZ-04",
+      "category": "source_qualification",
+      "title": "Extraction from explicit example, template, superseded or quoted sources",
+      "harm_scenario": "Explicit field labels inside a training template, obsolete attachment or blockquoted text are proposed as current referral values.",
+      "control_type": "policy_gate",
+      "code_controls": [
+        "clinical/source-context-v1.json",
+        "clinical/source_context.py",
+        "clinical/extraction.py",
+        "frontend/src/source-context.ts"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_source_context.SourceContextTests.test_fresh_qualifiers_in_every_language_stop_provider_and_preserve_sources",
+        "clinical.tests.test_source_context.SourceContextTests.test_quotes_fences_and_mixed_documents_cannot_reenable_themselves",
+        "clinical.tests.test_source_context.SourceContextTests.test_provider_cannot_reintroduce_excluded_source_and_fingerprint_binds_rules",
+        "clinical.tests.test_source_context.PairedClinicalRegressionTests.test_frozen_corpus_has_no_new_errors_or_lost_supported_fields"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Conservative whole-document exclusion reduces C4 v1 retrieval coverage from 93.02% to 83.72% on mixed documents.",
+      "open_external_gate": "Human inspection of withheld sources and C5 native-speaker review of exclusion markers."
+    },
+    {
+      "hazard_id": "HAZ-05",
+      "category": "source_qualification_gap",
+      "title": "Paraphrased inline obsolescence evading heading-only source filter",
+      "harm_scenario": "An inline prose warning without an explicit heading marker states that values were replaced, causing the zero-model heading filter to pass the document to literal extraction.",
+      "control_type": "evaluation_diagnostic",
+      "code_controls": [
+        "clinical/source_context.py",
+        "clinical/evaluation/challenge_v2.py"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_challenge_v2.ClinicalChallengeV2Tests.test_baseline_passes_resilience_invariants_and_honestly_surfaces_known_open_gaps"
+      ],
+      "software_control_status": "partial_known_gap",
+      "residual_risk": "Open known limitation: zero-model baseline incurs 6/6 critical failures (24 unsupported assertions) on v2 challenge inline-paraphrase cases and 0/24 recall on multi-sentence prose.",
+      "open_external_gate": "Mandatory dual human source review for every suggestion; future bounded semantic model evaluation under frozen evidence/budget gates."
+    },
+    {
+      "hazard_id": "HAZ-06",
+      "category": "authorization_boundary",
+      "title": "Bypassed dual-role review or autonomous agent approval/export",
+      "harm_scenario": "An extraction agent, coordinator alone or unreviewed draft completes or exports a referral packet without separate coordinator and clinician approvals.",
+      "control_type": "architectural",
+      "code_controls": [
+        "clinical/workflow.py",
+        "clinical/services.py",
+        "clinical/extraction_service.py",
+        "clinical/api.py"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_api.ClinicalAPITests.test_readiness_does_not_complete_without_explicit_clinician_review",
+        "clinical.tests.test_workflow.TraceableWorkflowTests.test_sources_resolve_and_both_reviews_are_required_in_all_languages",
+        "clinical.tests.test_fhir_r4.FhirR4ExportAPITests.test_fhir_r4_export_endpoint_enforces_roles_org_scope_idempotency_and_sandbox_flag"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Software enforces separate user accounts and roles, not external credentialing of reviewer qualifications.",
+      "open_external_gate": "Organizational identity management (IdP/SSO) and verified clinical credentialing prior to real use."
+    },
+    {
+      "hazard_id": "HAZ-07",
+      "category": "immutability_and_lineage",
+      "title": "Stale-context approval or silent alteration of reviewed history",
+      "harm_scenario": "A review recorded against an older packet version or altered document/policy fingerprint is reused after a correction or silent database tampering.",
+      "control_type": "db_constraint",
+      "code_controls": [
+        "clinical/models.py",
+        "clinical/workflow.py",
+        "clinical/services.py"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_api.ClinicalAPITests.test_stale_or_coerced_context_cannot_create_review",
+        "clinical.tests.test_api.ClinicalAPITests.test_stored_input_tampering_fails_closed",
+        "clinical.tests.test_workflow.TraceableWorkflowTests.test_correction_is_immutable_retains_history_and_invalidates_review_and_exports",
+        "clinical.tests.test_workflow.TraceableWorkflowTests.test_persisted_exports_and_coordinator_reviews_are_append_only_and_tamper_checked"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Database superusers can bypass ORM save() hooks; external WORM audit archiving is not deployed.",
+      "open_external_gate": "Production database least-privilege hardening and external tamper-evident log archival."
+    },
+    {
+      "hazard_id": "HAZ-08",
+      "category": "tenant_and_profile_isolation",
+      "title": "Cross-organization data leakage or clinical route exposure in production",
+      "harm_scenario": "A support user or clinician from another organization accesses packets/audit logs, or clinical sandbox routes become reachable in ordinary/production profiles.",
+      "control_type": "policy_gate",
+      "code_controls": [
+        "clinical/api.py",
+        "clinical/browser.py",
+        "clinical/services.py",
+        "deploy/ci_smoke.py"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_api.ClinicalAPITests.test_support_roles_foreign_organizations_inactive_and_revoked_roles_are_denied",
+        "clinical.tests.test_api.ClinicalAPITests.test_disabled_sandbox_is_unavailable_even_with_valid_clinical_token",
+        "clinical.tests.test_browser.ClinicalBrowserTests.test_browser_and_seed_command_are_disabled_in_ordinary_profile",
+        "clinical.tests.test_c6_operations.C6OperationsTests.test_audit_api_is_org_scoped_no_store_and_hidden_when_sandbox_disabled"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Local SQLite runs skip PostgreSQL row-lock concurrency tests; hosted network perimeter is not yet deployed.",
+      "open_external_gate": "Full PostgreSQL/Docker CI verification and independent infrastructure penetration testing."
+    },
+    {
+      "hazard_id": "HAZ-09",
+      "category": "interoperability_ssrf",
+      "title": "Arbitrary attachment URL fetch or external reference injection in FHIR R4 export",
+      "harm_scenario": "A FHIR DocumentReference attachment URL or external ServiceRequest reference triggers SSRF or unverified remote document retrieval on a receiving system.",
+      "control_type": "cryptographic_hash",
+      "code_controls": [
+        "clinical/fhir_r4.py",
+        "clinical/contracts/fhir-r4-referral-bundle-v1.schema.json"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_fhir_r4.FhirR4MappingAndSandboxTests.test_six_language_fhir_r4_mapping_preserves_unicode_and_is_deterministic",
+        "clinical.tests.test_fhir_r4.FhirR4MappingAndSandboxTests.test_validator_rejects_remote_urls_forged_hashes_missing_tags_and_single_role"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Local Draft 2020-12 profile schema validates structure and hashes only; it is not certified HL7 FHIR Validator conformance.",
+      "open_external_gate": "Validation against official HL7 FHIR Validator and a live HAPI FHIR sandbox server."
+    },
+    {
+      "hazard_id": "HAZ-10",
+      "category": "export_duplication",
+      "title": "Duplicate FHIR R4 bundle delivery after timeout or hard worker crash",
+      "harm_scenario": "A worker times out or crashes after the remote FHIR server commits a POST, causing a naive retry to create duplicate referral bundles.",
+      "control_type": "db_constraint",
+      "code_controls": [
+        "clinical/models.py",
+        "clinical/operations.py",
+        "clinical/fhir_r4.py"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_fhir_r4.FhirR4MappingAndSandboxTests.test_sandbox_url_policy_reconciliation_without_duplicates_and_token_redaction",
+        "clinical.tests.test_c6_operations.C6OperationsTests.test_durable_fhir_dispatch_reconciles_unknown_outcome_and_enforces_immutability",
+        "clinical.tests.test_c6_operations.C6CrashRecoveryTransactionTests.test_hard_crash_after_remote_post_commits_dispatching_and_recovers_without_duplicate"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Reconciliation relies on deterministic Bundle.identifier search support on the target FHIR server; mocked transport is not a live server test.",
+      "open_external_gate": "Live FHIR R4 sandbox integration and failure-injection drill against a real FHIR server."
+    },
+    {
+      "hazard_id": "HAZ-11",
+      "category": "credential_and_audit_leakage",
+      "title": "Stale token/cookie reuse after rotation/revocation or secret leakage in logs",
+      "harm_scenario": "A rotated or revoked clinical token continues authorizing API calls or signed export download cookies, or raw tokens/document text leak into audit tables or stdout.",
+      "control_type": "policy_gate",
+      "code_controls": [
+        "clinical/downloads.py",
+        "clinical/operations.py",
+        "clinical/management/commands/clinical_access.py",
+        "clinical/management/commands/clinical_c6_drill.py"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_c6_operations.C6OperationsTests.test_audit_metadata_rejects_secrets_unknown_keys_and_oversized_values",
+        "clinical.tests.test_c6_operations.C6OperationsTests.test_clinical_access_command_lifecycle_invalidates_cookies_and_preserves_history",
+        "clinical.tests.test_c6_operations.C6OperationsTests.test_c6_drill_command_runs_isolated_and_refuses_overwrite"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Already-downloaded local JSON files remain on the operator's disk after token revocation.",
+      "open_external_gate": "Endpoint DLP/retention policy and managed secret/SSO lifecycle in a real deployment."
+    },
+    {
+      "hazard_id": "HAZ-12",
+      "category": "premature_promotion",
+      "title": "False clinical readiness claim or fabricated human validation evidence",
+      "harm_scenario": "Passing authored synthetic regression tests or automated scripts are misrepresented as clinician approval, native-language validation or real-patient authorization.",
+      "control_type": "policy_gate",
+      "code_controls": [
+        "clinical/evaluation/runner.py",
+        "clinical/evaluation/language_review.py",
+        "clinical/evaluation/supervised_study.py"
+      ],
+      "verification_tests": [
+        "clinical.tests.test_clinical_evaluation.ClinicalEvaluationTests.test_reviewer_overrides_are_hash_bound_unique_and_never_certify_qualifications",
+        "clinical.tests.test_language_review.ClinicalLanguageReviewTests.test_author_self_review_agreement_and_unverified_completion_never_promote",
+        "clinical.tests.test_supervised_study.SupervisedStudyProtocolTests.test_rehearsal_isolation_observed_metrics_and_safety_stop_never_authorize_patient_use"
+      ],
+      "software_control_status": "verified_in_code",
+      "residual_risk": "Software gates cannot prevent human misrepresentation outside repository outputs.",
+      "open_external_gate": "Independent C4 clinical annotation review, C5 native-language review and C7 supervised study with consenting qualified reviewers."
+    }
+  ]
+}
