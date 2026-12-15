@@ -78,9 +78,10 @@ jobs:
           python -m clinical.evaluation.language_review --plan
           python -m clinical.evaluation.language_review --output artifacts/ci-clinical-c5
           python -c "import json; r=json.load(open('artifacts/ci-clinical-c5/report.json')); assert r['selected_languages']==['en','fa','nl','de','ja','ar']; assert r['model_calls']==r['network_calls']==0; assert r['gates']['software_multilingual_parity'] is True; assert all(r['per_language'][l]['human_review']['status']=='not_collected' for l in r['selected_languages']); assert r['gates']['c5_human_review_complete'] is False; assert r['promotion_eligible'] is False; print('C5 multilingual parity verified; human language review remains uncollected')"
-      - name: Verify C6 FHIR R4 profile contracts, durable reconciliation and access-lifecycle drill
+      - name: Verify C6 FHIR R4 profile contracts, live loopback TCP sandbox drill and access-lifecycle drill
         run: |
           python -m clinical.fhir_r4 --check
+          python -m clinical.fhir_sandbox_server --drill
           python manage.py clinical_c6_drill --settings=support_agent.clinical_demo_settings --output artifacts/ci-clinical-c6
       - name: Verify C7 supervised study protocol and honest not-started governance status
         run: |

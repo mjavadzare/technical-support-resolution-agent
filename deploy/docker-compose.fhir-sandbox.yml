@@ -1,0 +1,20 @@
+# Optional loopback-only HAPI FHIR R4 (4.0.1) synthetic sandbox for local C6 live testing.
+# Strictly synthetic data only; bound to 127.0.0.1 so it is never exposed on the LAN.
+#
+# Usage on a host with Docker installed:
+#   docker compose -f deploy/docker-compose.fhir-sandbox.yml up -d
+#   python -m clinical.fhir_sandbox_server --check-target http://127.0.0.1:8088/fhir --language fa
+#   docker compose -f deploy/docker-compose.fhir-sandbox.yml down
+
+services:
+  hapi-fhir-r4-sandbox:
+    image: hapiproject/hapi:v7.6.0
+    ports:
+      - "127.0.0.1:8088:8080"
+    environment:
+      hapi.fhir.fhir_version: R4
+      hapi.fhir.allow_external_references: "false"
+      hapi.fhir.reuse_cached_search_results_millis: "-1"
+      hapi.fhir.tester.home.name: "Resolve Synthetic FHIR R4 Sandbox"
+      hapi.fhir.tester.home.server_address: "http://127.0.0.1:8088/fhir"
+    restart: "no"

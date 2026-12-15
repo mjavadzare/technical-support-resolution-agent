@@ -1,6 +1,6 @@
 # C6: pinned FHIR R4 export adapter, durable reconciliation and operational access controls
 
-Status: pinned **FHIR R4 (`4.0.1`)** synthetic referral mapping, Draft 2020-12 profile validation, durable persisted dispatch/reconciliation (`FhirExportDispatch`), clinical credential lifecycle (`clinical_access create|rotate|revoke`), append-only redacted operational audit logs (`ClinicalAuditEvent`, `GET /api/clinical/v1/audit/`) and an isolated operational recovery drill (`clinical_c6_drill`) are implemented. Live external FHIR test-server integration and C7 supervised clinical validation remain open. Clinical routes remain disabled (`404`) in ordinary and production profiles.
+Status: pinned **FHIR R4 (`4.0.1`)** synthetic referral mapping, Draft 2020-12 profile validation, durable two-phase persisted dispatch/reconciliation (`FhirExportDispatch`), a loopback-only local FHIR R4 sandbox HTTP server (`clinical/fhir_sandbox_server.py`) verified over real TCP sockets across all six languages and fault scenarios (plus an optional loopback HAPI FHIR R4 Docker Compose profile), clinical credential lifecycle (`clinical_access create|rotate|revoke`), append-only redacted operational audit logs (`ClinicalAuditEvent`, `GET /api/clinical/v1/audit/`) and an isolated operational recovery drill (`clinical_c6_drill`) are implemented. Certified HL7/hospital EHR conformance and C7 supervised clinical validation remain open. Clinical routes remain disabled (`404`) in ordinary and production profiles.
 
 ## Pinned resource mapping (`4.0.1`)
 
@@ -37,12 +37,25 @@ The outer envelope (`clinical-fhir-r4-export-v1`) declares `conformance_claim: "
 - **Clinical credential lifecycle (`manage.py clinical_access`):** host-admin CLI supporting `create`, `rotate` and `revoke` for scoped clinical principals (`coordinator`/`clinician`) without ever printing tokens to stdout or overwriting credential files (`O_CREAT | O_EXCL`, `0o600`). Rotating a clinical token immediately invalidates both the previous API token and any in-flight signed export download cookie (`ExportCookieAuthentication`). Revoking blocks API access while preserving immutable packets, reviews, exports, dispatches and audit logs.
 - **Append-only redacted audit trail (`ClinicalAuditEvent`, `GET /api/clinical/v1/audit/`):** organization-scoped, `Cache-Control: no-store`, hidden (`404`) when `CLINICAL_SANDBOX_ENABLED` is `False`, and restricted to allowlisted scalar metadata keys that reject tokens, bearer headers and narrative document text.
 
-## Offline verification
+## Offline & live loopback verification
 
-Runs across all six languages and exercises the isolated C6 operational drill with zero real database mutation, zero model calls and mocked HTTP transport (`httpx.MockTransport`):
+Runs across all six languages and exercises both the isolated offline C6 operational drill (`httpx.MockTransport`) and the real loopback TCP/HTTP FHIR R4 sandbox drill (`clinical/fhir_sandbox_server.py`, using `httpx.Client(trust_env=False)` so local traffic and Bearer headers never route through a host proxy):
 
 ~~~powershell
 .venv/Scripts/python.exe -X utf8 -m clinical.fhir_r4 --check
+.venv/Scripts/python.exe -X utf8 -m clinical.fhir_sandbox_server --drill
 .venv/Scripts/python.exe -X utf8 manage.py clinical_c6_drill --settings=support_agent.clinical_demo_settings --output artifacts/c6-drill-NEW
-.venv/Scripts/python.exe -X utf8 manage.py test clinical.tests.test_fhir_r4 clinical.tests.test_c6_operations --verbosity 2
+.venv/Scripts/python.exe -X utf8 manage.py test clinical.tests.test_fhir_r4 clinical.tests.test_c6_operations clinical.tests.test_fhir_sandbox_live --verbosity 2
 ~~~
+
+### Local FHIR R4 sandbox server and optional HAPI FHIR Docker profile
+
+- **Zero-dependency loopback FHIR R4 server (`clinical/fhir_sandbox_server.py`):** binds strictly to loopback (`127.0.0.1`, `localhost` or `::1`), serves `/fhir/metadata` (`CapabilityStatement` `4.0.1`), `POST /fhir/Bundle` (Bearer auth, Draft 2020-12 + invariant validation returning `422 OperationOutcome`, `If-None-Exist` / `X-Idempotency-Key` deduplication), `GET /fhir/Bundle?identifier=...` (`searchset`) and `GET /fhir/Bundle/<id>`, plus deterministic chaos injection (`drop_after_commit`, `status_503_after_commit`, `delay_after_commit`, `status_500_before_commit`, `duplicate_search_anomaly`) exercised over real OS TCP sockets in `test_fhir_sandbox_live.py`. Run interactively with:
+  ```powershell
+  .venv/Scripts/python.exe -X utf8 -m clinical.fhir_sandbox_server --serve --port 8089
+  ```
+- **Optional HAPI FHIR R4 Docker sandbox ([deploy/docker-compose.fhir-sandbox.yml](../deploy/docker-compose.fhir-sandbox.yml)):** binds `hapiproject/hapi:v7.6.0` strictly to `127.0.0.1:8088` on hosts with Docker installed (Docker was not installed on the Windows development host, so only the Python loopback FHIR R4 server was executed locally):
+  ```powershell
+  docker compose -f deploy/docker-compose.fhir-sandbox.yml up -d
+  .venv/Scripts/python.exe -X utf8 -m clinical.fhir_sandbox_server --check-target http://127.0.0.1:8088/fhir --language fa
+  ```
