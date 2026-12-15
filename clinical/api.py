@@ -15,6 +15,7 @@ from clinical.downloads import (
 )
 from clinical.evidence import source_versions
 from clinical.fhir_r4 import map_export_to_fhir_r4
+from clinical.governance import build_governance_snapshot
 from clinical.models import ClinicalAuditEvent, ReferralPacket
 from clinical.operations import audit_event_data, record_audit_event
 from clinical.policy import ISSUE_MESSAGES
@@ -349,6 +350,14 @@ class ClinicalAuditListView(ClinicalAPIView):
                 "limit": limit,
             }
         )
+
+
+class ClinicalGovernanceView(ClinicalAPIView):
+    def get(self, request):
+        membership_for(request.user)
+        if request.query_params:
+            raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
+        return Response(build_governance_snapshot())
 
 
 class PacketDownloadView(ClinicalAPIView):

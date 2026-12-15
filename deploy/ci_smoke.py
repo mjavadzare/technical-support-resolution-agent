@@ -155,6 +155,10 @@ check(
     "clinical FHIR R4 export unavailable in production",
 )
 check(request("/api/clinical/v1/audit/")[0] == 404, "clinical audit unavailable in production")
+check(
+    request("/api/clinical/v1/governance/")[0] == 404,
+    "clinical governance unavailable in production",
+)
 connection = http.client.HTTPSConnection("localhost", 8443, context=context, timeout=10)
 connection.putrequest("POST", "/api/uploads/")
 connection.putheader("Content-Length", str(2 * 1024 * 1024 + 1))

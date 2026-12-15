@@ -2,6 +2,7 @@ from django.urls import path
 
 from clinical.api import (
     ClinicalAuditListView,
+    ClinicalGovernanceView,
     ClinicalIdentityView,
     ExtractionView,
     PacketCompleteView,
@@ -19,6 +20,7 @@ urlpatterns = [
     path("downloads/<uuid:artifact_id>/", PacketDownloadView.as_view()),
     path("me/", ClinicalIdentityView.as_view()),
     path("audit/", ClinicalAuditListView.as_view()),
+    path("governance/", ClinicalGovernanceView.as_view()),
     path("packets/", PacketListView.as_view()),
     path("workflows/", TraceableImportView.as_view()),
     path("packets/<uuid:packet_id>/", PacketView.as_view()),
