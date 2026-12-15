@@ -15,7 +15,8 @@ from clinical.downloads import (
 )
 from clinical.evidence import source_versions
 from clinical.fhir_r4 import map_export_to_fhir_r4
-from clinical.models import ReferralPacket
+from clinical.models import ClinicalAuditEvent, ReferralPacket
+from clinical.operations import audit_event_data, record_audit_event
 from clinical.policy import ISSUE_MESSAGES
 from clinical.services import (
     ClinicalPolicyError,
@@ -291,7 +292,7 @@ class PacketExportView(ClinicalAPIView):
 
 class PacketFhirR4ExportView(ClinicalAPIView):
     def post(self, request, packet_id):
-        membership_for(request.user, "clinician")
+        member = membership_for(request.user, "clinician")
         body = envelope(
             request.data,
             [
@@ -305,6 +306,15 @@ class PacketFhirR4ExportView(ClinicalAPIView):
         fhir_envelope = map_export_to_fhir_r4(
             artifact.body, recorded=artifact.created_at.isoformat()
         )
+        record_audit_event(
+            organization=member.organization,
+            actor=request.user,
+            actor_role=member.role,
+            event_type="fhir_export_mapped",
+            packet=artifact.packet,
+            export=artifact,
+            metadata={"bundle_sha256": fhir_envelope["bundle_sha256"]},
+        )
         return Response(
             {
                 "export_id": str(artifact.pk),
@@ -312,6 +322,32 @@ class PacketFhirR4ExportView(ClinicalAPIView):
                 **fhir_envelope,
             },
             status=201 if created else 200,
+        )
+
+
+class ClinicalAuditListView(ClinicalAPIView):
+    def get(self, request):
+        member = membership_for(request.user)
+        query = request.query_params
+        if set(query) - {"offset", "limit"} or any(len(query.getlist(key)) != 1 for key in query):
+            raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
+        try:
+            offset, limit = int(query.get("offset", "0")), int(query.get("limit", "25"))
+        except ValueError:
+            raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400) from None
+        if not 0 <= offset <= 10000 or not 1 <= limit <= 50:
+            raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
+        rows = ClinicalAuditEvent.objects.filter(organization=member.organization)
+        return Response(
+            {
+                "results": [
+                    audit_event_data(row)
+                    for row in rows.order_by("-created_at", "-id")[offset : offset + limit]
+                ],
+                "total": rows.count(),
+                "offset": offset,
+                "limit": limit,
+            }
         )
 
 
