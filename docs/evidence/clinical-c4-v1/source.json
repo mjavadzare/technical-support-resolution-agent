@@ -1,0 +1,56 @@
+{
+  "schema_version": "clinical-c4-source-reference-v1",
+  "classification": "authored_synthetic_provisional_engineering",
+  "source_revision": "135bf0d6f8045e158dcfe14761679622fee1b647",
+  "checksum_encoding": "UTF-8 with LF newlines",
+  "files": [
+    {
+      "path": "report.json",
+      "sha256": "02d2344d2a16a2cb66655b19e01012f77c4fed900ea361367c0f6577070ff680"
+    },
+    {
+      "path": "report.md",
+      "sha256": "899ebbb5a6d01ec91b5e54769683c29457f287b34ee160cedbcd699083bbd426"
+    },
+    {
+      "path": "review-template.json",
+      "sha256": "5a514b54df7e8c203a3860b92621552b026b45f58c146866811f10c8c0e2921f"
+    }
+  ],
+  "ci": {
+    "id": 49520864274,
+    "sha": "135bf0d6f8045e158dcfe14761679622fee1b647",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49520864274",
+    "jobs": [
+      {
+        "id": 152459713162,
+        "name": "compose-smoke",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 152459713355,
+        "name": "production-smoke",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 152459713399,
+        "name": "postgres-tests",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "python_tests": 324,
+    "node_tests": 11,
+    "production_checks": 43,
+    "clinical_c1_checks": 203,
+    "clinical_c3_checks": 92,
+    "clinical_c4_cases": 96,
+    "clinical_c4_template_clusters": 16,
+    "clinical_c4_critical_cases": 18,
+    "model_requests": 0
+  }
+}
