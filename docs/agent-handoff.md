@@ -1,0 +1,101 @@
+# Agent handoff: Resolve
+
+Snapshot date: 2026-12-15. This file records the project before the documentation handoff commit; inspect git status and git log for subsequent work. It is sufficient to resume without the previous chat transcript.
+
+## Repository and purpose
+
+- Private repository: https://github.com/mjavadzare/technical-support-resolution-agent
+- Local checkout: C:/Users/acer/Documents/ChatGPT/AAA; PowerShell on Windows. Branch at handoff: main.
+- Last implementation commit: **35399603f7100f9a49a50bde905ac02c0b7b6eb4**.
+- [Last verified implementation CI](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49529339220): PostgreSQL, Compose and production-smoke jobs all succeeded.
+- Maintainer wants hiring evidence for Applied AI Engineer / AI Software Engineer, incremental commits/pushes, practical TypeScript and no forced frameworks. Communicate in Persian.
+- No paid model API calls or hosting. Only the maintainer is available for a personal pilot; no qualified clinician/native-language review has been supplied.
+
+Git is the source of truth. On the same computer, open this checkout in the next coding tool. On another computer, authenticate to the private repository and clone it normally; a public link alone does not grant access. Install dependencies from the pinned files. Do not publish the repository to enable a coding assistant. No project code has been transmitted to Gemini as part of preparing this handoff.
+
+## Read in this order
+
+1. [GEMINI.md](../GEMINI.md) and [README](../README.md).
+2. [Clinical direction and C1–C7 exits](clinical-direction.md).
+3. [Current source-context implementation](clinical-source-context.md) and [validation](clinical-source-context-validation.md).
+4. [C4 corpus/rubric/protocol](clinical-c4.md); read dataset structure, not every archived result initially.
+5. [Architecture](architecture.md), [C2 local workspace](clinical-c2.md), [job-skill mapping](job-skills-mapping.md), [TU/e mapping](clinical-data-infrastructure.md) as needed.
+
+The root GEMINI.md is a Gemini CLI context entry point, per [official documentation](https://geminicli.com/docs/cli/gemini-md/). Other Gemini hosts may require manually attaching/reading these files. This package does not assume a particular Neon host, subscription, model identifier or integration.
+
+## What already exists
+
+Support: Django/DRF token authentication, organization scoping, Celery/PostgreSQL/Redis, bounded evidence tools, human-approved recovery, durable dispatch, retries/reconciliation, immutable corrected inputs and independent report verification. Docker uses a non-root runtime, with TLS/recovery/backup-restore checks. Strict TypeScript/Zod/esbuild bundles are committed.
+
+Clinical: separate organizations/roles, synthetic administrative referral packets, exact document hashes and Unicode code-point spans for patient_id/referrer/receiving_service/authored_on. Corrections create immutable successors and restart both reviews. Export requires separate coordinator and clinician-role approvals. No agent can approve or send a packet. The local browser profile is separate from the support application database.
+
+C3: bounded packet-local retrieval (12 chunks / 12,000 UTF-8 bytes), a literal-label baseline and an injected OpenAI Responses adapter tested through mocks. HTTP always uses the zero-model baseline. There is no runtime provider selection. Model output never writes a packet or records a review.
+
+C4: independent provisional authored corpus, 96 cases / 16 template clusters / six languages, split 48 dev + 48 validation with translations kept together. Both splits were visible during development. No clinical holdout exists; the separate support holdout is untouched. Gold and translations have no qualified human review.
+
+Latest follow-up: deny-only six-language example/obsolete/quote heading checks exclude an entire document before retrieval. A missing marker does not establish relevance or authority. New extraction envelopes are v2 with per-document decisions and rule/code fingerprints. The browser independently checks decisions and shows exclusion reasons/original text. Legacy v1 runs replay unchanged, are inspectable but cannot be staged; a subsequent explicit click can request a new run. Safe v2 retries retain their UUID.
+
+## Current measurements and remaining limits
+
+- 337 Python tests; local SQLite skips 15 PostgreSQL-only checks. CI covers PostgreSQL.
+- 11 Node tests; strict typecheck/bundle comparison. Real extraction API/TS checks: 78 ordinary/legacy/corrupted envelopes + 12 exclusion/forgery cases; existing C2 boundary has 60 cases.
+- 43 production-container checks, zero model requests and successful backup/restore.
+- C1 demo: 18 authored cases / 203 checks. C3 demo: six languages / 92 checks.
+- On the unchanged visible C4 corpus: critical cases 18 -> 0; unsupported assertions 48 -> 0; attribution errors 54 -> 0; previously correct supported fields lost: 0.
+- Supported proposals remain 186/258 known fields (72.09% recall). Precision among retained proposals is 186/186; required-field safe abstention is 126/126. Retrieval coverage falls 240/258 -> 216/258 (93.02% -> 83.72%). This tradeoff is intentional and reported, not hidden.
+- English/Persian/Dutch/German/Japanese/Arabic UI catalog has 434 keys; RTL and language switching are implemented. Human language quality is unvalidated.
+- Clinical promotion stays false. No live model quality, patient benefit, observed clinical workflow time, external-user validation, regulatory certification or hosted production operation is established.
+
+Evidence: [original C4](evidence/clinical-c4-v1/README.md), [context follow-up](evidence/clinical-context-v1/README.md). The follow-up's clean measured source is 0d9e91b93b2e9859de47bd67fc2df954962e04c5; browser checks belong to e66fe7b4c71c938bf92d42f3e9a301b3e66c3707. The final implementation adds the legacy request-ID fix. Keep these source identities distinct; do not relabel historical evidence as a new execution.
+
+## Code map and compatibility constraints
+
+| Area | Entry points |
+| --- | --- |
+| Extraction/filter | clinical/extraction.py; clinical/source_context.py; clinical/source-context-v1.json |
+| Provider and immutable runs | clinical/extraction_provider.py; clinical/extraction_service.py; clinical/models.py |
+| Independent evaluation | clinical/evaluation/dataset.py; grader.py; comparison.py; runner.py; __main__.py |
+| Browser contracts/workflow | frontend/src/clinical-contracts.ts; clinical.ts; source-context.ts |
+| Locales | support/locales/messages.json (fa/nl/de/ja arrays); support/locales/ar.json |
+| CI/build | .github/workflows/ci.yml; Dockerfile; frontend/build.mjs |
+
+Legacy approval fingerprints bind **clinical/contracts/packet-v1.schema.json, clinical/policy.py, clinical/pipeline.py and clinical/evidence.py**. Do not edit them casually. Packet v2 and clinical/ingestion.py preserve v1 assessment hashes. New extraction v2 is an extraction envelope, separate from packet schema versions. Source citations use Python/Unicode code points, not UTF-16 indices or UTF-8 byte offsets. Browser validation independently hashes canonical JSON.
+
+Do not change frozen clinical/evaluation/data/v1 cases/rubric to make a candidate pass; add separately versioned, honestly labelled material when needed. Preserve docs/evidence and evaluation/reports. Do not run the support holdout as a routine check. Do not synthesize real reviewer qualifications, participant feedback or approvals.
+
+## Verification from the repository root
+
+Python 3.13 and Node 24–26. Reuse the existing .venv and node_modules on this computer; on a fresh checkout create a virtual environment, install requirements.txt and run npm ci --ignore-scripts --no-audit --no-fund. On this Windows host use C:/Program Files/nodejs/npm.cmd if PowerShell blocks npm.ps1. Commands below assume npm resolves normally:
+
+~~~powershell
+npm run check:build
+npm test
+.venv/Scripts/ruff.exe check .
+.venv/Scripts/ruff.exe format --check .
+.venv/Scripts/python.exe -X utf8 manage.py test --verbosity 1
+.venv/Scripts/python.exe -X utf8 -m clinical.evaluation --plan
+.venv/Scripts/python.exe -X utf8 -m clinical.evaluation --output artifacts/handoff-eval-NEW --reference docs/evidence/clinical-c4-v1/report.json --fail-on-critical --fail-on-regression
+~~~
+
+Use a new output directory for every report. A clean commit is required; --allow-dirty is explicitly labelled development only. The evaluator loads no .env or Django/application database and blocks networking. Exit 1 means observed critical/regression failures; exit 2 means invalid input/reference/source/output context. All-abstention candidates fail the paired supported-field gate. Clinical promotion remains false even when engineering gates pass.
+
+After frontend edits run npm run build and commit the generated bundle; npm run check:build only verifies it. In Docker, the frontend stage must copy clinical/source-context-v1.json before building. This omission caused a real failed CI build that was corrected. Do not hide CI failures by weakening typechecking.
+
+Optional disposable demos (fresh directories):
+
+~~~powershell
+.venv/Scripts/python.exe -X utf8 manage.py clinical_demo --settings=support_agent.clinical_demo_settings --output artifacts/handoff-c1-NEW --language fa
+.venv/Scripts/python.exe -X utf8 manage.py clinical_extract_demo --settings=support_agent.clinical_demo_settings --output artifacts/handoff-c3-NEW --language fa
+~~~
+
+For browser setup follow clinical-c2.md. Seed with support_agent.clinical_browser_settings and serve only 127.0.0.1:8002. The seed creates new local synthetic credentials in ignored artifacts/clinical-browser-credentials.json; never put them in chat or Git. Port 8002 may already be running. Verify the exact workspace/profile command before stopping a process. Restart after Python/catalog changes, reload after bundle changes. Port 8001 belongs to the earlier support workspace; do not reuse its personal pilot data for automated QA.
+
+## What transfers and what is intentionally local
+
+Git carries source, pinned dependencies, fixtures, reports and history. It excludes .env, local databases, browser credentials, node_modules, .venv and runtime artifacts. Recreate those from documented profiles on another machine. Keep the private remote private. No secret, personal-pilot feedback, local token or real patient record is needed in a model handoff. Do not run two coding agents writing the same checkout concurrently.
+
+## Next work
+
+C4's qualified annotation review and C5's human language review remain open; C6 interoperability and C7 supervised validation remain planned. A useful next engineering step is a bounded C5 reviewer-ready workflow/protocol with independent per-language annotations and honest uncollected review status. Further narrative/source-role improvements need newly authored regression cases and the paired critical/recall checks. Choose one small deliverable from the roadmap and implement it with meaningful tests; do not mark human gates complete because the software exists. FHIR, OCR, multimodal processing or additional agents require their own justified scope and tests.
+
+At session end update this handoff with the new commit, actual checks, remaining gaps and a small next task. Commit incrementally and push verified work as requested. Avoid dumping all reports/chat history into model context; read this file first and retrieve only relevant modules.
