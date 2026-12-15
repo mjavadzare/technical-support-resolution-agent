@@ -151,7 +151,7 @@ class OllamaExtractionProvider:
                 timeout=self.timeout,
                 follow_redirects=False,
             )
-        with httpx.Client(timeout=self.timeout, follow_redirects=False) as client:
+        with httpx.Client(timeout=self.timeout, follow_redirects=False, trust_env=False) as client:
             return client.post(f"{self.base_url}/api/chat", json=payload)
 
     def propose(self, chunks):
