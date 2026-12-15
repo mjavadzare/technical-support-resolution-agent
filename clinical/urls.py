@@ -6,6 +6,7 @@ from clinical.api import (
     PacketCompleteView,
     PacketDownloadView,
     PacketExportView,
+    PacketFhirR4ExportView,
     PacketListView,
     PacketRevisionView,
     PacketView,
@@ -24,4 +25,5 @@ urlpatterns = [
     path("packets/<uuid:packet_id>/source-review/", SourceReviewView.as_view()),
     path("packets/<uuid:packet_id>/extractions/", ExtractionView.as_view()),
     path("packets/<uuid:packet_id>/export/", PacketExportView.as_view()),
+    path("packets/<uuid:packet_id>/export/fhir-r4/", PacketFhirR4ExportView.as_view()),
 ]

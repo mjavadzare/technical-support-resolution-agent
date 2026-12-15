@@ -14,6 +14,7 @@ from clinical.downloads import (
     download_response,
 )
 from clinical.evidence import source_versions
+from clinical.fhir_r4 import map_export_to_fhir_r4
 from clinical.models import ReferralPacket
 from clinical.policy import ISSUE_MESSAGES
 from clinical.services import (
@@ -286,6 +287,32 @@ class PacketExportView(ClinicalAPIView):
         )
         authorize_download(response, request, artifact)
         return response
+
+
+class PacketFhirR4ExportView(ClinicalAPIView):
+    def post(self, request, packet_id):
+        membership_for(request.user, "clinician")
+        body = envelope(
+            request.data,
+            [
+                "request_id",
+                "expected_version",
+                "input_sha256",
+                "assessment_sha256",
+            ],
+        )
+        artifact, created = export_packet(request.user, packet_id, **body)
+        fhir_envelope = map_export_to_fhir_r4(
+            artifact.body, recorded=artifact.created_at.isoformat()
+        )
+        return Response(
+            {
+                "export_id": str(artifact.pk),
+                "packet_id": str(artifact.packet_id),
+                **fhir_envelope,
+            },
+            status=201 if created else 200,
+        )
 
 
 class PacketDownloadView(ClinicalAPIView):

@@ -1,0 +1,454 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:resolve:clinical:fhir-r4:synthetic-referral-bundle:v1",
+  "title": "Pinned FHIR R4 (4.0.1) synthetic reviewed referral export bundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "resourceType",
+    "id",
+    "meta",
+    "identifier",
+    "type",
+    "timestamp",
+    "entry"
+  ],
+  "properties": {
+    "resourceType": {
+      "const": "Bundle"
+    },
+    "id": {
+      "$ref": "#/$defs/fhirId"
+    },
+    "meta": {
+      "$ref": "#/$defs/resourceMeta"
+    },
+    "identifier": {
+      "$ref": "#/$defs/identifier"
+    },
+    "type": {
+      "const": "collection"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "entry": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 11,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fullUrl",
+          "resource"
+        ],
+        "properties": {
+          "fullUrl": {
+            "$ref": "#/$defs/urnUuid"
+          },
+          "resource": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/serviceRequest"
+              },
+              {
+                "$ref": "#/$defs/documentReference"
+              },
+              {
+                "$ref": "#/$defs/provenance"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "fhirId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9\\-.]{1,64}$"
+    },
+    "urnUuid": {
+      "type": "string",
+      "pattern": "^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "language": {
+      "enum": [
+        "en",
+        "fa",
+        "nl",
+        "de",
+        "ja",
+        "ar"
+      ]
+    },
+    "coding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "code"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "display": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
+    "codeableConcept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coding"
+      ],
+      "properties": {
+        "coding": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/coding"
+          }
+        }
+      }
+    },
+    "identifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "value"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    },
+    "resourceMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "tag"
+      ],
+      "properties": {
+        "profile": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^urn:resolve:clinical:fhir-r4:[a-z0-9-]+:v1$"
+          }
+        },
+        "tag": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/coding"
+          }
+        }
+      }
+    },
+    "internalRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference"
+      ],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/urnUuid"
+        }
+      }
+    },
+    "identifierRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identifier"
+      ],
+      "properties": {
+        "identifier": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "displayRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "display"
+      ],
+      "properties": {
+        "display": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "serviceRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceType",
+        "id",
+        "meta",
+        "language",
+        "identifier",
+        "status",
+        "intent",
+        "subject",
+        "supportingInfo"
+      ],
+      "properties": {
+        "resourceType": {
+          "const": "ServiceRequest"
+        },
+        "id": {
+          "$ref": "#/$defs/fhirId"
+        },
+        "meta": {
+          "$ref": "#/$defs/resourceMeta"
+        },
+        "language": {
+          "$ref": "#/$defs/language"
+        },
+        "identifier": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "status": {
+          "const": "draft"
+        },
+        "intent": {
+          "const": "proposal"
+        },
+        "subject": {
+          "$ref": "#/$defs/identifierRef"
+        },
+        "authoredOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "requester": {
+          "$ref": "#/$defs/displayRef"
+        },
+        "performer": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/displayRef"
+          }
+        },
+        "supportingInfo": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 9,
+          "items": {
+            "$ref": "#/$defs/internalRef"
+          }
+        }
+      }
+    },
+    "documentReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceType",
+        "id",
+        "meta",
+        "language",
+        "masterIdentifier",
+        "status",
+        "type",
+        "content"
+      ],
+      "properties": {
+        "resourceType": {
+          "const": "DocumentReference"
+        },
+        "id": {
+          "$ref": "#/$defs/fhirId"
+        },
+        "meta": {
+          "$ref": "#/$defs/resourceMeta"
+        },
+        "language": {
+          "$ref": "#/$defs/language"
+        },
+        "masterIdentifier": {
+          "$ref": "#/$defs/identifier"
+        },
+        "status": {
+          "const": "current"
+        },
+        "type": {
+          "$ref": "#/$defs/codeableConcept"
+        },
+        "subject": {
+          "$ref": "#/$defs/identifierRef"
+        },
+        "content": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "attachment"
+            ],
+            "properties": {
+              "attachment": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "contentType",
+                  "language",
+                  "data",
+                  "size",
+                  "hash"
+                ],
+                "properties": {
+                  "contentType": {
+                    "const": "text/plain; charset=utf-8"
+                  },
+                  "language": {
+                    "$ref": "#/$defs/language"
+                  },
+                  "data": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 45000
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32000
+                  },
+                  "hash": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9+/]{27}=$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resourceType",
+        "id",
+        "meta",
+        "target",
+        "recorded",
+        "activity",
+        "agent",
+        "entity"
+      ],
+      "properties": {
+        "resourceType": {
+          "const": "Provenance"
+        },
+        "id": {
+          "$ref": "#/$defs/fhirId"
+        },
+        "meta": {
+          "$ref": "#/$defs/resourceMeta"
+        },
+        "target": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/internalRef"
+          }
+        },
+        "recorded": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "activity": {
+          "$ref": "#/$defs/codeableConcept"
+        },
+        "agent": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "who"
+            ],
+            "properties": {
+              "type": {
+                "$ref": "#/$defs/codeableConcept"
+              },
+              "who": {
+                "$ref": "#/$defs/identifierRef"
+              }
+            }
+          }
+        },
+        "entity": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "what"
+            ],
+            "properties": {
+              "role": {
+                "const": "source"
+              },
+              "what": {
+                "$ref": "#/$defs/identifierRef"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
