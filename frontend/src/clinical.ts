@@ -399,6 +399,8 @@ el.extract.onclick = () => {
       const value = await api("packets/" + d.packet_id + "/extractions/", extractionSchema, "extraction", body);
       await verifyExtraction(value, d);
       if (captured !== epoch || request !== sequence || detail?.packet_id !== d.packet_id) return;
+      // Preserve the completed legacy run; the next explicit click requests a new run.
+      if (value.result.schema_version === "administrative-extraction-v1") requests.delete("extract:" + d.packet_id + canonicalJSON(ctx));
       faults.delete("extraction"); extraction = value; renderDetail();
     } catch (error) { if (captured === epoch) { faults.add("extraction"); handle(error); } }
     finally { if (captured === epoch) { busy = false; renderDetail(); controls(); } }

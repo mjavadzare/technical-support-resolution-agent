@@ -1,0 +1,91 @@
+{
+  "report_version": "source-context-browser-engineering-v1",
+  "classification": "automated_synthetic_acceptance",
+  "browser_actions_revision": "e66fe7b4c71c938bf92d42f3e9a301b3e66c3707",
+  "current_reference_revision": "0d9e91b93b2e9859de47bd67fc2df954962e04c5",
+  "revision_difference": "Dockerfile build input copy only; browser/extraction source unchanged",
+  "languages": [
+    "fa",
+    "ar"
+  ],
+  "real_clinician_participants": 0,
+  "participant_feedback": false,
+  "clinical_quality_evidence": false,
+  "checks": [
+    "Educational source: four unknowns and disabled staging",
+    "Excluded-source explanation rendered in Persian and Arabic",
+    "Inspect original opens exact saved source text",
+    "Valid source alongside old attachment retains four suggestions with manual-review warning",
+    "Explicit staging preserves Arabic values and note across Persian language switch",
+    "Discard restores saved unknown fields and disables Save",
+    "No role review, packet successor or export created"
+  ],
+  "cases": [
+    {
+      "case": "BLOCKED",
+      "packet_id": "dabaac94-b92c-4313-b005-897db55cf2f9",
+      "version": 1,
+      "input_sha256": "808f811cbb2b7d66994eccabec5b4b5a8a78c1a0acca59446aa7ec2eeadaf3ba",
+      "run_id": "ed61b278-2716-41c3-911b-b800f887f668",
+      "result_sha256": "ef7068d67a9bea21f121cbfb073ab37691a88f6866941b8a3eaf5ae19f625541",
+      "source_context": {
+        "policy_version": "conservative-source-context-v1",
+        "rules_sha256": "40fbc7512264d425d65f3a491bbf7d6304af58e42f6d55ae53e81f0f84ba2570",
+        "policy_sha256": "f9228e1cb43980d5ae6f22f3fe058fa3b9d707afb895d0342ef9a46cbbf08ec6",
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "document_sha256": "dab8dbd50fa6373cbf913c547ba37fd8340b411250a21657b2b569474417975d",
+            "eligible": false,
+            "reasons": [
+              "EXAMPLE_OR_TEMPLATE"
+            ]
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "document_sha256": "ab4fb3a7ddb014b9e4635b7c7160d1659f18e7543bf20e8690a32f5b48452b57",
+            "eligible": true,
+            "reasons": []
+          }
+        ]
+      },
+      "nonnull_suggestions": 0
+    },
+    {
+      "case": "PARTIAL",
+      "packet_id": "b728ed22-c872-497f-bbdd-4c00a1906e6e",
+      "version": 1,
+      "input_sha256": "4cde03b550ff9c44721895a28c0412f4fe1b6b3a801002b58c10188ac7d1c237",
+      "run_id": "63dcfd2d-5fec-429f-8ecc-ec29e6d70e2a",
+      "result_sha256": "20fa501f4680cd89517a9d7b9c697d7bb44c30bbe0faad4c6734185ff5a6a3af",
+      "source_context": {
+        "policy_version": "conservative-source-context-v1",
+        "rules_sha256": "40fbc7512264d425d65f3a491bbf7d6304af58e42f6d55ae53e81f0f84ba2570",
+        "policy_sha256": "f9228e1cb43980d5ae6f22f3fe058fa3b9d707afb895d0342ef9a46cbbf08ec6",
+        "documents": [
+          {
+            "document_id": "SYN-DOC-001",
+            "document_sha256": "d02f2e8ba5a43c507df9441fb6c0c8fe1d6c3cf5fcd6813932f8161d4a68752f",
+            "eligible": true,
+            "reasons": []
+          },
+          {
+            "document_id": "SYN-DOC-002",
+            "document_sha256": "a2f9bc4fbd087ee179c780da5efa7ce7b84816bb9e46cc262731484507bb49cf",
+            "eligible": false,
+            "reasons": [
+              "NON_CURRENT_SOURCE"
+            ]
+          }
+        ]
+      },
+      "nonnull_suggestions": 4
+    }
+  ],
+  "database_confirmation": {
+    "packet_count": 2,
+    "coordinator_reviews": 0,
+    "clinician_reviews": 0,
+    "exports": 0
+  }
+}

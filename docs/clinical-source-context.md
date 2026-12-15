@@ -18,7 +18,7 @@ New runs use administrative-extraction-v2. Their source_context records the poli
 
 The browser independently executes the shared rule data, checks its hash and every decision against the saved packet, and rejects rehashed eligibility/source corruption. An excluded document cannot appear in returned chunks. The six-language UI explains the exclusion and opens the original document. Valid suggestions from another document can still be explicitly staged, saved as a successor and separately reviewed. Old v1 proposals remain inspectable but cannot be staged; users must generate new suggestions. Inspecting a source, changing language, staging and discarding do not create a review.
 
-The TypeScript contract accepts both envelope versions strictly. Existing C2 hashes/contracts remain unchanged. Seven translated messages bring the catalog to 434 keys; earlier translations remain intact. This is software translation coverage, not native-speaker quality validation.
+The TypeScript contract accepts both envelope versions strictly. A verified legacy reply retires its cached request ID, so the next explicit click creates a new request after a service upgrade; existing runs are preserved, v2 retries still reuse their ID and no extra request occurs automatically. Existing C2 hashes/contracts remain unchanged. Seven translated messages bring the catalog to 434 keys; earlier translations remain intact. This is software translation coverage, not native-speaker quality validation.
 
 ## Paired result and its cost
 

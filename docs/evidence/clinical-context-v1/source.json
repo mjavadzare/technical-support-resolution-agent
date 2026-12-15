@@ -1,0 +1,66 @@
+{
+  "schema_version": "clinical-context-source-reference-v1",
+  "classification": "automated_synthetic_engineering",
+  "checksum_encoding": "UTF-8 with LF newlines",
+  "source_revision": "0d9e91b93b2e9859de47bd67fc2df954962e04c5",
+  "browser_revision": "e66fe7b4c71c938bf92d42f3e9a301b3e66c3707",
+  "files": [
+    {
+      "path": "report.json",
+      "sha256": "17092012ea4197862aaea65d915637e4890bc086c487ec4cc9e7b7b73e24d473"
+    },
+    {
+      "path": "report.md",
+      "sha256": "6e6905326cc6a39282ca86754f97b8482c760119ff36f85c89a42cee6910d702"
+    },
+    {
+      "path": "review-template.json",
+      "sha256": "185b413bfd450d89cd67796d0419936e3fa12ce88d4463aade81278fed0000eb"
+    },
+    {
+      "path": "browser-report.json",
+      "sha256": "c645d3a2cb29c2b37737bcb2967aebb00a11e9c00926b13bb00922cb284e1d8e"
+    }
+  ],
+  "ci": {
+    "id": 49528426600,
+    "sha": "0d9e91b93b2e9859de47bd67fc2df954962e04c5",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49528426600",
+    "jobs": [
+      {
+        "id": 152486006534,
+        "name": "compose-smoke",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 152486006944,
+        "name": "postgres-tests",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 152486007065,
+        "name": "production-smoke",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "python_tests": 337,
+    "node_tests": 11,
+    "production_checks": 43,
+    "clinical_c1_checks": 203,
+    "clinical_c3_checks": 92,
+    "clinical_c4_cases": 96,
+    "clinical_c4_critical_cases": 0,
+    "model_requests": 0
+  },
+  "superseded_failed_ci": {
+    "id": 49525425740,
+    "sha": "e66fe7b4c71c938bf92d42f3e9a301b3e66c3707",
+    "conclusion": "failure",
+    "reason": "Shared JSON rule file absent in frontend container build stage; PostgreSQL test job passed."
+  }
+}
