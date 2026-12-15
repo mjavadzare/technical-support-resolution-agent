@@ -195,9 +195,12 @@ textarea:focus-visible {
   font-size: 0.8rem;
   font-weight: 600;
   color: #c8daec;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .language-picker select {
+  width: auto;
   background: transparent;
   color: #fff;
   border: none;
@@ -413,10 +416,25 @@ button.primary:hover:not(:disabled),
   color: #fff;
 }
 
+button.primary:disabled,
+.actions button:disabled {
+  background: #d8e4e3;
+  border-color: #c2d4d2;
+  color: #556c6b;
+  opacity: 1;
+  box-shadow: none;
+}
+
 #save-revision {
   background: var(--surface);
   border-color: var(--accent);
   color: var(--accent);
+}
+
+#save-revision:disabled {
+  background: var(--surface-subtle);
+  border-color: var(--line-strong);
+  color: var(--muted);
 }
 
 #save-revision:hover:not(:disabled) {
@@ -424,15 +442,21 @@ button.primary:hover:not(:disabled),
   color: var(--accent-hover);
 }
 
-#discard {
-  margin-top: 0.65rem;
+.actions #discard {
   background: transparent;
   border-color: var(--danger-border);
   color: var(--danger);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
+  box-shadow: none;
 }
 
-#discard:hover:not(:disabled) {
+.actions #discard:disabled {
+  background: var(--surface-subtle);
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.actions #discard:hover:not(:disabled) {
   background: var(--danger-soft);
   border-color: var(--danger);
   color: var(--danger);
@@ -602,11 +626,13 @@ button.primary:hover:not(:disabled),
 }
 
 .queue button.packet[aria-current="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: #d9f2ec;
+  border-color: var(--accent);
+  border-inline-start-width: 4px;
   border-inline-start-color: var(--accent);
   color: var(--navy);
-  box-shadow: var(--shadow-xs);
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(11, 122, 111, 0.14);
 }
 
 .queue button.packet small {

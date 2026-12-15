@@ -13,8 +13,8 @@
 <body>
   <a href="#main" class="skip-link" data-i18n="Skip to workspace">{% tr "Skip to workspace" %}</a>
   <header class="app-header">
-    <a href="/" class="brand" aria-label="{% tr 'Resolve home' %}">
-      <span class="brand-mark" aria-hidden="true">r.</span>
+    <a href="/" class="brand" data-i18n-aria-label="Resolve home" aria-label="{% tr 'Resolve home' %}">
+      <span class="brand-mark" dir="ltr" aria-hidden="true">r.</span>
       <span class="brand-text">resolve<span class="brand-subtitle" data-i18n="Referral workspace">{% tr "Referral workspace" %}</span></span>
     </a>
     <div class="header-tools">
@@ -130,8 +130,8 @@
               <button id="accept-sources" data-i18n="Accept source links">{% tr "Accept source links" %}</button>
               <button id="complete" data-i18n="Complete administrative review">{% tr "Complete administrative review" %}</button>
               <button id="export" data-i18n="Prepare reviewed packet">{% tr "Prepare reviewed packet" %}</button>
+              <button id="discard" type="button" data-i18n="Discard edits">{% tr "Discard edits" %}</button>
             </div>
-            <button id="discard" type="button" data-i18n="Discard edits">{% tr "Discard edits" %}</button>
             <p id="export-result"></p>
             <a id="download-export" hidden download data-i18n="Download JSON snapshot">{% tr "Download JSON snapshot" %}</a>
           </section>

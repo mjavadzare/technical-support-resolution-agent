@@ -70,6 +70,7 @@ function translate() {
   document.documentElement.lang = locale.pack.language; document.documentElement.dir = locale.pack.direction;
   document.title = t("Referral workspace");
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(item => { item.textContent = t(item.dataset["i18n"] ?? ""); });
+  document.querySelectorAll<HTMLElement>("[data-i18n-aria-label]").forEach(item => { item.setAttribute("aria-label", t(item.dataset["i18nAriaLabel"] ?? "")); });
   if (downloadURL) el.exportResult.textContent = t("Snapshot ready. Use the download link within 60 seconds, or prepare it again.");
 }
 function controls() {
@@ -160,12 +161,26 @@ function updateStepper(d: ClinicalDetail) {
     item.dataset["stepState"] = statesByStep[item.dataset["step"] ?? ""] ?? "pending";
   });
 }
+function docDir(language: string) {
+  return language === "fa" || language === "ar" ? "rtl" : "ltr";
+}
+function ltrBdi(text: string) {
+  const item = node("bdi", text);
+  item.dir = "ltr";
+  return item;
+}
 function showSource(field: Field) {
   shownSuggestion = null; shownContext = null; shownField = field; const d = detail, citation = d?.assessment.traceability.evidence[field];
   el.sourceText.replaceChildren();
   const doc = d?.packet.documents.find(item => item.document_id === citation?.document_id);
   if (!doc || !citation || !d) { el.sourceLabel.textContent = t("No accepted source link"); syncActiveCards(); return; }
-  el.sourceLabel.textContent = t(labels[field]) + " · " + doc.document_id + " · " + t("Version") + " " + locale.number(d.revision) + " · " + locale.number(citation.start) + "–" + locale.number(citation.end);
+  el.sourceLabel.replaceChildren(
+    document.createTextNode(t(labels[field]) + " · "),
+    ltrBdi(doc.document_id),
+    document.createTextNode(" · " + t("Version") + " " + locale.number(d.revision) + " · "),
+    ltrBdi(locale.number(citation.start) + "–" + locale.number(citation.end)),
+  );
+  el.sourceText.dir = docDir(doc.language);
   const points = [...doc.text];
   const mark = node("mark", points.slice(citation.start, citation.end).join(""));
   el.sourceText.append(document.createTextNode(points.slice(0, citation.start).join("")), mark, document.createTextNode(points.slice(citation.end).join("")));
@@ -181,7 +196,13 @@ function showSuggestion(field: Field) {
   if (!doc) return;
   const points = [...doc.text];
   const mark = node("mark", points.slice(c.start, c.end).join(""));
-  el.sourceLabel.textContent = t("Suggested source") + " · " + t(labels[field]) + " · " + doc.document_id + " · " + locale.number(c.start) + "–" + locale.number(c.end);
+  el.sourceLabel.replaceChildren(
+    document.createTextNode(t("Suggested source") + " · " + t(labels[field]) + " · "),
+    ltrBdi(doc.document_id),
+    document.createTextNode(" · "),
+    ltrBdi(locale.number(c.start) + "–" + locale.number(c.end)),
+  );
+  el.sourceText.dir = docDir(doc.language);
   el.sourceText.replaceChildren(document.createTextNode(points.slice(0, c.start).join("")), mark, document.createTextNode(points.slice(c.end).join("")));
   syncActiveCards();
   mark.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -231,7 +252,8 @@ function showContextDocument(documentId: string) {
   const doc = detail?.packet.documents.find(d => d.document_id === documentId);
   if (!doc) return;
   shownContext = documentId; shownField = null; shownSuggestion = null;
-  el.sourceLabel.textContent = t("Source withheld from suggestions") + " · " + doc.document_id;
+  el.sourceLabel.replaceChildren(document.createTextNode(t("Source withheld from suggestions") + " · "), ltrBdi(doc.document_id));
+  el.sourceText.dir = docDir(doc.language);
   el.sourceText.textContent = doc.text;
   syncActiveCards();
 }
@@ -240,7 +262,7 @@ function renderDetail() {
   el.detail.hidden = !d; el.empty.hidden = Boolean(d);
   if (!d || !p) return;
   const editable = identity?.role === "coordinator" && d.is_current && !busy && faults.size === 0;
-  el.title.textContent = d.synthetic_referral_id + " · " + t("Version") + " " + locale.number(d.revision);
+  el.title.replaceChildren(ltrBdi(d.synthetic_referral_id), document.createTextNode(" · " + t("Version") + " " + locale.number(d.revision)));
   el.state.textContent = t(states[d.state]);
   el.state.dataset["state"] = d.state;
   updateStepper(d);
@@ -253,7 +275,8 @@ function renderDetail() {
   el.issues.replaceChildren();
   d.assessment.issues.forEach(issue => {
     const item = node("li", t(issueMessages[issue.code] ?? issue.message ?? issue.code));
-    item.append(node("small", " " + issue.pointers.join(" · "))); el.issues.append(item);
+    const ptrs = node("small"); ptrs.dir = "ltr"; ptrs.textContent = issue.pointers.join(" · ");
+    item.append(document.createTextNode(" "), ptrs); el.issues.append(item);
   });
   d.assessment.traceability.missing_sources.forEach(field => el.issues.append(node("li", t("Source link missing") + ": " + t(labels[field]))));
   el.fields.replaceChildren();
