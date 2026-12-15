@@ -84,7 +84,12 @@ function controls() {
   el.extract.hidden = !coordinator;
   el.extract.disabled = blocked || dirty;
   el.stage.hidden = !coordinator || !extraction;
-  el.stage.disabled = blocked || dirty || !extraction || !fields.some(field => extraction?.result.suggestions[field]);
+  const proposalChanges = d && extraction && fields.some(field => {
+    const suggestion = extraction?.result.suggestions[field];
+    return suggestion && (fieldValues(d.packet)[field] !== suggestion.value ||
+      canonicalJSON(d.assessment.traceability.evidence[field]) !== canonicalJSON(suggestion.evidence));
+  });
+  el.stage.disabled = blocked || dirty || !proposalChanges;
   el.refresh.disabled = busy || dirty; el.previous.disabled = busy || dirty || offset === 0; el.next.disabled = busy || dirty || offset + 10 >= total;
   el.discard.hidden = !coordinator; el.discard.disabled = busy || !dirty;
   el.comment.disabled = busy || !d?.is_current; el.ack.disabled = busy || dirty || !d?.is_current;
