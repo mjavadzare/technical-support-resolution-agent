@@ -12,7 +12,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from rest_framework.test import APIClient
 
 from clinical.fhir_r4 import FhirSandboxClient
@@ -428,3 +428,85 @@ class C6OperationsTests(TestCase):
             self.assertEqual(
                 ClinicalOrganization.objects.filter(name__startswith="Fictional C6").count(), 0
             )
+
+
+@override_settings(CLINICAL_SANDBOX_ENABLED=True)
+class C6CrashRecoveryTransactionTests(TransactionTestCase):
+    setUp = helpers.ClinicalAPITests.setUp
+    login = helpers.ClinicalAPITests.login
+    review_body = helpers.ClinicalAPITests.review_body
+
+    def test_hard_crash_after_remote_post_commits_dispatching_and_recovers_without_duplicate(self):
+        self.login(self.coordinator)
+        packet, evidence = traceable_example("fa")
+        created = self.client.post(
+            ROOT + "workflows/",
+            {"request_id": str(uuid.uuid4()), "packet": packet, "evidence": evidence},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        reviewed = self.client.post(
+            ROOT + f"packets/{created.data['packet_id']}/source-review/",
+            self.review_body(created.data),
+            format="json",
+        )
+        self.assertEqual(reviewed.status_code, 201)
+        self.login(self.clinician)
+        completed = self.client.post(
+            ROOT + f"packets/{created.data['packet_id']}/complete/",
+            self.review_body(reviewed.data),
+            format="json",
+        )
+        self.assertEqual(completed.status_code, 201)
+        approved = completed.data
+
+        target = "http://127.0.0.1:8080/fhir"
+        dispatch, _ = create_fhir_dispatch(
+            self.clinician,
+            approved["packet_id"],
+            request_id=str(uuid.uuid4()),
+            expected_version=approved["version"],
+            input_sha256=approved["input_sha256"],
+            assessment_sha256=approved["assessment"]["assessment_sha256"],
+            target_base_url=target,
+        )
+
+        stored = {}
+        methods = []
+
+        class SimulatedProcessCrash(BaseException):
+            pass
+
+        def crash_after_server_commit(request):
+            methods.append(request.method)
+            if request.method == "POST":
+                body = json.loads(request.content)
+                ident = body["identifier"]["value"]
+                stored[ident] = {
+                    "resourceType": "Bundle",
+                    "id": "srv-crash-1",
+                    "identifier": body["identifier"],
+                }
+                raise SimulatedProcessCrash("process died after remote server committed POST")
+            value = request.url.params["identifier"].split("|", 1)[-1]
+            entries = [{"resource": stored[value]}] if value in stored else []
+            return httpx.Response(
+                200, json={"resourceType": "Bundle", "type": "searchset", "entry": entries}
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(crash_after_server_commit)) as client:
+            sandbox = FhirSandboxClient(target, client=client, auth_token="crash-canary-token")
+            with self.assertRaises(SimulatedProcessCrash):
+                execute_fhir_dispatch(dispatch.pk, sandbox_client=sandbox)
+
+            # Phase 1 committed DISPATCHING outside the HTTP call, so the crash did NOT roll it back.
+            dispatch.refresh_from_db()
+            self.assertEqual(dispatch.state, FhirExportDispatch.State.DISPATCHING)
+            self.assertEqual(dispatch.attempts, 1)
+
+            # Recovery run sees DISPATCHING and reconciles via GET without issuing a second POST.
+            recovered = execute_fhir_dispatch(dispatch.pk, sandbox_client=sandbox)
+            self.assertEqual(recovered.state, FhirExportDispatch.State.RECONCILED_EXISTING)
+            self.assertEqual(recovered.server_bundle_id, "srv-crash-1")
+            self.assertEqual(recovered.attempts, 2)
+            self.assertEqual(methods, ["POST", "GET"])

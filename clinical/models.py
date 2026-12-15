@@ -224,6 +224,7 @@ class ClinicalCredentialEvent(models.Model):
 class FhirExportDispatch(models.Model):
     class State(models.TextChoices):
         PENDING = "pending"
+        DISPATCHING = "dispatching"
         UNKNOWN_OUTCOME = "unknown_outcome"
         DELIVERED = "delivered"
         RECONCILED_EXISTING = "reconciled_existing"
@@ -255,6 +256,7 @@ class FhirExportDispatch(models.Model):
                 condition=Q(
                     state__in=[
                         "pending",
+                        "dispatching",
                         "unknown_outcome",
                         "delivered",
                         "reconciled_existing",

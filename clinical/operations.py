@@ -35,6 +35,7 @@ AUDIT_EVENT_TYPES = frozenset(
         "credential_revoked",
         "fhir_export_mapped",
         "fhir_dispatch_created",
+        "fhir_dispatch_started",
         "fhir_dispatch_delivered",
         "fhir_dispatch_unknown_outcome",
         "fhir_dispatch_reconciled",
@@ -318,7 +319,6 @@ def _apply_sandbox_outcome(dispatch, outcome):
     }
     new_state, event_type = state_map[status]
     dispatch.state = new_state
-    dispatch.attempts += 1
     dispatch.last_http_status = outcome.get("http_status")
     dispatch.server_bundle_id = outcome.get("server_bundle_id") or ""
     dispatch.last_error_code = ""
@@ -326,7 +326,6 @@ def _apply_sandbox_outcome(dispatch, outcome):
     dispatch.save(
         update_fields=[
             "state",
-            "attempts",
             "last_http_status",
             "server_bundle_id",
             "last_error_code",
@@ -354,10 +353,9 @@ def _apply_sandbox_outcome(dispatch, outcome):
 
 def _record_sandbox_failure(dispatch, error_code):
     dispatch.state = FhirExportDispatch.State.FAILED
-    dispatch.attempts += 1
     dispatch.last_error_code = error_code
     dispatch.updated_at = timezone.now()
-    dispatch.save(update_fields=["state", "attempts", "last_error_code", "updated_at"])
+    dispatch.save(update_fields=["state", "last_error_code", "updated_at"])
     record_audit_event(
         organization=dispatch.organization,
         actor=dispatch.requested_by,
@@ -385,46 +383,96 @@ def _verified_envelope(dispatch):
     return envelope
 
 
-@transaction.atomic
+def _claim_dispatch_attempt(dispatch_id, target_base_url, *, force_reconcile=False):
+    """Phase 1: durably commit DISPATCHING before any network I/O so crashes reconcile safely."""
+    with transaction.atomic():
+        dispatch = (
+            FhirExportDispatch.objects.select_for_update()
+            .select_related("export", "export__packet", "organization", "requested_by")
+            .get(pk=dispatch_id)
+        )
+        if dispatch.state in FhirExportDispatch.TERMINAL_STATES:
+            return dispatch, None, None, None
+        if target_base_url != dispatch.target_base_url:
+            raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
+        envelope = _verified_envelope(dispatch)
+        # Any previous in-flight crash (DISPATCHING) or UNKNOWN_OUTCOME must reconcile first.
+        reconcile_required = force_reconcile or dispatch.state in (
+            FhirExportDispatch.State.UNKNOWN_OUTCOME,
+            FhirExportDispatch.State.DISPATCHING,
+        )
+        dispatch.state = FhirExportDispatch.State.DISPATCHING
+        dispatch.attempts += 1
+        dispatch.updated_at = timezone.now()
+        dispatch.save(update_fields=["state", "attempts", "updated_at"])
+        record_audit_event(
+            organization=dispatch.organization,
+            actor=dispatch.requested_by,
+            actor_role=ClinicalMembership.Role.CLINICIAN,
+            event_type="fhir_dispatch_started",
+            packet=dispatch.export.packet,
+            export=dispatch.export,
+            metadata={
+                "bundle_sha256": dispatch.bundle_sha256,
+                "idempotency_key": dispatch.idempotency_key,
+                "state": dispatch.state,
+            },
+        )
+        return (
+            dispatch,
+            envelope,
+            str(dispatch.export.request_id),
+            "reconcile" if reconcile_required else "deliver",
+        )
+
+
+def _finalize_dispatch_attempt(dispatch_id, *, outcome=None, error_code=None):
+    """Phase 2: persist final outcome in a separate transaction after network I/O completes."""
+    with transaction.atomic():
+        dispatch = (
+            FhirExportDispatch.objects.select_for_update()
+            .select_related("export", "export__packet", "organization", "requested_by")
+            .get(pk=dispatch_id)
+        )
+        if dispatch.state in FhirExportDispatch.TERMINAL_STATES:
+            return dispatch
+        if error_code is not None:
+            return _record_sandbox_failure(dispatch, error_code)
+        return _apply_sandbox_outcome(dispatch, outcome)
+
+
 def execute_fhir_dispatch(dispatch_id, *, sandbox_client):
-    dispatch = (
-        FhirExportDispatch.objects.select_for_update()
-        .select_related("export", "export__packet", "organization", "requested_by")
-        .get(pk=dispatch_id)
+    dispatch, envelope, request_id, mode = _claim_dispatch_attempt(
+        dispatch_id, sandbox_client.base_url, force_reconcile=False
     )
-    if dispatch.state in FhirExportDispatch.TERMINAL_STATES:
+    if mode is None:
         return dispatch
-    if sandbox_client.base_url != dispatch.target_base_url:
-        raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
-    envelope = _verified_envelope(dispatch)
-    # Unknown outcomes must always reconcile before any retry to avoid duplicate bundles.
     try:
-        if dispatch.state == FhirExportDispatch.State.UNKNOWN_OUTCOME:
-            outcome = sandbox_client.reconcile(envelope, request_id=str(dispatch.export.request_id))
+        if mode == "reconcile":
+            outcome = sandbox_client.reconcile(envelope, request_id=request_id)
         else:
-            outcome = sandbox_client.deliver(envelope, request_id=str(dispatch.export.request_id))
+            outcome = sandbox_client.deliver(envelope, request_id=request_id)
     except FhirSandboxError:
-        return _record_sandbox_failure(dispatch, "FHIR_SANDBOX_REJECTED")
-    return _apply_sandbox_outcome(dispatch, outcome)
+        return _finalize_dispatch_attempt(
+            dispatch_id,
+            error_code="FHIR_RECONCILIATION_FAILED"
+            if mode == "reconcile"
+            else "FHIR_SANDBOX_REJECTED",
+        )
+    return _finalize_dispatch_attempt(dispatch_id, outcome=outcome)
 
 
-@transaction.atomic
 def reconcile_fhir_dispatch(dispatch_id, *, sandbox_client):
-    dispatch = (
-        FhirExportDispatch.objects.select_for_update()
-        .select_related("export", "export__packet", "organization", "requested_by")
-        .get(pk=dispatch_id)
+    dispatch, envelope, request_id, mode = _claim_dispatch_attempt(
+        dispatch_id, sandbox_client.base_url, force_reconcile=True
     )
-    if dispatch.state in FhirExportDispatch.TERMINAL_STATES:
+    if mode is None:
         return dispatch
-    if sandbox_client.base_url != dispatch.target_base_url:
-        raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
-    envelope = _verified_envelope(dispatch)
     try:
-        outcome = sandbox_client.reconcile(envelope, request_id=str(dispatch.export.request_id))
+        outcome = sandbox_client.reconcile(envelope, request_id=request_id)
     except FhirSandboxError:
-        return _record_sandbox_failure(dispatch, "FHIR_RECONCILIATION_FAILED")
-    return _apply_sandbox_outcome(dispatch, outcome)
+        return _finalize_dispatch_attempt(dispatch_id, error_code="FHIR_RECONCILIATION_FAILED")
+    return _finalize_dispatch_attempt(dispatch_id, outcome=outcome)
 
 
 def dispatch_data(dispatch):
