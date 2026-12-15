@@ -55,9 +55,20 @@
         </div>
         <div class="workspace-meta">
           <span id="identity"></span>
+          <button id="toggle-governance" type="button" aria-expanded="false" aria-controls="governance-panel" data-i18n="Evaluation & safety">{% tr "Evaluation & safety" %}</button>
           <button id="refresh" data-i18n="Refresh">{% tr "Refresh" %}</button>
         </div>
       </div>
+      <section id="governance-panel" class="card governance-panel" hidden>
+        <div class="heading">
+          <div>
+            <h2 data-i18n="Evaluation, governance & safety case">{% tr "Evaluation, governance & safety case" %}</h2>
+            <p class="muted" data-i18n="Read-only snapshot verified from committed repository contracts. Software engineering checks do not grant clinical approval or medical-device status.">{% tr "Read-only snapshot verified from committed repository contracts. Software engineering checks do not grant clinical approval or medical-device status." %}</p>
+          </div>
+          <button id="close-governance" type="button" data-i18n="Hide evaluation & safety">{% tr "Hide evaluation & safety" %}</button>
+        </div>
+        <div id="governance-content"></div>
+      </section>
       <div class="layout">
         <aside class="card queue">
           <h2 data-i18n="Packets">{% tr "Packets" %}</h2>

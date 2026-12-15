@@ -3,11 +3,11 @@ import { catalogSchema, decode, errorSchema, languageSchema } from "./contracts"
 import { createResolveLocale } from "./locale";
 import {
   clinicalAuditListSchema, clinicalDetailSchema, clinicalExportSchema, clinicalFhirExportSchema,
-  clinicalIdentitySchema, clinicalQueueSchema,
+  clinicalGovernanceSchema, clinicalIdentitySchema, clinicalQueueSchema,
   canonicalJSON, digest, fields, fieldValues, verifyAuditList, verifyClinicalDetail, verifyExport,
-  verifyFhirExport,
-  type ClinicalAuditList, type ClinicalDetail, type ClinicalFhirExport, type ClinicalIdentity,
-  type Evidence, type Field, type Packet,
+  verifyFhirExport, verifyGovernance,
+  type ClinicalAuditList, type ClinicalDetail, type ClinicalFhirExport, type ClinicalGovernance,
+  type ClinicalIdentity, type Evidence, type Field, type Packet,
   extractionSchema, verifyExtraction, type Extraction,
 } from "./clinical-contracts";
 
@@ -37,6 +37,10 @@ const el = {
   exportFhir: element("export-fhir", HTMLButtonElement), fhirResult: element("fhir-result", HTMLElement),
   downloadFhir: element("download-fhir", HTMLAnchorElement), fhirPreview: element("fhir-preview", HTMLElement),
   loadAudit: element("load-audit", HTMLButtonElement), auditList: element("audit-list", HTMLElement),
+  toggleGovernance: element("toggle-governance", HTMLButtonElement),
+  closeGovernance: element("close-governance", HTMLButtonElement),
+  governancePanel: element("governance-panel", HTMLElement),
+  governanceContent: element("governance-content", HTMLElement),
   discard: element("discard", HTMLButtonElement),
   download: element("download-export", HTMLAnchorElement),
   extract: element("extract", HTMLButtonElement), stage: element("stage-suggestions", HTMLButtonElement),
@@ -63,6 +67,8 @@ let draft: Packet | null = null, dirty = false, busy = false, offset = 0, total 
 let session = new AbortController(), languageSequence = 0;
 let downloadURL: string | null = null;
 let fhirBlobURL: string | null = null, fhirExport: ClinicalFhirExport | null = null, auditData: ClinicalAuditList | null = null;
+let governanceData: ClinicalGovernance | null = null, governanceOpen = false;
+let hazardFilter: "all" | "verified_in_code" | "partial_known_gap" = "all";
 const choices = new Map<Field, string | null>(), faults = new Set<string>(), requests = new Map<string, string>();
 let shownField: Field | null = null;
 let extraction: Extraction | null = null, shownSuggestion: Field | null = null, stagedEvidence: Evidence | null = null;
@@ -81,6 +87,7 @@ function translate() {
   if (downloadURL) el.exportResult.textContent = t("Snapshot ready. Use the download link within 60 seconds, or prepare it again.");
   if (fhirExport) el.fhirResult.textContent = t("FHIR R4 bundle verified against the local synthetic profile checksum.");
   if (auditData) renderAudit();
+  if (governanceData && governanceOpen) renderGovernance();
 }
 function controls() {
   el.workspace.setAttribute("aria-busy", String(busy));
@@ -97,6 +104,9 @@ function controls() {
   el.downloadFhir.hidden = !fhirBlobURL || blocked || dirty || !d?.export_available;
   el.fhirPreview.hidden = !fhirExport || blocked || dirty || !d?.export_available;
   el.loadAudit.disabled = busy || !identity;
+  el.toggleGovernance.disabled = busy || !identity;
+  el.toggleGovernance.setAttribute("aria-expanded", String(governanceOpen));
+  el.governancePanel.hidden = !governanceOpen;
   el.extract.hidden = !coordinator;
   el.extract.disabled = blocked || dirty;
   el.stage.hidden = !coordinator || !extraction;
@@ -464,6 +474,8 @@ function disconnect() {
   epoch++; sequence++; session.abort(); session = new AbortController();
   token = ""; identity = null; detail = null; draft = null; dirty = busy = false; offset = total = 0;
   shownField = null; auditData = null; el.auditList.replaceChildren();
+  governanceData = null; governanceOpen = false; hazardFilter = "all"; el.governanceContent.replaceChildren();
+  el.governancePanel.hidden = true; el.toggleGovernance.setAttribute("aria-expanded", "false");
   extraction = null; shownSuggestion = null; stagedEvidence = null; shownContext = null;
   el.suggestions.replaceChildren(); el.extractionStatus.textContent = "";
   choices.clear(); faults.clear(); requests.clear(); el.token.value = ""; el.comment.value = ""; el.ack.checked = false;
@@ -517,6 +529,163 @@ el.loadAudit.onclick = () => {
       if (captured !== epoch) return;
       faults.delete("audit"); auditData = value; renderAudit();
     } catch (error) { if (captured === epoch) { faults.add("audit"); handle(error); } }
+    finally { if (captured === epoch) { busy = false; controls(); } }
+  })();
+};
+function ratioPct(num: number, den: number): string { return den ? `${((num / den) * 100).toFixed(1)}%` : "—"; }
+function govCard(title: string, badge: string, badgeTone: "ok" | "warn" | "neutral", rows: [string, string][], badgeLtr = false): HTMLElement {
+  const card = node("article"); card.className = "gov-card";
+  const top = node("div"); top.className = "gov-card-top";
+  const h = node("h3", title); h.dir = "ltr";
+  const b = node("span", badge); b.className = `gov-pill gov-pill--${badgeTone}`;
+  if (badgeLtr) b.dir = "ltr";
+  top.append(h, b);
+  const dl = node("dl"); dl.className = "gov-dl";
+  for (const [k, v] of rows) {
+    const row = node("div"); row.className = "gov-dl-row";
+    const dt = node("dt", k); dt.dir = "ltr";
+    const dd = node("dd", v); dd.dir = "ltr";
+    row.append(dt, dd); dl.append(row);
+  }
+  card.append(top, dl);
+  return card;
+}
+function renderGovernance() {
+  const g = governanceData;
+  el.governanceContent.replaceChildren();
+  if (!g) return;
+  const pills = node("div"); pills.className = "gov-pills";
+  const pBlocked = node("span", t("Clinical promotion blocked")); pBlocked.className = "gov-pill gov-pill--danger";
+  const pZero = node("span", t("Zero-model HTTP runtime")); pZero.className = "gov-pill gov-pill--ok";
+  const pHash = node("span", `SHA-256 ${g.governance_sha256.slice(0, 12)}`); pHash.className = "gov-pill gov-pill--mono"; pHash.dir = "ltr";
+  pills.append(pBlocked, pZero, pHash);
+
+  const grid = node("div"); grid.className = "gov-grid";
+  const c4 = g.evidence.c4_v1, v2 = g.evidence.c4_v2_challenge, c5 = g.evidence.c5_multilingual;
+  const c6 = g.evidence.c6_fhir_r4, c7 = g.evidence.c7_supervised_study, loc = g.evidence.local_open_weight_eval;
+  grid.append(
+    govCard("C4 v1", `${c4.critical_cases} critical`, "ok", [
+      ["Cases / clusters", `${c4.cases} / ${c4.template_clusters}`],
+      ["Precision / recall", `${ratioPct(c4.correct_supported, c4.suggested)} / ${ratioPct(c4.correct_supported, c4.known_fields)}`],
+      ["Safe abstention", `${c4.correct_abstentions}/${c4.abstention_required} (${ratioPct(c4.correct_abstentions, c4.abstention_required)})`],
+      ["Human review", t("Not collected")],
+    ], true),
+    govCard("C4 v2 Challenge", `${v2.open_gap_critical_cases} open-gap`, "warn", [
+      ["Resilience", `${v2.resilience_supported_fields}/${v2.resilience_known_fields} (${v2.resilience_critical_cases} crit)`],
+      ["Open baseline gaps", `${v2.open_gap_supported_fields}/${v2.open_gap_known_fields} (${v2.open_gap_critical_cases} crit)`],
+      ["Cases / clusters", `${v2.cases} / ${v2.template_clusters}`],
+    ], true),
+    govCard("C5 Multilingual", t("Not collected"), "warn", [
+      ["Languages", g.languages.join(" · ")],
+      ["RTL", c5.rtl_languages.join(", ")],
+      ["UI catalog keys", String(c5.ui_key_count)],
+    ]),
+    govCard("C6 FHIR R4", `FHIR ${c6.fhir_version}`, "ok", [
+      ["External URLs", t("Blocked")],
+      ["Two-phase recovery", c6.two_phase_reconciliation_enabled ? "DISPATCHING → GET" : "Off"],
+      ["Certified EHR", t("Blocked")],
+    ], true),
+    govCard("C7 Supervised Study", t("Not started"), "neutral", [
+      ["Observed sessions", String(c7.observed_sessions)],
+      ["Real patient use", t("Blocked")],
+    ]),
+    govCard("Local Open-Weight Eval", "Loopback-only", "neutral", [
+      ["CI transport", "httpx.MockTransport"],
+      ["Live weights", loc.live_weights_evaluated ? "Evaluated" : t("Not started")],
+      ["HTTP runtime", "0 model calls"],
+    ], true),
+  );
+
+  const gatesBox = node("div"); gatesBox.className = "gov-gates";
+  gatesBox.append(node("h3", t("Open human & governance gates")));
+  const gatesRow = node("div"); gatesRow.className = "gov-gate-list";
+  const gateEntries: [string, string][] = [
+    ["C4", "c4_qualified_clinical_review"],
+    ["C5", "c5_native_language_review"],
+    ["C6 EHR", "c6_certified_ehr_conformance"],
+    ["C7", "c7_supervised_human_study"],
+    ["Promotion", "clinical_promotion"],
+  ];
+  for (const [label, key] of gateEntries) {
+    const item = node("span"); item.className = "gov-gate-chip";
+    const status = g.open_gates[key as keyof ClinicalGovernance["open_gates"]];
+    item.dataset["gate"] = status;
+    const tag = node("strong", label); tag.dir = "ltr";
+    const state = node("span", status === "blocked" ? t("Blocked") : t("Not started"));
+    item.append(tag, state);
+    gatesRow.append(item);
+  }
+  gatesBox.append(gatesRow);
+
+  const safetySection = node("div"); safetySection.className = "gov-safety";
+  const safetyHead = node("div"); safetyHead.className = "gov-safety-head";
+  const safetyTitle = node("h3", `${t("ISO 14971-style hazard register")} (${g.safety_case.hazards_total})`);
+  const safetyMeta = node("span", `${g.safety_case.verified_code_controls} controls · ${g.safety_case.verified_test_methods} tests`);
+  safetyMeta.className = "audit-meta"; safetyMeta.dir = "ltr";
+  safetyHead.append(safetyTitle, safetyMeta);
+
+  const filterBar = node("div"); filterBar.className = "gov-filter-bar";
+  const filterDefs: ["all" | "verified_in_code" | "partial_known_gap", string, number][] = [
+    ["all", t("All hazards"), g.safety_case.hazards.length],
+    ["verified_in_code", t("Verified in code"), g.safety_case.hazards.filter(h => h.software_control_status === "verified_in_code").length],
+    ["partial_known_gap", t("Known open gap"), g.safety_case.partial_known_gap_hazards.length],
+  ];
+  for (const [value, label, count] of filterDefs) {
+    const btn = node("button", `${label} (${count})`);
+    btn.type = "button";
+    btn.className = "gov-filter-btn";
+    btn.setAttribute("aria-pressed", String(hazardFilter === value));
+    btn.onclick = () => { hazardFilter = value; renderGovernance(); };
+    filterBar.append(btn);
+  }
+
+  const list = node("div"); list.className = "hazard-list";
+  const shown = g.safety_case.hazards.filter(h => hazardFilter === "all" || h.software_control_status === hazardFilter);
+  for (const h of shown) {
+    const isGap = h.software_control_status === "partial_known_gap";
+    const card = node("article");
+    card.className = isGap ? "hazard-card hazard-card--gap" : "hazard-card";
+    const head = node("div"); head.className = "hazard-head";
+    const idBadge = node("span", h.hazard_id); idBadge.className = "hazard-id"; idBadge.dir = "ltr";
+    const titleEl = node("span", h.title); titleEl.className = "hazard-title"; titleEl.dir = "ltr";
+    const statusPill = node("span", isGap ? t("Known open gap") : t("Verified in code"));
+    statusPill.className = isGap ? "gov-pill gov-pill--warn" : "gov-pill gov-pill--ok";
+    const counts = node("span", `${h.code_controls_count}c / ${h.verification_tests_count}t`);
+    counts.className = "audit-meta"; counts.dir = "ltr";
+    head.append(idBadge, titleEl, statusPill, counts);
+
+    const details = node("details"); details.className = "hazard-details";
+    const summary = node("summary", `${t("Residual risk")} · ${t("Open external gate")}`);
+    const body = node("div"); body.className = "hazard-detail-body";
+    const p1 = node("p"); const s1 = node("strong", t("Residual risk") + ": "); const v1 = node("span", h.residual_risk); v1.dir = "ltr"; p1.append(s1, v1);
+    const p2 = node("p"); const s2 = node("strong", t("Open external gate") + ": "); const v2t = node("span", h.open_external_gate); v2t.dir = "ltr"; p2.append(s2, v2t);
+    body.append(p1, p2);
+    details.append(summary, body);
+    card.append(head, details);
+    list.append(card);
+  }
+  safetySection.append(safetyHead, filterBar, list);
+  el.governanceContent.append(pills, grid, gatesBox, safetySection);
+}
+function closeGovernancePanel() {
+  governanceOpen = false;
+  controls();
+}
+el.closeGovernance.onclick = closeGovernancePanel;
+el.toggleGovernance.onclick = () => {
+  const idNow = identity, captured = epoch;
+  if (!idNow || busy) return;
+  if (governanceOpen) { closeGovernancePanel(); return; }
+  governanceOpen = true;
+  if (governanceData) { renderGovernance(); controls(); return; }
+  busy = true; controls();
+  void (async () => {
+    try {
+      const value = await api("governance/", clinicalGovernanceSchema, "governance");
+      await verifyGovernance(value);
+      if (captured !== epoch) return;
+      faults.delete("governance"); governanceData = value; renderGovernance();
+    } catch (error) { if (captured === epoch) { governanceOpen = false; faults.add("governance"); handle(error); } }
     finally { if (captured === epoch) { busy = false; controls(); } }
   })();
 };

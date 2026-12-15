@@ -288,3 +288,92 @@ export function verifyAuditList(v: ClinicalAuditList, identity: ClinicalIdentity
     throw new Error("Cross-organization audit event rejected.");
   }
 }
+const hazardSchema = z.strictObject({
+  hazard_id: z.string().regex(/^HAZ-\d{2}$/),
+  category: z.string().min(1).max(64),
+  title: z.string().min(1).max(200),
+  control_type: z.enum(["policy_gate", "cryptographic_hash", "architectural", "db_constraint", "evaluation_diagnostic"]),
+  software_control_status: z.enum(["verified_in_code", "partial_known_gap"]),
+  code_controls_count: version.max(50),
+  verification_tests_count: version.max(50),
+  residual_risk: z.string().min(1).max(600),
+  open_external_gate: z.string().min(1).max(600),
+});
+export const clinicalGovernanceSchema = z.strictObject({
+  schema_version: z.literal("clinical-governance-dashboard-v1"),
+  classification: z.literal("synthetic"),
+  clinical_validity: z.literal("not_assessed"),
+  promotion_eligible: z.literal(false),
+  medical_device_status: z.literal("not_a_medical_device_synthetic_sandbox_only"),
+  regulatory_compliance_claim: z.literal("none_engineering_traceability_only"),
+  runtime_provider: z.literal("literal_label_zero_model_baseline"),
+  model_calls_in_http_runtime: z.literal(0),
+  languages: z.array(languageSchema).length(6),
+  evidence: z.strictObject({
+    c4_v1: z.strictObject({
+      cases: version, template_clusters: version, critical_cases: number,
+      correct_supported: number, suggested: number, known_fields: version,
+      correct_abstentions: number, abstention_required: version, retrieved_gold: number,
+      dataset_sha256: hash, qualified_annotation_review: z.literal(false),
+    }),
+    c4_v2_challenge: z.strictObject({
+      cases: version, template_clusters: version, suite_sha256: hash,
+      resilience_cases: version, resilience_critical_cases: number,
+      resilience_supported_fields: number, resilience_known_fields: version,
+      resilience_passed: z.boolean(),
+      open_gap_cases: version, open_gap_critical_cases: number,
+      open_gap_supported_fields: number, open_gap_known_fields: version,
+    }),
+    c5_multilingual: z.strictObject({
+      languages_count: z.literal(6), ui_key_count: version,
+      rtl_languages: z.array(z.enum(["fa", "ar"])).length(2),
+      human_review_status: z.literal("not_collected"),
+    }),
+    c6_fhir_r4: z.strictObject({
+      fhir_version: z.literal("4.0.1"),
+      profile_version: z.literal("resolve-fhir-r4-synthetic-referral-v1"),
+      conformance_claim: z.literal("local_profile_schema_only_not_certified_hl7_conformance"),
+      external_attachment_urls_allowed: z.literal(false),
+      two_phase_reconciliation_enabled: z.literal(true),
+      live_ehr_conformance_certified: z.literal(false),
+    }),
+    c7_supervised_study: z.strictObject({
+      study_status: z.literal("not_started"),
+      observed_sessions: z.literal(0),
+      real_patient_use_authorized: z.literal(false),
+    }),
+    local_open_weight_eval: z.strictObject({
+      harness_status: z.literal("mock_verified_awaiting_local_weights"),
+      loopback_only: z.literal(true),
+      live_weights_evaluated: z.literal(false),
+      runtime_provider_changed: z.literal(false),
+    }),
+  }),
+  safety_case: z.strictObject({
+    hazard_log_sha256: hash,
+    hazards_total: version,
+    verified_code_controls: version,
+    verified_test_methods: version,
+    partial_known_gap_hazards: z.array(z.string().regex(/^HAZ-\d{2}$/)).max(20),
+    all_links_resolved: z.literal(true),
+    hazards: z.array(hazardSchema).min(1).max(30),
+  }),
+  open_gates: z.strictObject({
+    c4_qualified_clinical_review: z.literal("open"),
+    c5_native_language_review: z.literal("open"),
+    c6_certified_ehr_conformance: z.literal("open"),
+    c7_supervised_human_study: z.literal("open"),
+    clinical_promotion: z.literal("blocked"),
+  }),
+  governance_sha256: hash,
+});
+export type ClinicalGovernance = z.infer<typeof clinicalGovernanceSchema>;
+export async function verifyGovernance(v: ClinicalGovernance): Promise<void> {
+  const { governance_sha256, ...core } = v;
+  if (await digest(core) !== governance_sha256) throw new Error("Governance digest mismatch.");
+  if (v.safety_case.hazards.length !== v.safety_case.hazards_total) throw new Error("Hazard count mismatch.");
+  const gapIds = v.safety_case.hazards.filter(h => h.software_control_status === "partial_known_gap").map(h => h.hazard_id).sort();
+  if (canonicalJSON(gapIds) !== canonicalJSON([...v.safety_case.partial_known_gap_hazards].sort())) {
+    throw new Error("Inconsistent open-gap hazard register.");
+  }
+}

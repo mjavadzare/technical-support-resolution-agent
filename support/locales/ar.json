@@ -438,5 +438,20 @@
   "FHIR R4 bundle verified against the local synthetic profile checksum.": "تم التحقق من حزمة FHIR R4 محليًا وفق بصمة الملف الاصطناعي.",
   "Organization audit log": "سجل تدقيق المؤسسة",
   "Load audit log": "حمّل سجل التدقيق",
-  "No audit events recorded yet.": "لم تُسجّل أحداث تدقيق بعد."
+  "No audit events recorded yet.": "لم تُسجّل أحداث تدقيق بعد.",
+  "Evaluation & safety": "التقييم والسلامة",
+  "Hide evaluation & safety": "إخفاء التقييم والسلامة",
+  "Evaluation, governance & safety case": "التقييم والحوكمة وملف السلامة",
+  "Read-only snapshot verified from committed repository contracts. Software engineering checks do not grant clinical approval or medical-device status.": "لقطة للقراءة فقط تم التحقق منها من عقود المستودع المعتمدة. لا تمنح فحوصات هندسة البرمجيات موافقة سريرية أو صفة جهاز طبي.",
+  "Clinical promotion blocked": "الترقية السريرية محظورة",
+  "Zero-model HTTP runtime": "بيئة تشغيل HTTP بلا نموذج",
+  "Open human & governance gates": "بوابات المراجعة البشرية والحوكمة المفتوحة",
+  "ISO 14971-style hazard register": "سجل المخاطر بنمط ISO 14971",
+  "All hazards": "جميع المخاطر",
+  "Verified in code": "متحقق منه في الشيفرة",
+  "Known open gap": "فجوة مفتوحة معروفة",
+  "Residual risk": "المخاطر المتبقية",
+  "Open external gate": "بوابة خارجية مفتوحة",
+  "Not collected": "غير مُجمَّع",
+  "Not started": "لم يبدأ"
 }

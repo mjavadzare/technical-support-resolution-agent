@@ -2638,5 +2638,95 @@
     "Nog geen auditgebeurtenissen vastgelegd.",
     "Noch keine Prüfereignisse erfasst.",
     "監査イベントはまだ記録されていません。"
+  ],
+  "Evaluation & safety": [
+    "ارزیابی و ایمنی",
+    "Evaluatie & veiligheid",
+    "Bewertung & Sicherheit",
+    "評価と安全性"
+  ],
+  "Hide evaluation & safety": [
+    "بستن ارزیابی و ایمنی",
+    "Evaluatie & veiligheid verbergen",
+    "Bewertung & Sicherheit ausblenden",
+    "評価と安全性を閉じる"
+  ],
+  "Evaluation, governance & safety case": [
+    "ارزیابی، حاکمیت و پروندهٔ ایمنی",
+    "Evaluatie, governance & veiligheidscasus",
+    "Bewertung, Governance & Sicherheitsnachweis",
+    "評価・ガバナンス・安全性ケース"
+  ],
+  "Read-only snapshot verified from committed repository contracts. Software engineering checks do not grant clinical approval or medical-device status.": [
+    "نمای فقط‌خواندنی و راستی‌آزمایی‌شده از قراردادهای ثبت‌شده در مخزن. بررسی‌های مهندسی نرم‌افزار به معنای تأیید بالینی یا وضعیت تجهیزات پزشکی نیست.",
+    "Alleen-lezen momentopname geverifieerd vanuit vastgelegde contracten. Softwarecontroles verlenen geen klinische goedkeuring of status als medisch hulpmiddel.",
+    "Schreibgeschützte Momentaufnahme aus festgeschriebenen Repository-Verträgen. Softwareprüfungen begründen weder klinische Freigabe noch Medizinprodukte-Status.",
+    "コミット済み契約から検証した読み取り専用スナップショットです。ソフトウェア検証は臨床承認や医療機器認定を意味しません。"
+  ],
+  "Clinical promotion blocked": [
+    "ارتقای بالینی مسدود است",
+    "Klinische promotie geblokkeerd",
+    "Klinische Freigabe gesperrt",
+    "臨床昇格はブロック中"
+  ],
+  "Zero-model HTTP runtime": [
+    "زمان اجرای HTTP بدون مدل",
+    "Zero-model HTTP-runtime",
+    "Modellfreie HTTP-Laufzeit",
+    "モデルなしのHTTP実行環境"
+  ],
+  "Open human & governance gates": [
+    "گیت‌های بازِ انسانی و حاکمیتی",
+    "Open menselijke & governance-poorten",
+    "Offene menschliche & Governance-Freigaben",
+    "未完了の人間・ガバナンス関門"
+  ],
+  "ISO 14971-style hazard register": [
+    "فهرست خطرات با ساختار ISO 14971",
+    "Gevarenregister in ISO 14971-stijl",
+    "Gefahrenregister nach ISO 14971-Struktur",
+    "ISO 14971 形式のハザード登録簿"
+  ],
+  "All hazards": [
+    "همهٔ خطرات",
+    "Alle gevaren",
+    "Alle Gefahren",
+    "すべてのハザード"
+  ],
+  "Verified in code": [
+    "راستی‌آزمایی‌شده در کد",
+    "Geverifieerd in code",
+    "Im Code verifiziert",
+    "コードで検証済み"
+  ],
+  "Known open gap": [
+    "شکاف بازِ شناخته‌شده",
+    "Bekende open leemte",
+    "Bekannte offene Lücke",
+    "既知の未解決ギャップ"
+  ],
+  "Residual risk": [
+    "ریسک باقیمانده",
+    "Restrisico",
+    "Restrisiko",
+    "残留リスク"
+  ],
+  "Open external gate": [
+    "گیت بیرونی باز",
+    "Open externe poort",
+    "Offenes externes Gate",
+    "未完了の外部関門"
+  ],
+  "Not collected": [
+    "جمع‌آوری نشده",
+    "Niet verzameld",
+    "Nicht erhoben",
+    "未収集"
+  ],
+  "Not started": [
+    "شروع نشده",
+    "Niet gestart",
+    "Nicht gestartet",
+    "未開始"
   ]
 }
