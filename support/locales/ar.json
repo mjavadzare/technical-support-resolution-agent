@@ -432,5 +432,11 @@
   "Quoted or fenced text requires manual review.": "يتطلب النص المقتبس أو الموضوع داخل كتلة مراجعة يدوية.",
   "The document subject requires manual clarification.": "تتطلب هوية الشخص المعني بالمستند توضيحاً يدوياً.",
   "Source withheld from suggestions": "مصدر مستبعد من الاقتراحات",
-  "Inspect original document": "افحص المستند الأصلي"
+  "Inspect original document": "افحص المستند الأصلي",
+  "Prepare FHIR R4 bundle": "جهّز حزمة FHIR R4",
+  "Download FHIR R4 bundle": "نزّل حزمة FHIR R4",
+  "FHIR R4 bundle verified against the local synthetic profile checksum.": "تم التحقق من حزمة FHIR R4 محليًا وفق بصمة الملف الاصطناعي.",
+  "Organization audit log": "سجل تدقيق المؤسسة",
+  "Load audit log": "حمّل سجل التدقيق",
+  "No audit events recorded yet.": "لم تُسجّل أحداث تدقيق بعد."
 }

@@ -211,3 +211,80 @@ export async function verifyExport(v: ClinicalExport, detail: ClinicalDetail): P
   if (!detail.export_available || v.packet_id !== detail.packet_id || b.packet_id !== detail.packet_id || b.version !== detail.version || b.revision !== detail.revision || b.input_sha256 !== detail.input_sha256 || b.assessment.assessment_sha256 !== detail.assessment.assessment_sha256 || b.coordinator_review.review_id !== detail.workflow.coordinator_review?.review_id || b.clinician_review.review_id !== detail.review?.review_id || await digest(b.packet) !== detail.input_sha256 || await digest(b) !== v.body_sha256) throw new Error("Inconsistent export context.");
   if (canonicalJSON(b.sources) !== canonicalJSON(detail.workflow.sources) || canonicalJSON(b.assessment) !== canonicalJSON(detail.assessment) || b.coordinator_review.comment !== detail.workflow.coordinator_review?.comment || b.coordinator_review.assessment_sha256 !== detail.assessment.assessment_sha256 || b.clinician_review.comment !== detail.review?.comment || b.clinician_review.input_sha256 !== detail.input_sha256) throw new Error("Inconsistent export review.");
 }
+const fhirUrn = z.string().regex(/^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+const fhirBundleSchema = z.strictObject({
+  resourceType: z.literal("Bundle"),
+  id: z.string().min(1).max(64),
+  meta: z.strictObject({
+    profile: z.array(z.string()).length(1),
+    tag: z.array(z.strictObject({ system: z.string(), code: z.string() })).length(2),
+  }),
+  identifier: z.strictObject({ system: z.literal("urn:resolve:clinical:fhir-r4-export-bundle"), value: hash }),
+  type: z.literal("collection"),
+  timestamp: z.iso.datetime({ offset: true }),
+  entry: z.array(z.strictObject({ fullUrl: fhirUrn, resource: z.record(z.string(), z.unknown()) })).min(2).max(11),
+});
+export const clinicalFhirExportSchema = z.strictObject({
+  export_id: id, packet_id: id,
+  schema_version: z.literal("clinical-fhir-r4-export-v1"),
+  fhir_version: z.literal("4.0.1"),
+  profile_version: z.literal("resolve-fhir-r4-synthetic-referral-v1"),
+  classification: z.literal("synthetic"),
+  clinical_validity: z.literal("not_assessed"),
+  conformance_claim: z.literal("local_profile_schema_only_not_certified_hl7_conformance"),
+  source_export_sha256: hash, bundle_sha256: hash,
+  unsupported_fields: z.array(z.string().min(1).max(80)).min(1).max(30),
+  bundle: fhirBundleSchema,
+});
+export type ClinicalFhirExport = z.infer<typeof clinicalFhirExportSchema>;
+const forbiddenSchemes = ["http://", "https://", "file://", "ftp://", "data:"];
+function assertNoRemoteUrls(value: unknown): void {
+  if (Array.isArray(value)) { value.forEach(assertNoRemoteUrls); return; }
+  if (!value || typeof value !== "object") return;
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (key === "url") throw new Error("Remote attachment URLs are forbidden.");
+    if ((key === "reference" || key === "fullUrl") && typeof item === "string") {
+      const lowered = item.trim().toLowerCase();
+      if (forbiddenSchemes.some(s => lowered.startsWith(s))) throw new Error("External FHIR references are forbidden.");
+    }
+    assertNoRemoteUrls(item);
+  }
+}
+export async function verifyFhirExport(v: ClinicalFhirExport, detail: ClinicalDetail): Promise<void> {
+  if (!detail.export_available || v.packet_id !== detail.packet_id || v.bundle.identifier.value !== v.source_export_sha256 || await digest(v.bundle) !== v.bundle_sha256) {
+    throw new Error("Inconsistent FHIR R4 export context.");
+  }
+  assertNoRemoteUrls(v.bundle);
+  const resources = v.bundle.entry.map(e => e.resource);
+  const srs = resources.filter(r => r["resourceType"] === "ServiceRequest");
+  const docs = resources.filter(r => r["resourceType"] === "DocumentReference");
+  const provs = resources.filter(r => r["resourceType"] === "Provenance");
+  if (srs.length !== 1 || provs.length !== 1 || docs.length !== detail.packet.documents.length) {
+    throw new Error("Inconsistent FHIR R4 resource composition.");
+  }
+  if (srs[0]?.["status"] !== "draft" || srs[0]?.["intent"] !== "proposal") {
+    throw new Error("FHIR ServiceRequest must remain draft/proposal.");
+  }
+}
+export const clinicalAuditListSchema = z.strictObject({
+  results: z.array(z.strictObject({
+    event_id: id, organization_id: id,
+    actor_role: z.enum(["", "coordinator", "clinician"]),
+    event_type: z.enum([
+      "credential_created", "credential_rotated", "credential_revoked",
+      "fhir_export_mapped", "fhir_dispatch_created", "fhir_dispatch_started",
+      "fhir_dispatch_delivered", "fhir_dispatch_unknown_outcome",
+      "fhir_dispatch_reconciled", "fhir_dispatch_failed",
+    ]),
+    packet_id: id.nullable(), export_id: id.nullable(),
+    metadata: z.record(z.string().max(40), z.union([z.string().max(128), z.number().int(), z.boolean(), z.null()])),
+    created_at: z.iso.datetime({ offset: true }),
+  })).max(50),
+  total: number, offset: number, limit: version.max(50),
+});
+export type ClinicalAuditList = z.infer<typeof clinicalAuditListSchema>;
+export function verifyAuditList(v: ClinicalAuditList, identity: ClinicalIdentity): void {
+  if (v.results.some(row => row.organization_id !== identity.organization_id)) {
+    throw new Error("Cross-organization audit event rejected.");
+  }
+}

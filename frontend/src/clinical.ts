@@ -2,9 +2,12 @@ import type * as z from "zod";
 import { catalogSchema, decode, errorSchema, languageSchema } from "./contracts";
 import { createResolveLocale } from "./locale";
 import {
-  clinicalDetailSchema, clinicalExportSchema, clinicalIdentitySchema, clinicalQueueSchema,
-  canonicalJSON, digest, fields, fieldValues, verifyClinicalDetail, verifyExport,
-  type ClinicalDetail, type ClinicalIdentity, type Evidence, type Field, type Packet,
+  clinicalAuditListSchema, clinicalDetailSchema, clinicalExportSchema, clinicalFhirExportSchema,
+  clinicalIdentitySchema, clinicalQueueSchema,
+  canonicalJSON, digest, fields, fieldValues, verifyAuditList, verifyClinicalDetail, verifyExport,
+  verifyFhirExport,
+  type ClinicalAuditList, type ClinicalDetail, type ClinicalFhirExport, type ClinicalIdentity,
+  type Evidence, type Field, type Packet,
   extractionSchema, verifyExtraction, type Extraction,
 } from "./clinical-contracts";
 
@@ -31,6 +34,9 @@ const el = {
   ack: element("ack", HTMLInputElement), save: element("save-revision", HTMLButtonElement),
   accept: element("accept-sources", HTMLButtonElement), complete: element("complete", HTMLButtonElement),
   export: element("export", HTMLButtonElement), exportResult: element("export-result", HTMLElement),
+  exportFhir: element("export-fhir", HTMLButtonElement), fhirResult: element("fhir-result", HTMLElement),
+  downloadFhir: element("download-fhir", HTMLAnchorElement), fhirPreview: element("fhir-preview", HTMLElement),
+  loadAudit: element("load-audit", HTMLButtonElement), auditList: element("audit-list", HTMLElement),
   discard: element("discard", HTMLButtonElement),
   download: element("download-export", HTMLAnchorElement),
   extract: element("extract", HTMLButtonElement), stage: element("stage-suggestions", HTMLButtonElement),
@@ -56,6 +62,7 @@ let token = "", identity: ClinicalIdentity | null = null, detail: ClinicalDetail
 let draft: Packet | null = null, dirty = false, busy = false, offset = 0, total = 0, epoch = 0, sequence = 0, queueSequence = 0;
 let session = new AbortController(), languageSequence = 0;
 let downloadURL: string | null = null;
+let fhirBlobURL: string | null = null, fhirExport: ClinicalFhirExport | null = null, auditData: ClinicalAuditList | null = null;
 const choices = new Map<Field, string | null>(), faults = new Set<string>(), requests = new Map<string, string>();
 let shownField: Field | null = null;
 let extraction: Extraction | null = null, shownSuggestion: Field | null = null, stagedEvidence: Evidence | null = null;
@@ -72,18 +79,24 @@ function translate() {
   document.querySelectorAll<HTMLElement>("[data-i18n]").forEach(item => { item.textContent = t(item.dataset["i18n"] ?? ""); });
   document.querySelectorAll<HTMLElement>("[data-i18n-aria-label]").forEach(item => { item.setAttribute("aria-label", t(item.dataset["i18nAriaLabel"] ?? "")); });
   if (downloadURL) el.exportResult.textContent = t("Snapshot ready. Use the download link within 60 seconds, or prepare it again.");
+  if (fhirExport) el.fhirResult.textContent = t("FHIR R4 bundle verified against the local synthetic profile checksum.");
+  if (auditData) renderAudit();
 }
 function controls() {
   el.workspace.setAttribute("aria-busy", String(busy));
   const d = detail, coordinator = identity?.role === "coordinator";
   const blocked = busy || faults.size > 0 || !d?.is_current;
   const note = [...el.comment.value.trim()].length >= 10 && [...el.comment.value].length <= 2000;
-  el.save.hidden = el.accept.hidden = !coordinator; el.complete.hidden = el.export.hidden = coordinator || !identity;
+  el.save.hidden = el.accept.hidden = !coordinator; el.complete.hidden = el.export.hidden = el.exportFhir.hidden = coordinator || !identity;
   el.save.disabled = blocked || !dirty || !note;
   el.accept.disabled = blocked || dirty || !note || !el.ack.checked || !d?.assessment.traceability.source_ready || !d.assessment.administrative_ready || Boolean(d.workflow.coordinator_review);
   el.complete.disabled = blocked || dirty || !note || !el.ack.checked || !d?.workflow.coordinator_review || Boolean(d.review);
   el.export.disabled = blocked || dirty || !d?.export_available;
+  el.exportFhir.disabled = blocked || dirty || !d?.export_available;
   el.download.hidden = !downloadURL || blocked || dirty || !d?.export_available;
+  el.downloadFhir.hidden = !fhirBlobURL || blocked || dirty || !d?.export_available;
+  el.fhirPreview.hidden = !fhirExport || blocked || dirty || !d?.export_available;
+  el.loadAudit.disabled = busy || !identity;
   el.extract.hidden = !coordinator;
   el.extract.disabled = blocked || dirty;
   el.stage.hidden = !coordinator || !extraction;
@@ -126,8 +139,31 @@ function handle(error: unknown) {
   el.status.textContent = error instanceof Error ? error.message : t("Refresh the packet and check your access.");
   el.status.classList.add("error");
 }
+function clearFhirDownload() {
+  if (fhirBlobURL) URL.revokeObjectURL(fhirBlobURL);
+  fhirBlobURL = null; fhirExport = null;
+  el.downloadFhir.hidden = true; el.downloadFhir.removeAttribute("href");
+  el.fhirResult.textContent = ""; el.fhirPreview.hidden = true; el.fhirPreview.textContent = "";
+}
+function renderAudit() {
+  el.auditList.replaceChildren();
+  if (!auditData) return;
+  if (!auditData.results.length) {
+    const empty = node("p", t("No audit events recorded yet.")); empty.className = "muted";
+    el.auditList.append(empty); return;
+  }
+  for (const row of auditData.results) {
+    const item = node("div"); item.className = "audit-row";
+    const left = node("span", row.event_type); left.className = "audit-type"; left.dir = "ltr";
+    const metaParts = [row.actor_role || "system", row.created_at];
+    if (typeof row.metadata["bundle_sha256"] === "string") metaParts.push("sha256:" + row.metadata["bundle_sha256"].slice(0, 12));
+    if (typeof row.metadata["state"] === "string") metaParts.push(row.metadata["state"]);
+    const right = node("span", metaParts.join(" · ")); right.className = "audit-meta"; right.dir = "ltr";
+    item.append(left, right); el.auditList.append(item);
+  }
+}
 function resetDraft(value: ClinicalDetail) {
-  clearDownload();
+  clearDownload(); clearFhirDownload();
   detail = value; draft = structuredClone(value.packet); dirty = false; shownField = null; choices.clear();
   fields.forEach(field => choices.set(field, value.assessment.traceability.evidence[field]?.document_id ?? null));
   el.comment.value = ""; el.ack.checked = false; el.exportResult.textContent = "";
@@ -376,13 +412,13 @@ async function draftEvidence(p: Packet): Promise<Evidence> {
   }
   return evidence;
 }
-async function mutate(action: "source-review" | "complete" | "revisions" | "export") {
+async function mutate(action: "source-review" | "complete" | "revisions" | "export" | "export/fhir-r4") {
   const d = detail, p = draft, captured = epoch;
   if (!d || !p || busy || faults.size || !d.is_current) return;
   busy = true; controls(); renderDetail();
   try {
     let body: Record<string, unknown> = { ...context(d) };
-    if (action !== "export") body["comment"] = el.comment.value;
+    if (action !== "export" && action !== "export/fhir-r4") body["comment"] = el.comment.value;
     if (action === "revisions") body = { ...body, packet: structuredClone(p), evidence: await draftEvidence(p) };
     body["request_id"] = requestId(action + d.packet_id, body);
     const path = "packets/" + d.packet_id + "/" + action + "/";
@@ -397,6 +433,21 @@ async function mutate(action: "source-review" | "complete" | "revisions" | "expo
       el.download.download = "synthetic-referral-" + d.packet_id + "-v" + d.revision + ".json";
       el.download.hidden = false;
       el.exportResult.textContent = t("Snapshot ready. Use the download link within 60 seconds, or prepare it again.");
+    } else if (action === "export/fhir-r4") {
+      const artifact = await api(path, clinicalFhirExportSchema, "fhir-export", body);
+      try { await verifyFhirExport(artifact, d); } catch (error) { faults.add("fhir-export"); throw error; }
+      if (captured !== epoch) return;
+      faults.delete("fhir-export");
+      clearFhirDownload();
+      fhirExport = artifact;
+      const serialized = JSON.stringify(artifact, null, 2) + "\n";
+      fhirBlobURL = URL.createObjectURL(new Blob([serialized], { type: "application/fhir+json;charset=utf-8" }));
+      el.downloadFhir.href = fhirBlobURL;
+      el.downloadFhir.download = "synthetic-fhir-r4-" + d.packet_id + "-v" + d.revision + ".json";
+      el.downloadFhir.hidden = false;
+      el.fhirResult.textContent = t("FHIR R4 bundle verified against the local synthetic profile checksum.");
+      el.fhirPreview.textContent = serialized;
+      el.fhirPreview.hidden = false;
     } else {
       const value = await api(path, clinicalDetailSchema, "detail", body);
       try { await verifyClinicalDetail(value); } catch (error) { faults.add("detail"); throw error; }
@@ -409,10 +460,10 @@ async function mutate(action: "source-review" | "complete" | "revisions" | "expo
   finally { if (captured === epoch) { busy = false; renderDetail(); controls(); } }
 }
 function disconnect() {
-  clearDownload();
+  clearDownload(); clearFhirDownload();
   epoch++; sequence++; session.abort(); session = new AbortController();
   token = ""; identity = null; detail = null; draft = null; dirty = busy = false; offset = total = 0;
-  shownField = null;
+  shownField = null; auditData = null; el.auditList.replaceChildren();
   extraction = null; shownSuggestion = null; stagedEvidence = null; shownContext = null;
   el.suggestions.replaceChildren(); el.extractionStatus.textContent = "";
   choices.clear(); faults.clear(); requests.clear(); el.token.value = ""; el.comment.value = ""; el.ack.checked = false;
@@ -454,6 +505,21 @@ el.save.onclick = () => { if (!el.save.disabled) void mutate("revisions"); };
 el.accept.onclick = () => { if (!el.accept.disabled) void mutate("source-review"); };
 el.complete.onclick = () => { if (!el.complete.disabled) void mutate("complete"); };
 el.export.onclick = () => { if (!el.export.disabled) void mutate("export"); };
+el.exportFhir.onclick = () => { if (!el.exportFhir.disabled) void mutate("export/fhir-r4"); };
+el.loadAudit.onclick = () => {
+  const idNow = identity, captured = epoch;
+  if (!idNow || busy) return;
+  busy = true; controls();
+  void (async () => {
+    try {
+      const value = await api("audit/?offset=0&limit=25", clinicalAuditListSchema, "audit");
+      verifyAuditList(value, idNow);
+      if (captured !== epoch) return;
+      faults.delete("audit"); auditData = value; renderAudit();
+    } catch (error) { if (captured === epoch) { faults.add("audit"); handle(error); } }
+    finally { if (captured === epoch) { busy = false; controls(); } }
+  })();
+};
 el.extract.onclick = () => {
   const d = detail, captured = epoch, request = sequence;
   if (!d || el.extract.disabled) return;

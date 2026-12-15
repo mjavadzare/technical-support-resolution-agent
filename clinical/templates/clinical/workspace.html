@@ -130,10 +130,23 @@
               <button id="accept-sources" data-i18n="Accept source links">{% tr "Accept source links" %}</button>
               <button id="complete" data-i18n="Complete administrative review">{% tr "Complete administrative review" %}</button>
               <button id="export" data-i18n="Prepare reviewed packet">{% tr "Prepare reviewed packet" %}</button>
+              <button id="export-fhir" data-i18n="Prepare FHIR R4 bundle">{% tr "Prepare FHIR R4 bundle" %}</button>
               <button id="discard" type="button" data-i18n="Discard edits">{% tr "Discard edits" %}</button>
             </div>
             <p id="export-result"></p>
-            <a id="download-export" hidden download data-i18n="Download JSON snapshot">{% tr "Download JSON snapshot" %}</a>
+            <div class="tools export-links">
+              <a id="download-export" hidden download data-i18n="Download JSON snapshot">{% tr "Download JSON snapshot" %}</a>
+              <a id="download-fhir" hidden download data-i18n="Download FHIR R4 bundle">{% tr "Download FHIR R4 bundle" %}</a>
+            </div>
+            <p id="fhir-result"></p>
+            <pre id="fhir-preview" class="code-preview" dir="ltr" hidden></pre>
+          </section>
+          <section class="card audit-card">
+            <div class="heading">
+              <h2 data-i18n="Organization audit log">{% tr "Organization audit log" %}</h2>
+              <button id="load-audit" type="button" data-i18n="Load audit log">{% tr "Load audit log" %}</button>
+            </div>
+            <div id="audit-list"></div>
           </section>
         </section>
       </div>

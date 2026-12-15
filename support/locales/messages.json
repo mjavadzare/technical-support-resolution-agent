@@ -2602,5 +2602,41 @@
     "Oorspronkelijk document bekijken",
     "Originaldokument ansehen",
     "元の文書を確認"
+  ],
+  "Prepare FHIR R4 bundle": [
+    "آماده‌سازی بستهٔ FHIR R4",
+    "FHIR R4-bundel voorbereiden",
+    "FHIR-R4-Paket vorbereiten",
+    "FHIR R4 バンドルを準備"
+  ],
+  "Download FHIR R4 bundle": [
+    "دانلود بستهٔ FHIR R4",
+    "FHIR R4-bundel downloaden",
+    "FHIR-R4-Paket herunterladen",
+    "FHIR R4 バンドルをダウンロード"
+  ],
+  "FHIR R4 bundle verified against the local synthetic profile checksum.": [
+    "بستهٔ FHIR R4 با کنترلی محلی پروفایل ساختگی راستی‌آزمایی شد.",
+    "FHIR R4-bundel gecontroleerd met het lokale synthetische profiel.",
+    "FHIR-R4-Paket lokal anhand der synthetischen Profilprüfsumme verifiziert.",
+    "FHIR R4 バンドルをローカルの合成プロファイル照合値で検証しました。"
+  ],
+  "Organization audit log": [
+    "گزارش ممیزی سازمان",
+    "Auditlogboek van organisatie",
+    "Prüfprotokoll der Organisation",
+    "組織の監査ログ"
+  ],
+  "Load audit log": [
+    "بارگذاری گزارش ممیزی",
+    "Auditlogboek laden",
+    "Prüfprotokoll laden",
+    "監査ログを読み込む"
+  ],
+  "No audit events recorded yet.": [
+    "هنوز رویداد ممیزی ثبت نشده است.",
+    "Nog geen auditgebeurtenissen vastgelegd.",
+    "Noch keine Prüfereignisse erfasst.",
+    "監査イベントはまだ記録されていません。"
   ]
 }
