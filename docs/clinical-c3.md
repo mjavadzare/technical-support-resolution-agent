@@ -39,3 +39,5 @@ The demo requires a clean commit and fresh output directory. It skips .env, uses
 For the local browser, rerun seed_clinical_browser with support_agent.clinical_browser_settings and restart the loopback server as described in [C2 setup](clinical-c2.md#local-browser-setup). The new SYN-REFERRAL-EXTRACT-* examples contain labelled source text and deliberately null structured fields/citations. Existing packets and reviews are preserved. Ordinary and production profiles keep clinical routes disabled.
 
 No asynchronous model worker, OCR parser or semantic database was added: the current source is bounded inline text and the public path performs no network inference. Durable source jobs and backpressure belong to a measured later workload, rather than an unused infrastructure layer.
+
+The [validation record](clinical-c3-validation.md) separates the browser workflow, mocked adapter checks and source-specific CI evidence.

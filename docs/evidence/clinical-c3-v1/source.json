@@ -1,0 +1,48 @@
+{
+  "schema_version": "clinical-c3-source-reference-v1",
+  "classification": "automated_synthetic_engineering_validation",
+  "checksum_encoding": "UTF-8 with LF newlines",
+  "files": [
+    {
+      "path": "report.json",
+      "sha256": "bedcaf81d3b6f6fe7d6a87b4cf34abcc4ec855177da28dcbb51c62734c45c003"
+    },
+    {
+      "path": "browser-report.json",
+      "sha256": "146f63eac388a6b0d2be7b547522577a3b06e5a8ecd05462778dbb1d5c938773"
+    }
+  ],
+  "ci": {
+    "id": 49513141312,
+    "sha": "28d66a514a2506c5da638a9123c2b0c8263daf04",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49513141312",
+    "jobs": [
+      {
+        "id": 152432815398,
+        "name": "compose-smoke",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 152432815804,
+        "name": "production-smoke",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 152432815885,
+        "name": "postgres-tests",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "python_tests": 309,
+    "node_tests": 11,
+    "production_checks": 43,
+    "clinical_c1_checks": 203,
+    "clinical_c3_checks": 92,
+    "model_requests": 0
+  }
+}

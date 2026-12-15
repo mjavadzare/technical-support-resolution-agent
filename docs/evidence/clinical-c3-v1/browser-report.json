@@ -1,0 +1,105 @@
+{
+  "schema_version": "clinical-c3-browser-reference-v1",
+  "classification": "automated_synthetic_engineering_validation",
+  "workflow_source_revision": "8c5d16e52ea887a75602e0abb2bae9fbe6a95fc0",
+  "display_followup_source_revision": "28d66a514a2506c5da638a9123c2b0c8263daf04",
+  "real_clinician_participants": 0,
+  "clinical_quality_evidence": false,
+  "model_calls": 0,
+  "workflow_observations": [
+    "Arabic source fields were proposed while original structured fields/citations remained null.",
+    "All four proposed source buttons were inspected; Arabic referrer resolves to code points 44..64.",
+    "Staged Arabic values and the correction note survived switching to Persian and back.",
+    "Discard cleared the staged values and proposal UI; the saved original remained unchanged.",
+    "The repeated proposal request replayed, and explicit Save created an immutable successor.",
+    "Saved citations exactly equal the proposal citations; original document text is unchanged.",
+    "Neither coordinator nor clinician review was created by extraction, staging or correction.",
+    "An unlabelled previously reviewed packet produced manual-review/unknown suggestions, with staging disabled and both earlier reviews still valid."
+  ],
+  "display_followup_observations": [
+    "Suggested identifiers and ISO dates use LTR bidi isolation within the Arabic interface.",
+    "Staging an unchanged proposal on the saved successor is disabled.",
+    "Switching to Persian preserves Arabic source text and its highlighted original substring.",
+    "No horizontal overflow at the observed viewport; tab left on the synthetic source comparison."
+  ],
+  "extraction": {
+    "run_id": "095cbb55-5659-4fd3-90c6-ddbc4ddd7e7c",
+    "result_sha256": "64f50e307b6bdea489511c8dec7135a22e17b52f4f5b88fba3d112d2917fdd12",
+    "input_sha256": "5cbaeeeacdf222aadad8c9d7c792227a108199a86effb4a6c504628bc2ed13d9",
+    "provider": "literal-label-baseline",
+    "retrieval_sha256": "214182b1cd4742609563894f940f5caf3717b52103f80c04167786f12a9b2a15",
+    "model_calls": 0,
+    "usage": null,
+    "evidence": {
+      "patient_id": {
+        "document_id": "SYN-DOC-001",
+        "document_sha256": "d02f2e8ba5a43c507df9441fb6c0c8fe1d6c3cf5fcd6813932f8161d4a68752f",
+        "start": 13,
+        "end": 28
+      },
+      "referrer": {
+        "document_id": "SYN-DOC-001",
+        "document_sha256": "d02f2e8ba5a43c507df9441fb6c0c8fe1d6c3cf5fcd6813932f8161d4a68752f",
+        "start": 44,
+        "end": 64
+      },
+      "receiving_service": {
+        "document_id": "SYN-DOC-001",
+        "document_sha256": "d02f2e8ba5a43c507df9441fb6c0c8fe1d6c3cf5fcd6813932f8161d4a68752f",
+        "start": 82,
+        "end": 101
+      },
+      "authored_on": {
+        "document_id": "SYN-DOC-001",
+        "document_sha256": "d02f2e8ba5a43c507df9441fb6c0c8fe1d6c3cf5fcd6813932f8161d4a68752f",
+        "start": 117,
+        "end": 127
+      }
+    }
+  },
+  "snapshots": [
+    {
+      "packet_id": "158f4eb5-85a3-4f16-b7a3-01235de148ae",
+      "input_sha256": "5cbaeeeacdf222aadad8c9d7c792227a108199a86effb4a6c504628bc2ed13d9",
+      "revision": 1,
+      "version": 1,
+      "state": "needs_clarification",
+      "coordinator_review": false,
+      "clinician_administrative_review": false
+    },
+    {
+      "packet_id": "c69e12cc-87ec-4fcc-8e6d-385840285f97",
+      "input_sha256": "35dc69fd54663770ce7942a801abcf4ee0c1ba44a653d5fda7132ce3437bc573",
+      "revision": 2,
+      "version": 1,
+      "state": "ready_for_clinician_review",
+      "coordinator_review": false,
+      "clinician_administrative_review": false
+    }
+  ],
+  "manual_fallback": {
+    "packet_id": "899dc35a-0664-49d4-b5ec-a57ef690b7b4",
+    "run_id": "df1899f4-ea3e-4ea2-bec1-c6c15c97b612",
+    "result_sha256": "675d26bb488de03f85102e6cb6362a9cba9575a495d0a5e7561dbcb7d6334f30",
+    "issues": [
+      {
+        "code": "UNKNOWN_FIELD",
+        "field": "patient_id"
+      },
+      {
+        "code": "UNKNOWN_FIELD",
+        "field": "referrer"
+      },
+      {
+        "code": "UNKNOWN_FIELD",
+        "field": "receiving_service"
+      },
+      {
+        "code": "UNKNOWN_FIELD",
+        "field": "authored_on"
+      }
+    ],
+    "prior_reviews_still_valid": true
+  },
+  "limits": "Automated synthetic browser checks, not participant or medical evidence. C3 did not repeat native file delivery; the C3 CLI checks both role reviews and export-body integrity, while native file delivery remains in the earlier C2/Arabic references. Live-model, native-speaker and clinical source-entailment evaluations remain open."
+}
