@@ -23,6 +23,8 @@ Git is the source of truth. On the same computer, open this checkout in the next
 
 The root GEMINI.md is a Gemini CLI context entry point, per [official documentation](https://geminicli.com/docs/cli/gemini-md/). Other Gemini hosts may require manually attaching/reading these files. This package does not assume a particular Neon host, subscription, model identifier or integration.
 
+The maintainer currently has web-chat access. Use the [web-chat export and patch workflow](gemini-webchat.md) and its separate Persian prompt for that environment. The exporter creates a committed partial snapshot with file hashes, excluding local runtime files and support holdout inputs/reports; it performs no upload. Web chat must not assume local execution or Git write access. Application status and implementation measurements below are unchanged by this handoff tooling.
+
 ## What already exists
 
 Support: Django/DRF token authentication, organization scoping, Celery/PostgreSQL/Redis, bounded evidence tools, human-approved recovery, durable dispatch, retries/reconciliation, immutable corrected inputs and independent report verification. Docker uses a non-root runtime, with TLS/recovery/backup-restore checks. Strict TypeScript/Zod/esbuild bundles are committed.

@@ -8,7 +8,7 @@ Resolve follows a failed CSV upload through investigation, a proposed retry or c
 
 **Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [English demo](docs/demo-script.md) · [hiring/interview kit](docs/hiring-kit.md).
 
-**Continue with another coding assistant:** [project handoff](docs/agent-handoff.md) · [Gemini context](GEMINI.md) · [Persian starting prompt](docs/gemini-start-prompt-fa.txt).
+**Continue with another coding assistant:** [project handoff](docs/agent-handoff.md) · [Gemini context](GEMINI.md) · [coding-agent prompt](docs/gemini-start-prompt-fa.txt) · [web-chat package and workflow](docs/gemini-webchat.md).
 
 **Clinical direction:** [C3 bounded extraction and source proposals](docs/clinical-c3.md) · [C2 workspace and local setup](docs/clinical-c2.md) · [C1 API and acceptance demo](docs/clinical-c1.md) · [phases C1–C7](docs/clinical-direction.md) · [job requirements](docs/job-skills-mapping.md) · [TU/e infrastructure mapping](docs/clinical-data-infrastructure.md). The clinical sandbox has separate roles, immutable document snapshots and reviewed exports. English, Persian, Dutch, German, Japanese and Arabic UI flows use strict TypeScript contracts. Clinical functionality remains disabled in ordinary and production profiles; the separate browser profile is local and synthetic only.
 
