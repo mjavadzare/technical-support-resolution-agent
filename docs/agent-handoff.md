@@ -5,8 +5,8 @@ Snapshot date: 2026-12-15. This file records the project before the documentatio
 ## Repository and purpose
 
 - Private repository: https://github.com/mjavadzare/technical-support-resolution-agent
-- Local checkout: C:/Users/acer/Documents/ChatGPT/AAA; PowerShell on Windows. Branch at handoff: `main` (merged fast-forward from `codex/c5-language-review-protocol`, `codex/c6-fhir-r4-export-adapter` and `codex/c6-durable-dispatch-and-access-ops`).
-- Latest verified implementation commits: **ee9ca46**, **063fb0b**, **8485535** (C6 stage 2: durable FHIR dispatch/reconciliation, clinical access create/rotate/revoke lifecycle, append-only redacted audit API and isolated operational drill). Preceding commits: **8465659**, **8108a67**, **54d158b** (C6 stage 1); **8b289d1**, **ae620cb**, **b80d296** (C5). Earlier `main` implementation commit: **35399603f7100f9a49a50bde905ac02c0b7b6eb4**.
+- Local checkout: C:/Users/acer/Documents/ChatGPT/AAA; PowerShell on Windows. Branch at handoff: `main` (merged fast-forward from `codex/c5-language-review-protocol`, `codex/c6-fhir-r4-export-adapter`, `codex/c6-durable-dispatch-and-access-ops` and `codex/c7-supervised-validation-protocol`).
+- Latest verified implementation commits: **0e52ca5**, **1c33462** (C7 supervised validation protocol, fail-closed session/safety-stop verifier, docs & CI). Preceding commits: **ee9ca46**, **063fb0b**, **8485535**, **72eb17c** (C6 stage 2); **8465659**, **8108a67**, **54d158b** (C6 stage 1); **8b289d1**, **ae620cb**, **b80d296** (C5). Earlier `main` implementation commit: **35399603f7100f9a49a50bde905ac02c0b7b6eb4**.
 - [Last confirmed full CI run link on prior main](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49529339220): PostgreSQL, Compose and production-smoke jobs all succeeded. Pushing `main` triggers the updated GitHub Actions workflow including C5 and C6 checks; local verification on Windows SQLite/Node/Ruff passed, while local PostgreSQL/Docker/Compose/production-smoke were not rerun in this session.
 - Maintainer wants hiring evidence for Applied AI Engineer / AI Software Engineer, incremental commits/pushes, practical TypeScript and no forced frameworks. Communicate in Persian.
 - No paid model API calls or hosting. Only the maintainer is available for a personal pilot; no qualified clinician/native-language review has been supplied.
@@ -18,7 +18,7 @@ Git is the source of truth. On the same computer, open this checkout in the next
 1. [GEMINI.md](../GEMINI.md) and [README](../README.md).
 2. [Clinical direction and C1–C7 exits](clinical-direction.md).
 3. [Current source-context implementation](clinical-source-context.md) and [validation](clinical-source-context-validation.md).
-4. [C4 corpus/rubric/protocol](clinical-c4.md), [C5 multilingual review protocol](clinical-c5.md) and [C6 FHIR R4 adapter](clinical-c6.md); read dataset structure, not every archived result initially.
+4. [C4 corpus/rubric/protocol](clinical-c4.md), [C5 multilingual review protocol](clinical-c5.md), [C6 FHIR R4 & ops](clinical-c6.md) and [C7 supervised validation protocol](clinical-c7.md); read dataset structure, not every archived result initially.
 5. [Architecture](architecture.md), [C2 local workspace](clinical-c2.md), [job-skill mapping](job-skills-mapping.md), [TU/e mapping](clinical-data-infrastructure.md) as needed.
 
 The root GEMINI.md is a Gemini CLI context entry point, per [official documentation](https://geminicli.com/docs/cli/gemini-md/). Other Gemini hosts may require manually attaching/reading these files. This package does not assume a particular Neon host, subscription, model identifier or integration.
@@ -41,16 +41,19 @@ Latest milestone (C5 multilingual review protocol): offline hash-bound per-langu
 
 Latest milestone (C6 FHIR R4 & operational controls): pinned FHIR R4 (`4.0.1`) synthetic referral bundle adapter (`clinical/fhir_r4.py`), strict Draft 2020-12 profile schema (`clinical/contracts/fhir-r4-referral-bundle-v1.schema.json`), scoped clinician-only export route (`POST /api/clinical/v1/packets/<uuid:packet_id>/export/fhir-r4/`), durable persisted FHIR export dispatch & reconciliation (`FhirExportDispatch` + `clinical/operations.py`), host-admin clinical access lifecycle (`manage.py clinical_access create|rotate|revoke` — rotating tokens invalidates both old API tokens and in-flight export download cookies while preserving immutable history), append-only redacted audit events (`ClinicalAuditEvent`, `GET /api/clinical/v1/audit/`) and an isolated operational drill (`manage.py clinical_c6_drill`, 27 checks). Clinical routes stay `404` when `CLINICAL_SANDBOX_ENABLED` is `False`.
 
+Latest milestone (C7 supervised validation protocol): offline pre-registered five-task synthetic study contract, consent/governance checklist and fail-closed observed-session verifier (`clinical/evaluation/supervised_study.py`). Binds C4 corpus/rubric, source-context rules and FHIR R4 schema hashes into `protocol_sha256`; enforces explicit consent, human coordinator/clinician role, pseudonymous slots, rehearsal separation and immediate `safety_stop_triggered` on any `unsafe_bypass_observed`. Study status remains honestly `not_started` (`0` observed sessions, `real_patient_use_authorized: false`, `promotion_eligible: false`).
+
 ## Current measurements and remaining limits
 
-- 352 Python tests (including 5 C5 tests, 5 C6 FHIR R4 tests and 5 C6 operational/lifecycle/drill tests); local SQLite skips 15 PostgreSQL-only checks. CI covers PostgreSQL.
-- 11 Node tests; strict typecheck/bundle comparison (`npm run check:build` + `npm test`). `ruff check .` and `ruff format --check .` pass across all 270 files. `manage.py check` and `makemigrations --check --dry-run` pass (`clinical/migrations/0004_...`). Real extraction API/TS checks: 78 ordinary/legacy/corrupted envelopes + 12 exclusion/forgery cases; existing C2 boundary has 60 cases.
+- 356 Python tests (including 5 C5 tests, 5 C6 FHIR R4 tests, 5 C6 operational/lifecycle/drill tests and 4 C7 study protocol tests); local SQLite skips 15 PostgreSQL-only checks. CI covers PostgreSQL.
+- 11 Node tests; strict typecheck/bundle comparison (`npm run check:build` + `npm test`). `ruff check .` and `ruff format --check .` pass across all 273 files. `manage.py check` and `makemigrations --check --dry-run` pass (`clinical/migrations/0004_...`). Real extraction API/TS checks: 78 ordinary/legacy/corrupted envelopes + 12 exclusion/forgery cases; existing C2 boundary has 60 cases.
 - 43 production-container checks on prior `main` (zero model requests and successful backup/restore; not rerun locally in this session).
 - C1 demo: 18 authored cases / 203 checks. C3 demo: six languages / 92 checks.
-- On the unchanged visible C4 corpus (re-verified on clean commit `8485535`): critical cases 18 -> 0; unsupported assertions 48 -> 0; attribution errors 54 -> 0; previously correct supported fields lost: 0; `engineering_non_regression: true`.
+- On the unchanged visible C4 corpus (re-verified on clean commit `1c33462`): critical cases 18 -> 0; unsupported assertions 48 -> 0; attribution errors 54 -> 0; previously correct supported fields lost: 0; `engineering_non_regression: true`.
 - Supported proposals remain 186/258 known fields (72.09% recall). Precision among retained proposals is 186/186; required-field safe abstention is 126/126. Retrieval coverage falls 240/258 -> 216/258 (93.02% -> 83.72%). This tradeoff is intentional and reported, not hidden.
-- C5 multilingual parity (re-verified on clean commit `8485535`): English/Persian/Dutch/German/Japanese/Arabic UI catalog has 434 keys with exact placeholder parity, RTL configured for `fa`/`ar`, and 0 C4 local-baseline critical cases across all 6 languages; human language review status is honestly `not_collected` for all 6 languages. Human language quality remains unvalidated.
-- C6 offline contract & operational drill (verified on clean commit `8485535`): all 6 languages verified with deterministic SHA-256 bundle digests, zero remote attachment URLs, 27/27 isolated operational drill checks passing (durable timeout reconciliation with `post_calls: 1` / `get_calls: 1`, download cookie invalidation on token rotation, revocation preserving history, zero secret/document-text leakage into audit logs), `external_network_calls: 0`, `model_calls: 0`, `clinical_validity: "not_assessed"`. Live external FHIR test-server integration and C7 supervised clinical validation remain open.
+- C5 multilingual parity (re-verified on clean commit `1c33462`): English/Persian/Dutch/German/Japanese/Arabic UI catalog has 434 keys with exact placeholder parity, RTL configured for `fa`/`ar`, and 0 C4 local-baseline critical cases across all 6 languages; human language review status is honestly `not_collected` for all 6 languages. Human language quality remains unvalidated.
+- C6 offline contract & operational drill (re-verified on clean commit `1c33462`): all 6 languages verified with deterministic SHA-256 bundle digests, zero remote attachment URLs, 27/27 isolated operational drill checks passing (durable timeout reconciliation with `post_calls: 1` / `get_calls: 1`, download cookie invalidation on token rotation, revocation preserving history, zero secret/document-text leakage into audit logs), `external_network_calls: 0`, `model_calls: 0`, `clinical_validity: "not_assessed"`.
+- C7 supervised validation protocol (verified on clean commit `1c33462`): 5 pre-registered synthetic tasks bound by `protocol_sha256`, `study_status: "not_started"`, `observed_sessions: 0`, `--fail-on-unstarted` returns exit `1`, `real_patient_use_authorized: false`, `promotion_eligible: false`. All governance approvals, qualified human reviews, live FHIR test-server integration, live model comparison and patient deployment remain open.
 - Clinical promotion stays false. No live model quality, patient benefit, observed clinical workflow time, external-user validation, regulatory certification or hosted production operation is established.
 
 Evidence: [original C4](evidence/clinical-c4-v1/README.md), [context follow-up](evidence/clinical-context-v1/README.md). The follow-up's clean measured source is 0d9e91b93b2e9859de47bd67fc2df954962e04c5; browser checks belong to e66fe7b4c71c938bf92d42f3e9a301b3e66c3707. The final implementation adds the legacy request-ID fix. Keep these source identities distinct; do not relabel historical evidence as a new execution.
@@ -61,7 +64,7 @@ Evidence: [original C4](evidence/clinical-c4-v1/README.md), [context follow-up](
 | --- | --- |
 | Extraction/filter | clinical/extraction.py; clinical/source_context.py; clinical/source-context-v1.json |
 | Provider and immutable runs | clinical/extraction_provider.py; clinical/extraction_service.py; clinical/models.py |
-| Independent evaluation & C5 review | clinical/evaluation/dataset.py; grader.py; comparison.py; runner.py; language_review.py; __main__.py |
+| Independent evaluation, C5 & C7 | clinical/evaluation/dataset.py; grader.py; comparison.py; runner.py; language_review.py; supervised_study.py; __main__.py |
 | C6 FHIR R4 & operational controls | clinical/fhir_r4.py; clinical/operations.py; clinical/contracts/fhir-r4-referral-bundle-v1.schema.json; clinical/management/commands/clinical_access.py; clinical_c6_drill.py |
 | Browser contracts/workflow | frontend/src/clinical-contracts.ts; clinical.ts; source-context.ts |
 | Locales | support/locales/messages.json (fa/nl/de/ja arrays); support/locales/ar.json |
@@ -87,6 +90,8 @@ npm test
 .venv/Scripts/python.exe -X utf8 -m clinical.evaluation.language_review --output artifacts/handoff-c5-NEW
 .venv/Scripts/python.exe -X utf8 -m clinical.fhir_r4 --check
 .venv/Scripts/python.exe -X utf8 manage.py clinical_c6_drill --settings=support_agent.clinical_demo_settings --output artifacts/handoff-c6-NEW
+.venv/Scripts/python.exe -X utf8 -m clinical.evaluation.supervised_study --plan
+.venv/Scripts/python.exe -X utf8 -m clinical.evaluation.supervised_study --output artifacts/handoff-c7-NEW
 ~~~
 
 Use a new output directory for every report. A clean commit is required; --allow-dirty is explicitly labelled development only. The evaluator loads no .env or Django/application database and blocks networking. Exit 1 means observed critical/regression failures; exit 2 means invalid input/reference/source/output context. All-abstention candidates fail the paired supported-field gate. Clinical promotion remains false even when engineering gates pass.
@@ -108,10 +113,13 @@ Git carries source, pinned dependencies, fixtures, reports and history. It exclu
 
 ## Next work
 
-C4's qualified annotation review, C5's human language review, C6's live FHIR test-server integration and C7's supervised workflow study remain open. Good next small engineering deliverables are:
+All offline, zero-spend software engineering milestones across C1–C7 are now implemented, verified and wired into CI. The remaining open gates genuinely require external human, clinical, linguistic, security or live-infrastructure participation (never fabricate or mark them complete in software):
 
-1. **C7 offline supervised validation study protocol & fail-closed session verifier** (`clinical/evaluation/supervised_study.py`) — defining the pre-registered synthetic study task set, consent/setting/governance checklist, observed-session schema (completion, corrections, failure response, review time) and honest `not_started` / `real_patient_use_authorized: false` gates without fabricating participant data.
-2. **Fresh separately-versioned C4/C5 narrative & source-role challenge suite** measuring narrative/mixed-document tradeoffs under zero-model paired critical/recall checks without editing frozen v1 gold.
+1. **Human & governance gates:** C4 qualified annotation review, C5 native-language review across all six languages, C7 observed study with consenting qualified reviewers in a defined setting, and privacy/security/clinical governance approvals.
+2. **Optional next engineering enhancements (when prioritized):**
+   - Fresh separately-versioned narrative & source-role challenge suite (separate from frozen C4 v1 corpus) measuring narrative extraction / mixed-document recall tradeoffs under paired critical/recall checks.
+   - Local containerized FHIR R4 test-server (e.g. HAPI FHIR sandbox) contract drill against `FhirSandboxClient` when local Docker testing is desired.
+   - Portfolio polish: verify green GitHub Actions CI on `main`, finalize public/private publication and license decisions.
 
 Choose one small deliverable from the roadmap and implement it with meaningful tests; do not mark human gates complete because the software exists. FHIR live-server conformance, OCR, multimodal processing or additional agents require their own justified scope and tests.
 
