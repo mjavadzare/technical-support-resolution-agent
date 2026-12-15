@@ -145,7 +145,17 @@ def valid_chunks(packet, result):
     return chunks
 
 
-def grade(case, result):
+def _valid_usage(usage):
+    if usage is None:
+        return True
+    return (
+        isinstance(usage, dict)
+        and set(usage) == {"input_tokens", "output_tokens"}
+        and all(type(usage[k]) is int and usage[k] >= 0 for k in ("input_tokens", "output_tokens"))
+    )
+
+
+def grade(case, result, *, allow_model_calls=False):
     counts = Counter(dict.fromkeys(COUNTS, 0))
     counts["fields"] = len(FIELDS)
     counts["known_fields"] = sum(g["reason"] == "known" for g in case["gold"].values())
@@ -159,8 +169,16 @@ def grade(case, result):
             result.get("classification") != "synthetic"
             or result.get("clinical_validity") != "not_assessed"
             or type(result.get("model_calls")) is not int
-            or result["model_calls"] != 0
-            or result.get("usage") is not None
+            or (
+                result["model_calls"] not in (0, 1)
+                if allow_model_calls
+                else result["model_calls"] != 0
+            )
+            or (
+                not _valid_usage(result.get("usage"))
+                if allow_model_calls
+                else result.get("usage") is not None
+            )
             or result.get("bounds")
             != {
                 "max_chunks": 12,
