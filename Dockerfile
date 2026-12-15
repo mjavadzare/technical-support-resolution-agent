@@ -3,6 +3,7 @@ WORKDIR /build
 COPY package.json package-lock.json tsconfig.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY frontend ./frontend
+COPY clinical/source-context-v1.json ./clinical/source-context-v1.json
 RUN mkdir -p support/static/support clinical/static/clinical && npm run build
 
 FROM python:3.13-slim
