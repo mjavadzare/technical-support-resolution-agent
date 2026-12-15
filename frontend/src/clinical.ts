@@ -157,7 +157,9 @@ function renderExtraction() {
   if (!extraction) return;
   for (const field of fields) {
     const suggestion = extraction.result.suggestions[field], wrapper = node("div");
-    wrapper.append(node("p", t(labels[field]) + ": " + (suggestion?.value ?? t("Unknown source"))));
+    const line = node("p"), value = node("bdi", suggestion?.value ?? t("Unknown source"));
+    value.dir = field === "patient_id" || field === "authored_on" ? "ltr" : "auto";
+    line.append(document.createTextNode(t(labels[field]) + ": "), value); wrapper.append(line);
     if (suggestion) {
       const button = node("button", t("Inspect suggested source"));
       button.onclick = () => showSuggestion(field); wrapper.append(button);
