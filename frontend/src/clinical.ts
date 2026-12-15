@@ -35,6 +35,7 @@ const el = {
   download: element("download-export", HTMLAnchorElement),
   extract: element("extract", HTMLButtonElement), stage: element("stage-suggestions", HTMLButtonElement),
   extractionStatus: element("extraction-status", HTMLElement), suggestions: element("suggestions", HTMLElement),
+  stepper: element("stepper", HTMLElement),
 };
 const locale = createResolveLocale(decode(catalogSchema, JSON.parse(element("locale-catalog", HTMLScriptElement).textContent ?? "")));
 const t = locale.t;
@@ -137,16 +138,41 @@ function clearDownload(nextURL?: string) {
   }
   downloadURL = null; el.download.hidden = true; el.download.removeAttribute("href");
 }
+function syncActiveCards() {
+  el.fields.querySelectorAll<HTMLElement>(".field").forEach(card => {
+    card.classList.toggle("is-active", card.dataset["field"] === shownField);
+  });
+  el.suggestions.querySelectorAll<HTMLElement>(".suggestion-item").forEach(card => {
+    card.classList.toggle("is-active", card.dataset["field"] === shownSuggestion);
+  });
+}
+function updateStepper(d: ClinicalDetail) {
+  const ready = d.assessment.administrative_ready && d.assessment.traceability.source_ready;
+  const statesByStep: Record<string, string> = !d.is_current
+    ? { "1": "archived", "2": "archived", "3": "archived", "4": "archived" }
+    : {
+        "1": ready && !dirty ? "done" : "current",
+        "2": d.workflow.coordinator_review ? "done" : ready && !dirty ? "current" : "pending",
+        "3": d.review ? "done" : d.workflow.coordinator_review && !dirty ? "current" : "pending",
+        "4": downloadURL ? "done" : d.export_available && !dirty ? "current" : "pending",
+      };
+  el.stepper.querySelectorAll<HTMLElement>("[data-step]").forEach(item => {
+    item.dataset["stepState"] = statesByStep[item.dataset["step"] ?? ""] ?? "pending";
+  });
+}
 function showSource(field: Field) {
   shownSuggestion = null; shownContext = null; shownField = field; const d = detail, citation = d?.assessment.traceability.evidence[field];
   el.sourceText.replaceChildren();
   const doc = d?.packet.documents.find(item => item.document_id === citation?.document_id);
-  if (!doc || !citation || !d) { el.sourceLabel.textContent = t("No accepted source link"); return; }
+  if (!doc || !citation || !d) { el.sourceLabel.textContent = t("No accepted source link"); syncActiveCards(); return; }
   el.sourceLabel.textContent = t(labels[field]) + " · " + doc.document_id + " · " + t("Version") + " " + locale.number(d.revision) + " · " + locale.number(citation.start) + "–" + locale.number(citation.end);
   const points = [...doc.text];
-  el.sourceText.append(document.createTextNode(points.slice(0, citation.start).join("")), node("mark", points.slice(citation.start, citation.end).join("")), document.createTextNode(points.slice(citation.end).join("")));
+  const mark = node("mark", points.slice(citation.start, citation.end).join(""));
+  el.sourceText.append(document.createTextNode(points.slice(0, citation.start).join("")), mark, document.createTextNode(points.slice(citation.end).join("")));
+  syncActiveCards();
+  mark.scrollIntoView({ block: "center", behavior: "smooth" });
 }
-function changed() { dirty = true; stagedEvidence = null; el.ack.checked = false; controls(); el.step.textContent = t("Save a corrected version before reviewing. Both reviews will restart."); }
+function changed() { dirty = true; stagedEvidence = null; el.ack.checked = false; controls(); if (detail) updateStepper(detail); el.step.textContent = t("Save a corrected version before reviewing. Both reviews will restart."); }
 function showSuggestion(field: Field) {
   const suggestion = extraction?.result.suggestions[field], d = detail;
   if (!suggestion || !d) return;
@@ -154,15 +180,20 @@ function showSuggestion(field: Field) {
   const c = suggestion.evidence, doc = d.packet.documents.find(doc => doc.document_id === c.document_id);
   if (!doc) return;
   const points = [...doc.text];
+  const mark = node("mark", points.slice(c.start, c.end).join(""));
   el.sourceLabel.textContent = t("Suggested source") + " · " + t(labels[field]) + " · " + doc.document_id + " · " + locale.number(c.start) + "–" + locale.number(c.end);
-  el.sourceText.replaceChildren(document.createTextNode(points.slice(0, c.start).join("")), node("mark", points.slice(c.start, c.end).join("")), document.createTextNode(points.slice(c.end).join("")));
+  el.sourceText.replaceChildren(document.createTextNode(points.slice(0, c.start).join("")), mark, document.createTextNode(points.slice(c.end).join("")));
+  syncActiveCards();
+  mark.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 function renderExtraction() {
   el.suggestions.replaceChildren();
   el.extractionStatus.textContent = extraction ? t(extraction.result.status === "proposal" ? "Draft suggestions only. Generating them does not record a review." : "Some fields need manual clarification. Generating suggestions does not record a review.") : "";
   if (!extraction) return;
   if (extraction.result.schema_version === "administrative-extraction-v1") {
-    el.suggestions.append(node("p", t("Older extraction: generate new suggestions before adding them to a draft.")));
+    const legacy = node("p", t("Older extraction: generate new suggestions before adding them to a draft."));
+    legacy.className = "legacy-notice";
+    el.suggestions.append(legacy);
   } else {
     const reasons: Record<string, string> = {
       EXAMPLE_OR_TEMPLATE: "Example or template text requires manual review.",
@@ -172,6 +203,7 @@ function renderExtraction() {
     };
     for (const decision of extraction.result.source_context.documents.filter(d => !d.eligible)) {
       const wrapper = node("div"), label = node("p");
+      wrapper.className = "context-exclusion";
       const id = node("bdi", decision.document_id); id.dir = "ltr";
       label.append(document.createTextNode(t("Source withheld from suggestions") + ": "), id);
       wrapper.append(label);
@@ -183,6 +215,7 @@ function renderExtraction() {
   }
   for (const field of fields) {
     const suggestion = extraction.result.suggestions[field], wrapper = node("div");
+    wrapper.className = "suggestion-item"; wrapper.dataset["field"] = field;
     const line = node("p"), value = node("bdi", suggestion?.value ?? t("Unknown source"));
     value.dir = field === "patient_id" || field === "authored_on" ? "ltr" : "auto";
     line.append(document.createTextNode(t(labels[field]) + ": "), value); wrapper.append(line);
@@ -192,6 +225,7 @@ function renderExtraction() {
     }
     el.suggestions.append(wrapper);
   }
+  syncActiveCards();
 }
 function showContextDocument(documentId: string) {
   const doc = detail?.packet.documents.find(d => d.document_id === documentId);
@@ -199,6 +233,7 @@ function showContextDocument(documentId: string) {
   shownContext = documentId; shownField = null; shownSuggestion = null;
   el.sourceLabel.textContent = t("Source withheld from suggestions") + " · " + doc.document_id;
   el.sourceText.textContent = doc.text;
+  syncActiveCards();
 }
 function renderDetail() {
   const d = detail, p = draft;
@@ -207,6 +242,8 @@ function renderDetail() {
   const editable = identity?.role === "coordinator" && d.is_current && !busy && faults.size === 0;
   el.title.textContent = d.synthetic_referral_id + " · " + t("Version") + " " + locale.number(d.revision);
   el.state.textContent = t(states[d.state]);
+  el.state.dataset["state"] = d.state;
+  updateStepper(d);
   el.step.textContent = t(!d.is_current ? "Historical version. Open the current version to continue." : dirty ? "Save a corrected version before reviewing. Both reviews will restart." : !d.assessment.administrative_ready || !d.assessment.traceability.source_ready ? "Clarify missing fields or source links, then save a corrected version." : !d.workflow.coordinator_review ? "Coordinator: inspect the four source links, write a note and accept them." : !d.review ? "Clinician: inspect this version and complete the administrative review." : "Both reviews are recorded. The clinician can download this synthetic snapshot.");
   el.historyNote.textContent = d.workflow.correction_comment;
   el.history.replaceChildren();
@@ -222,7 +259,7 @@ function renderDetail() {
   el.fields.replaceChildren();
   const values = fieldValues(p);
   fields.forEach(field => {
-    const wrapper = node("div"); wrapper.className = "field";
+    const wrapper = node("div"); wrapper.className = "field"; wrapper.dataset["field"] = field;
     const label = node("label", t(labels[field])); label.htmlFor = "field-" + field;
     const input = node("input"); input.id = label.htmlFor; input.value = values[field] ?? ""; input.dir = "auto";
     input.maxLength = field === "authored_on" ? 10 : 120; input.readOnly = !editable || field === "patient_id";
@@ -267,6 +304,7 @@ async function refreshQueue() {
   for (const row of data.results.filter(row => row.traceable)) {
     const button = node("button", row.synthetic_referral_id); button.className = "packet";
     button.dataset["packetId"] = row.packet_id;
+    button.dataset["state"] = row.state;
     button.setAttribute("aria-current", String(row.packet_id === detail?.packet_id));
     button.append(node("small", row.language.toUpperCase() + " · " + t("Version") + " " + locale.number(row.revision) + " · " + t(row.is_current ? states[row.state] : "Historical version")));
     button.onclick = () => { if (!busy) void openPacket(row.packet_id); }; el.queue.append(button);
@@ -357,6 +395,8 @@ function disconnect() {
   choices.clear(); faults.clear(); requests.clear(); el.token.value = ""; el.comment.value = ""; el.ack.checked = false;
   el.queue.replaceChildren(); el.fields.replaceChildren(); el.documents.replaceChildren(); el.reviews.replaceChildren(); el.sourceText.replaceChildren();
   for (const item of [el.identity, el.title, el.state, el.step, el.historyNote, el.history, el.issues, el.sourceLabel, el.page]) item.replaceChildren();
+  delete el.identity.dataset["role"];
+  delete el.state.dataset["state"];
   el.detail.hidden = true; el.empty.hidden = false;
   el.workspace.hidden = true; el.login.hidden = false; el.disconnect.hidden = true; el.exportResult.textContent = "";
   el.connect.disabled = false;
@@ -372,7 +412,9 @@ el.form.onsubmit = event => {
     try {
       identity = await api("me/", clinicalIdentitySchema, "identity");
       if (captured !== epoch) return;
-      faults.delete("identity"); el.identity.textContent = identity.organization + " · " + t(identity.role === "coordinator" ? "Coordinator" : "Clinician");
+      faults.delete("identity");
+      el.identity.dataset["role"] = identity.role;
+      el.identity.textContent = identity.organization + " · " + t(identity.role === "coordinator" ? "Coordinator" : "Clinician");
       el.workspace.hidden = false; el.login.hidden = true; el.disconnect.hidden = false;
       await refreshQueue(); message("Select a packet");
     } catch (error) { if (captured === epoch) { disconnect(); handle(error); } }

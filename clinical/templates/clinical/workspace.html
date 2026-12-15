@@ -2,55 +2,135 @@
 <!doctype html>
 <html lang="{{ locale_catalog.language }}" dir="{{ locale_catalog.direction }}">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
   <title>{% tr "Referral workspace" %}</title>
   <link rel="stylesheet" href="{% static 'clinical/workspace.css' %}">
   {{ locale_catalog|json_script:"locale-catalog" }}
   <script src="{% static 'clinical/workspace.js' %}" defer></script>
 </head>
 <body>
-  <header><a href="/" class="brand">resolve <span data-i18n="Referral workspace">{% tr "Referral workspace" %}</span></a>
-    <div class="tools"><label for="language" data-i18n="Language">{% tr "Language" %}</label><select id="language">{% for code, name in locale_catalog.languages.items %}<option value="{{ code }}"{% if code == locale_catalog.language %} selected{% endif %}>{{ name }}</option>{% endfor %}</select><button id="disconnect" hidden data-i18n="Disconnect">{% tr "Disconnect" %}</button></div>
+  <a href="#main" class="skip-link" data-i18n="Skip to workspace">{% tr "Skip to workspace" %}</a>
+  <header class="app-header">
+    <a href="/" class="brand" aria-label="{% tr 'Resolve home' %}">
+      <span class="brand-mark" aria-hidden="true">r.</span>
+      <span class="brand-text">resolve<span class="brand-subtitle" data-i18n="Referral workspace">{% tr "Referral workspace" %}</span></span>
+    </a>
+    <div class="header-tools">
+      <div class="language-picker">
+        <label for="language" data-i18n="Language">{% tr "Language" %}</label>
+        <select id="language" dir="ltr">{% for code, name in locale_catalog.languages.items %}<option value="{{ code }}" lang="{{ code }}"{% if code == locale_catalog.language %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      </div>
+      <button id="disconnect" hidden data-i18n="Disconnect">{% tr "Disconnect" %}</button>
+    </div>
   </header>
-  <main>
-    <div class="notice" data-i18n="Synthetic sandbox. Administrative review only; medical content is not assessed.">{% tr "Synthetic sandbox. Administrative review only; medical content is not assessed." %}</div>
+  <main id="main">
+    <div class="notice">
+      <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+      <span data-i18n="Synthetic sandbox. Administrative review only; medical content is not assessed.">{% tr "Synthetic sandbox. Administrative review only; medical content is not assessed." %}</span>
+    </div>
     <p id="status" role="status" aria-live="polite"></p>
     <section id="login-panel" class="card login">
       <h1 data-i18n="Review a referral with its sources">{% tr "Review a referral with its sources" %}</h1>
-      <p data-i18n="Use a coordinator token to inspect sources and create corrections. Use a clinician token for the final administrative review and export.">{% tr "Use a coordinator token to inspect sources and create corrections. Use a clinician token for the final administrative review and export." %}</p>
-      <form id="login-form"><label for="token" data-i18n="Clinical sandbox token">{% tr "Clinical sandbox token" %}</label><input id="token" type="password" autocomplete="off" required maxlength="40" minlength="40" dir="ltr"><button id="connect" type="submit" disabled data-i18n="Connect">{% tr "Connect" %}</button></form>
+      <p class="muted" data-i18n="Use a coordinator token to inspect sources and create corrections. Use a clinician token for the final administrative review and export.">{% tr "Use a coordinator token to inspect sources and create corrections. Use a clinician token for the final administrative review and export." %}</p>
+      <div class="login-roles" aria-hidden="true">
+        <div class="role-chip-card"><span class="role-dot role-dot--coordinator"></span><span data-i18n="Coordinator">{% tr "Coordinator" %}</span></div>
+        <div class="role-chip-card"><span class="role-dot role-dot--clinician"></span><span data-i18n="Clinician">{% tr "Clinician" %}</span></div>
+      </div>
+      <form id="login-form">
+        <div>
+          <label for="token" data-i18n="Clinical sandbox token">{% tr "Clinical sandbox token" %}</label>
+          <input id="token" type="password" autocomplete="off" spellcheck="false" required maxlength="40" minlength="40" dir="ltr">
+        </div>
+        <button class="primary" id="connect" type="submit" disabled data-i18n="Connect">{% tr "Connect" %}</button>
+      </form>
       <p class="muted" data-i18n="Tokens stay in this tab's memory. Disconnecting clears the workspace.">{% tr "Tokens stay in this tab's memory. Disconnecting clears the workspace." %}</p>
     </section>
     <div id="workspace" hidden>
-      <div class="heading"><h1 data-i18n="Referral workspace">{% tr "Referral workspace" %}</h1><span id="identity"></span><button id="refresh" data-i18n="Refresh">{% tr "Refresh" %}</button></div>
-      <p data-i18n="1. Inspect each source. 2. Coordinator accepts source links. 3. Clinician reviews and exports. A correction starts a new review.">{% tr "1. Inspect each source. 2. Coordinator accepts source links. 3. Clinician reviews and exports. A correction starts a new review." %}</p>
+      <div class="workspace-header">
+        <div>
+          <h1 data-i18n="Referral workspace">{% tr "Referral workspace" %}</h1>
+          <p class="workspace-lead" data-i18n="1. Inspect each source. 2. Coordinator accepts source links. 3. Clinician reviews and exports. A correction starts a new review.">{% tr "1. Inspect each source. 2. Coordinator accepts source links. 3. Clinician reviews and exports. A correction starts a new review." %}</p>
+        </div>
+        <div class="workspace-meta">
+          <span id="identity"></span>
+          <button id="refresh" data-i18n="Refresh">{% tr "Refresh" %}</button>
+        </div>
+      </div>
       <div class="layout">
-        <aside class="card queue"><h2 data-i18n="Packets">{% tr "Packets" %}</h2><div id="queue"></div><div class="tools"><button id="previous" data-i18n="Previous">{% tr "Previous" %}</button><span id="page"></span><button id="next" data-i18n="Next">{% tr "Next" %}</button></div></aside>
-        <section id="empty" class="card"><h2 data-i18n="Select a packet">{% tr "Select a packet" %}</h2><p data-i18n="Open a synthetic example from the list to inspect its fields and original documents.">{% tr "Open a synthetic example from the list to inspect its fields and original documents." %}</p></section>
+        <aside class="card queue">
+          <h2 data-i18n="Packets">{% tr "Packets" %}</h2>
+          <div id="queue"></div>
+          <div class="tools queue-pager">
+            <button id="previous" data-i18n="Previous">{% tr "Previous" %}</button>
+            <span id="page"></span>
+            <button id="next" data-i18n="Next">{% tr "Next" %}</button>
+          </div>
+        </aside>
+        <section id="empty" class="card empty-state">
+          <h2 data-i18n="Select a packet">{% tr "Select a packet" %}</h2>
+          <p data-i18n="Open a synthetic example from the list to inspect its fields and original documents.">{% tr "Open a synthetic example from the list to inspect its fields and original documents." %}</p>
+        </section>
         <section id="detail" hidden>
-          <div class="card">
-            <div class="heading"><h2 id="packet-title"></h2><span id="packet-state" class="badge"></span></div>
-            <p id="next-step" class="next-step"></p><p id="history-note"></p>
-            <div id="history" class="tools"></div><ul id="issues"></ul>
+          <div class="card case-header">
+            <div class="heading">
+              <h2 id="packet-title"></h2>
+              <span id="packet-state" class="badge"></span>
+            </div>
+            <ol id="stepper" class="stepper">
+              <li class="stepper-item" data-step="1"><span class="stepper-num">1</span><span data-i18n="Original source">{% tr "Original source" %}</span></li>
+              <li class="stepper-item" data-step="2"><span class="stepper-num">2</span><span data-i18n="Coordinator review">{% tr "Coordinator review" %}</span></li>
+              <li class="stepper-item" data-step="3"><span class="stepper-num">3</span><span data-i18n="Clinician administrative review">{% tr "Clinician administrative review" %}</span></li>
+              <li class="stepper-item" data-step="4"><span class="stepper-num">4</span><span data-i18n="Prepare reviewed packet">{% tr "Prepare reviewed packet" %}</span></li>
+            </ol>
+            <p id="next-step" class="next-step"></p>
+            <p id="history-note"></p>
+            <div id="history" class="tools"></div>
+            <ul id="issues"></ul>
           </div>
           <div class="comparison">
-            <section class="card"><h2 data-i18n="Administrative fields">{% tr "Administrative fields" %}</h2><p class="muted" data-i18n="Source links require an exact text match. This does not verify medical meaning.">{% tr "Source links require an exact text match. This does not verify medical meaning." %}</p><div id="fields"></div></section>
-            <section class="card source"><h2 data-i18n="Original source">{% tr "Original source" %}</h2><p id="source-label"></p><pre id="source-text" dir="auto"></pre></section>
+            <section class="card">
+              <h2 data-i18n="Administrative fields">{% tr "Administrative fields" %}</h2>
+              <p class="muted" data-i18n="Source links require an exact text match. This does not verify medical meaning.">{% tr "Source links require an exact text match. This does not verify medical meaning." %}</p>
+              <div id="fields"></div>
+            </section>
+            <section class="card source">
+              <h2 data-i18n="Original source">{% tr "Original source" %}</h2>
+              <p id="source-label"></p>
+              <pre id="source-text" dir="auto"></pre>
+            </section>
           </div>
-          <section class="card">
-            <h2 data-i18n="Source suggestions">{% tr "Source suggestions" %}</h2>
-            <p data-i18n="Find draft fields in the saved documents. Review each source before adding suggestions to a correction.">{% tr "Find draft fields in the saved documents. Review each source before adding suggestions to a correction." %}</p>
-            <button id="extract" data-i18n="Find source suggestions">{% tr "Find source suggestions" %}</button>
+          <section class="card extraction-card">
+            <div class="heading">
+              <h2 data-i18n="Source suggestions">{% tr "Source suggestions" %}</h2>
+              <button id="extract" data-i18n="Find source suggestions">{% tr "Find source suggestions" %}</button>
+            </div>
+            <p class="muted" data-i18n="Find draft fields in the saved documents. Review each source before adding suggestions to a correction.">{% tr "Find draft fields in the saved documents. Review each source before adding suggestions to a correction." %}</p>
             <p id="extraction-status" role="status" aria-live="polite"></p>
             <div id="suggestions"></div>
             <button id="stage-suggestions" hidden data-i18n="Add suggestions to draft">{% tr "Add suggestions to draft" %}</button>
           </section>
-          <section class="card"><h2 data-i18n="Documents in this version">{% tr "Documents in this version" %}</h2><p class="muted" data-i18n="Edits are saved only as a new version. Original documents and previous reviews remain available.">{% tr "Edits are saved only as a new version. Original documents and previous reviews remain available." %}</p><div id="documents"></div></section>
           <section class="card">
-            <h2 data-i18n="Human review">{% tr "Human review" %}</h2><div id="reviews"></div>
-            <label for="comment" data-i18n="Review note or correction reason">{% tr "Review note or correction reason" %}</label><textarea id="comment" rows="3" minlength="10" maxlength="2000" dir="auto"></textarea>
-            <label class="ack"><input type="checkbox" id="ack"><span data-i18n="I inspected the source links and administrative issues for this exact version.">{% tr "I inspected the source links and administrative issues for this exact version." %}</span></label>
-            <div class="tools actions"><button id="save-revision" data-i18n="Create corrected version">{% tr "Create corrected version" %}</button><button id="accept-sources" data-i18n="Accept source links">{% tr "Accept source links" %}</button><button id="complete" data-i18n="Complete administrative review">{% tr "Complete administrative review" %}</button><button id="export" data-i18n="Prepare reviewed packet">{% tr "Prepare reviewed packet" %}</button></div>
+            <h2 data-i18n="Documents in this version">{% tr "Documents in this version" %}</h2>
+            <p class="muted" data-i18n="Edits are saved only as a new version. Original documents and previous reviews remain available.">{% tr "Edits are saved only as a new version. Original documents and previous reviews remain available." %}</p>
+            <div id="documents"></div>
+          </section>
+          <section class="card">
+            <h2 data-i18n="Human review">{% tr "Human review" %}</h2>
+            <div id="reviews"></div>
+            <label for="comment" data-i18n="Review note or correction reason">{% tr "Review note or correction reason" %}</label>
+            <textarea id="comment" rows="3" minlength="10" maxlength="2000" dir="auto"></textarea>
+            <label class="ack">
+              <input type="checkbox" id="ack">
+              <span data-i18n="I inspected the source links and administrative issues for this exact version.">{% tr "I inspected the source links and administrative issues for this exact version." %}</span>
+            </label>
+            <div class="tools actions">
+              <button id="save-revision" data-i18n="Create corrected version">{% tr "Create corrected version" %}</button>
+              <button id="accept-sources" data-i18n="Accept source links">{% tr "Accept source links" %}</button>
+              <button id="complete" data-i18n="Complete administrative review">{% tr "Complete administrative review" %}</button>
+              <button id="export" data-i18n="Prepare reviewed packet">{% tr "Prepare reviewed packet" %}</button>
+            </div>
             <button id="discard" type="button" data-i18n="Discard edits">{% tr "Discard edits" %}</button>
             <p id="export-result"></p>
             <a id="download-export" hidden download data-i18n="Download JSON snapshot">{% tr "Download JSON snapshot" %}</a>
