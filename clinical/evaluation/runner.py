@@ -30,6 +30,8 @@ def source_identity(allow_dirty=False):
             ROOT / name
             for name in (
                 "clinical/extraction.py",
+                "clinical/source_context.py",
+                "clinical/source-context-v1.json",
                 "clinical/contracts.py",
                 "clinical/pipeline.py",
                 "clinical/policy.py",

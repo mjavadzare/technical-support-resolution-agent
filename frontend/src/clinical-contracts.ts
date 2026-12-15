@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { languageSchema } from "./contracts";
+import { contextReasons, sourceContextRules } from "./source-context";
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/), id = z.uuid();
 const number = z.number().int().nonnegative().max(2147483647), version = number.positive();
@@ -95,10 +96,16 @@ export const clinicalDetailSchema = row.extend({
   if ((v.state === "administratively_complete") !== (r !== null) || v.export_available !== Boolean(v.is_current && cr && r)) fail();
 });
 export type ClinicalDetail = z.infer<typeof clinicalDetailSchema>;
-export const extractionSchema = z.strictObject({
-  run_id: id, packet_id: id, expected_version: version, assessment_sha256: hash,
-  result: z.strictObject({
-    schema_version: z.literal("administrative-extraction-v1"), classification: z.literal("synthetic"),
+const contextDecision = z.strictObject({
+  document_id: documentId, document_sha256: hash, eligible: z.boolean(),
+  reasons: z.array(z.enum(["EXAMPLE_OR_TEMPLATE", "NON_CURRENT_SOURCE", "QUOTED_SOURCE", "SUBJECT_UNRESOLVED"])).max(4),
+});
+const contextSchema = z.strictObject({
+  policy_version: z.literal("conservative-source-context-v1"), rules_sha256: hash, policy_sha256: hash,
+  documents: z.array(contextDecision).max(9),
+});
+const extractionCore = {
+    classification: z.literal("synthetic"),
     input_sha256: hash, provider: z.literal("literal-label-baseline"), provider_fingerprint: hash,
     implementation_sha256: hash, retrieval_sha256: hash, result_sha256: hash,
     chunks: z.array(z.strictObject({
@@ -110,7 +117,7 @@ export const extractionSchema = z.strictObject({
     }).nullable()),
     status: z.enum(["proposal", "manual_review"]),
     issues: z.array(z.strictObject({
-      code: z.enum(["SUBJECT_CONFLICT", "RETRIEVAL_LIMIT", "NO_RETRIEVED_SOURCES", "UNKNOWN_FIELD", "CONFLICTING_VALUES", "INVALID_OUTPUT", "UNSUPPORTED_SOURCE", "PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE", "PROVIDER_REFUSAL", "INCOMPLETE_OUTPUT"]),
+      code: z.enum(["SUBJECT_CONFLICT", "RETRIEVAL_LIMIT", "NO_RETRIEVED_SOURCES", "UNKNOWN_FIELD", "CONFLICTING_VALUES", "INVALID_OUTPUT", "UNSUPPORTED_SOURCE", "PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE", "PROVIDER_REFUSAL", "INCOMPLETE_OUTPUT", "SOURCE_CONTEXT_REQUIRES_REVIEW"]),
       field: z.enum(fields).nullable(),
     })).max(8),
     model_calls: z.literal(0), usage: z.null(), clinical_validity: z.literal("not_assessed"),
@@ -118,7 +125,13 @@ export const extractionSchema = z.strictObject({
       max_chunks: z.literal(12), max_input_bytes: z.literal(12000), max_model_calls: z.literal(1),
       timeout_seconds: z.literal(5), max_output_tokens: z.literal(900),
     }),
-  }),
+} as const;
+export const extractionSchema = z.strictObject({
+  run_id: id, packet_id: id, expected_version: version, assessment_sha256: hash,
+  result: z.discriminatedUnion("schema_version", [
+    z.strictObject({...extractionCore, schema_version: z.literal("administrative-extraction-v1")}),
+    z.strictObject({...extractionCore, schema_version: z.literal("administrative-extraction-v2"), source_context: contextSchema}),
+  ]),
 });
 export type Extraction = z.infer<typeof extractionSchema>;
 export async function verifyExtraction(run: Extraction, detail: ClinicalDetail) {
@@ -126,10 +139,21 @@ export async function verifyExtraction(run: Extraction, detail: ClinicalDetail) 
   if (run.packet_id !== detail.packet_id || run.expected_version !== detail.version || run.assessment_sha256 !== detail.assessment.assessment_sha256 || r.input_sha256 !== detail.input_sha256) fail();
   const {result_sha256, ...core} = r;
   if (await digest(core) !== result_sha256 || await digest(r.chunks) !== r.retrieval_sha256 || new TextEncoder().encode(canonicalJSON({untrusted_chunks:r.chunks})).length > 12000) fail();
+  const excluded = new Set<string>();
+  if (r.schema_version === "administrative-extraction-v2") {
+    const context = r.source_context;
+    if (context.policy_version !== sourceContextRules.version || await digest(sourceContextRules) !== context.rules_sha256 || context.documents.length !== detail.packet.documents.length) fail();
+    for (const [index, doc] of detail.packet.documents.entries()) {
+      const decision = context.documents[index], reasons = contextReasons(doc.text, doc.patient_reference === detail.packet.patient.synthetic_id);
+      if (!decision || decision.document_id !== doc.document_id || decision.document_sha256 !== await digest(doc) || decision.eligible !== (reasons.length === 0) || canonicalJSON(decision.reasons) !== canonicalJSON(reasons)) fail();
+      if (reasons.length) excluded.add(doc.document_id);
+    }
+    if (excluded.size && !r.issues.some(i => i.code === "SOURCE_CONTEXT_REQUIRES_REVIEW" || i.code === "SUBJECT_CONFLICT" || i.code === "RETRIEVAL_LIMIT")) fail();
+  }
   const chunkIds = new Set<string>();
   for (const chunk of r.chunks) {
     const doc = detail.packet.documents.find(doc => doc.document_id === chunk.document_id);
-    if (!doc || chunkIds.has(chunk.chunk_id) || chunk.start >= chunk.end || chunk.end > [...doc.text].length || [...chunk.text].length > 500 || [...doc.text].slice(chunk.start, chunk.end).join("") !== chunk.text || await digest(doc) !== chunk.document_sha256 || doc.patient_reference !== detail.packet.patient.synthetic_id) fail();
+    if (!doc || excluded.has(chunk.document_id) || chunkIds.has(chunk.chunk_id) || chunk.start >= chunk.end || chunk.end > [...doc.text].length || [...chunk.text].length > 500 || [...doc.text].slice(chunk.start, chunk.end).join("") !== chunk.text || await digest(doc) !== chunk.document_sha256 || doc.patient_reference !== detail.packet.patient.synthetic_id) fail();
     chunkIds.add(chunk.chunk_id);
   }
   for (const field of fields) {

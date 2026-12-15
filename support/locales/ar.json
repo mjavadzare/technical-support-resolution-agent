@@ -425,5 +425,12 @@
   "Suggested source": "المصدر المقترح",
   "Inspect suggested source": "افحص المصدر المقترح",
   "Draft suggestions only. Generating them does not record a review.": "هذه اقتراحات أولية فقط. لا يؤدي إنشاؤها إلى تسجيل مراجعة.",
-  "Some fields need manual clarification. Generating suggestions does not record a review.": "تحتاج بعض الحقول إلى توضيح يدوي. لا يؤدي إنشاء الاقتراحات إلى تسجيل مراجعة."
+  "Some fields need manual clarification. Generating suggestions does not record a review.": "تحتاج بعض الحقول إلى توضيح يدوي. لا يؤدي إنشاء الاقتراحات إلى تسجيل مراجعة.",
+  "Older extraction: generate new suggestions before adding them to a draft.": "هذا استخراج قديم؛ أنشئ اقتراحات جديدة قبل إضافتها إلى المسودة.",
+  "Example or template text requires manual review.": "يتطلب نص المثال أو القالب مراجعة يدوية.",
+  "A historical or superseded source requires manual review.": "يتطلب المصدر القديم أو المستبدل مراجعة يدوية.",
+  "Quoted or fenced text requires manual review.": "يتطلب النص المقتبس أو الموضوع داخل كتلة مراجعة يدوية.",
+  "The document subject requires manual clarification.": "تتطلب هوية الشخص المعني بالمستند توضيحاً يدوياً.",
+  "Source withheld from suggestions": "مصدر مستبعد من الاقتراحات",
+  "Inspect original document": "افحص المستند الأصلي"
 }

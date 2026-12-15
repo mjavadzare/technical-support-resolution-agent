@@ -1,0 +1,23 @@
+{
+  "version": "conservative-source-context-v1",
+  "prefixes": {
+    "EXAMPLE_OR_TEMPLATE": [
+      "training example", "example only", "illustrative example", "sample referral", "template only", "this is a training example",
+      "فقط مثال آموزشی", "مثال آموزشی", "نمونه آموزشی", "الگوی آموزشی",
+      "alleen een oefenvoorbeeld", "oefenvoorbeeld", "voorbeeldsjabloon", "alleen een sjabloon",
+      "nur ein übungsbeispiel", "übungsbeispiel", "schulungsbeispiel", "nur eine vorlage",
+      "研修用", "練習用", "記入例", "サンプル紹介状",
+      "مثال تدريبي", "نموذج تدريبي", "مثال توضيحي", "قالب فقط"
+    ],
+    "NON_CURRENT_SOURCE": [
+      "superseded", "obsolete document", "obsolete attachment", "archived referral", "historical referral", "previous version",
+      "پیوست منسوخ", "سند منسوخ", "نسخه قدیمی", "ارجاع بایگانی شده",
+      "vervallen bijlage", "verouderd document", "oude versie", "gearchiveerde verwijzing",
+      "überholter anhang", "veraltetes dokument", "alte version", "archivierte überweisung",
+      "旧版", "廃止文書", "過去の紹介状", "旧紹介状",
+      "مرفق قديم", "نسخة قديمة", "مستند ملغى", "إحالة مؤرشفة"
+    ]
+  },
+  "wrappers": ["note", "notice", "status", "document status", "یادداشت", "وضعیت سند", "notitie", "documentstatus", "hinweis", "dokumentstatus", "注記", "文書状態", "ملاحظة", "حالة المستند"],
+  "quote_prefixes": [">", "```", "~~~", "\"", "“", "「", "<blockquote", "<pre"]
+}

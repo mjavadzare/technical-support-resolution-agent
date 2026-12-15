@@ -58,6 +58,7 @@ let downloadURL: string | null = null;
 const choices = new Map<Field, string | null>(), faults = new Set<string>(), requests = new Map<string, string>();
 let shownField: Field | null = null;
 let extraction: Extraction | null = null, shownSuggestion: Field | null = null, stagedEvidence: Evidence | null = null;
+let shownContext: string | null = null;
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
   const result = document.createElement(tag);
   if (text !== undefined) result.textContent = text;
@@ -89,7 +90,7 @@ function controls() {
     return suggestion && (fieldValues(d.packet)[field] !== suggestion.value ||
       canonicalJSON(d.assessment.traceability.evidence[field]) !== canonicalJSON(suggestion.evidence));
   });
-  el.stage.disabled = blocked || dirty || !proposalChanges;
+  el.stage.disabled = blocked || dirty || !proposalChanges || extraction?.result.schema_version !== "administrative-extraction-v2";
   el.refresh.disabled = busy || dirty; el.previous.disabled = busy || dirty || offset === 0; el.next.disabled = busy || dirty || offset + 10 >= total;
   el.discard.hidden = !coordinator; el.discard.disabled = busy || !dirty;
   el.comment.disabled = busy || !d?.is_current; el.ack.disabled = busy || dirty || !d?.is_current;
@@ -128,7 +129,7 @@ function resetDraft(value: ClinicalDetail) {
   detail = value; draft = structuredClone(value.packet); dirty = false; shownField = null; choices.clear();
   fields.forEach(field => choices.set(field, value.assessment.traceability.evidence[field]?.document_id ?? null));
   el.comment.value = ""; el.ack.checked = false; el.exportResult.textContent = "";
-  extraction = null; shownSuggestion = null; stagedEvidence = null;
+  extraction = null; shownSuggestion = null; stagedEvidence = null; shownContext = null;
 }
 function clearDownload(nextURL?: string) {
   if (downloadURL && downloadURL !== nextURL) {
@@ -137,7 +138,7 @@ function clearDownload(nextURL?: string) {
   downloadURL = null; el.download.hidden = true; el.download.removeAttribute("href");
 }
 function showSource(field: Field) {
-  shownSuggestion = null; shownField = field; const d = detail, citation = d?.assessment.traceability.evidence[field];
+  shownSuggestion = null; shownContext = null; shownField = field; const d = detail, citation = d?.assessment.traceability.evidence[field];
   el.sourceText.replaceChildren();
   const doc = d?.packet.documents.find(item => item.document_id === citation?.document_id);
   if (!doc || !citation || !d) { el.sourceLabel.textContent = t("No accepted source link"); return; }
@@ -149,7 +150,7 @@ function changed() { dirty = true; stagedEvidence = null; el.ack.checked = false
 function showSuggestion(field: Field) {
   const suggestion = extraction?.result.suggestions[field], d = detail;
   if (!suggestion || !d) return;
-  shownSuggestion = field; shownField = null;
+  shownSuggestion = field; shownField = null; shownContext = null;
   const c = suggestion.evidence, doc = d.packet.documents.find(doc => doc.document_id === c.document_id);
   if (!doc) return;
   const points = [...doc.text];
@@ -160,6 +161,26 @@ function renderExtraction() {
   el.suggestions.replaceChildren();
   el.extractionStatus.textContent = extraction ? t(extraction.result.status === "proposal" ? "Draft suggestions only. Generating them does not record a review." : "Some fields need manual clarification. Generating suggestions does not record a review.") : "";
   if (!extraction) return;
+  if (extraction.result.schema_version === "administrative-extraction-v1") {
+    el.suggestions.append(node("p", t("Older extraction: generate new suggestions before adding them to a draft.")));
+  } else {
+    const reasons: Record<string, string> = {
+      EXAMPLE_OR_TEMPLATE: "Example or template text requires manual review.",
+      NON_CURRENT_SOURCE: "A historical or superseded source requires manual review.",
+      QUOTED_SOURCE: "Quoted or fenced text requires manual review.",
+      SUBJECT_UNRESOLVED: "The document subject requires manual clarification.",
+    };
+    for (const decision of extraction.result.source_context.documents.filter(d => !d.eligible)) {
+      const wrapper = node("div"), label = node("p");
+      const id = node("bdi", decision.document_id); id.dir = "ltr";
+      label.append(document.createTextNode(t("Source withheld from suggestions") + ": "), id);
+      wrapper.append(label);
+      for (const reason of decision.reasons) wrapper.append(node("p", t(reasons[reason] ?? "Unknown source")));
+      const inspect = node("button", t("Inspect original document"));
+      inspect.onclick = () => showContextDocument(decision.document_id);
+      wrapper.append(inspect); el.suggestions.append(wrapper);
+    }
+  }
   for (const field of fields) {
     const suggestion = extraction.result.suggestions[field], wrapper = node("div");
     const line = node("p"), value = node("bdi", suggestion?.value ?? t("Unknown source"));
@@ -171,6 +192,13 @@ function renderExtraction() {
     }
     el.suggestions.append(wrapper);
   }
+}
+function showContextDocument(documentId: string) {
+  const doc = detail?.packet.documents.find(d => d.document_id === documentId);
+  if (!doc) return;
+  shownContext = documentId; shownField = null; shownSuggestion = null;
+  el.sourceLabel.textContent = t("Source withheld from suggestions") + " · " + doc.document_id;
+  el.sourceText.textContent = doc.text;
 }
 function renderDetail() {
   const d = detail, p = draft;
@@ -225,7 +253,8 @@ function renderDetail() {
   if (d.workflow.coordinator_review) el.reviews.append(node("p", t("Coordinator review") + ": " + d.workflow.coordinator_review.comment));
   if (d.review) el.reviews.append(node("p", t("Clinician administrative review") + ": " + d.review.comment));
   renderExtraction();
-  if (shownSuggestion) showSuggestion(shownSuggestion);
+  if (shownContext && extraction?.result.schema_version === "administrative-extraction-v2") showContextDocument(shownContext);
+  else if (shownSuggestion) showSuggestion(shownSuggestion);
   else if (shownField) showSource(shownField);
   else { el.sourceLabel.textContent = t("Choose Inspect accepted source beside a field."); el.sourceText.replaceChildren(); }
   controls();
@@ -323,7 +352,7 @@ function disconnect() {
   epoch++; sequence++; session.abort(); session = new AbortController();
   token = ""; identity = null; detail = null; draft = null; dirty = busy = false; offset = total = 0;
   shownField = null;
-  extraction = null; shownSuggestion = null; stagedEvidence = null;
+  extraction = null; shownSuggestion = null; stagedEvidence = null; shownContext = null;
   el.suggestions.replaceChildren(); el.extractionStatus.textContent = "";
   choices.clear(); faults.clear(); requests.clear(); el.token.value = ""; el.comment.value = ""; el.ack.checked = false;
   el.queue.replaceChildren(); el.fields.replaceChildren(); el.documents.replaceChildren(); el.reviews.replaceChildren(); el.sourceText.replaceChildren();

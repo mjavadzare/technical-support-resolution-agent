@@ -9,8 +9,9 @@ from pathlib import Path
 from clinical.contracts import ClinicalContractError, canonical_bytes, input_digest, validate_packet
 from clinical.evidence import FIELDS
 from clinical.pipeline import source_digest
+from clinical.source_context import inspect_sources
 
-VERSION = "administrative-extraction-v1"
+VERSION = "administrative-extraction-v2"
 MAX_CHUNKS = 12
 MAX_INPUT_BYTES = 12_000
 TIMEOUT = 5
@@ -74,10 +75,14 @@ def labelled(line):
     return None
 
 
-def retrieve(payload):
+def retrieve(payload, source_context=None):
     chunks, truncated = [], False
     explicit = {field: set() for field in FIELDS}
+    context = source_context or inspect_sources(payload)
+    eligible = {doc["document_id"] for doc in context["documents"] if doc["eligible"]}
     for doc in payload["documents"]:
+        if doc["document_id"] not in eligible:
+            continue
         start = 0
         for line in doc["text"].splitlines(keepends=True):
             parsed = labelled(line)
@@ -143,15 +148,23 @@ def extract(payload, provider=None):
     """One bounded provider step. It receives retrieved text, never structured answers."""
     validate_packet(payload)
     provider = provider or LiteralLabelProvider()
-    chunks, explicit, truncated = retrieve(payload)
+    source_context = inspect_sources(payload)
+    chunks, explicit, truncated = retrieve(payload, source_context)
+    implementation = input_digest(
+        {
+            "extraction_sha256": source_digest(Path(__file__)),
+            "source_context_sha256": source_context["policy_sha256"],
+        }
+    )
     nulls = {field: None for field in FIELDS}
     result = {
         "schema_version": VERSION,
         "classification": "synthetic",
         "input_sha256": input_digest(payload),
         "provider": provider.name,
-        "provider_fingerprint": getattr(provider, "fingerprint", source_digest(Path(__file__))),
-        "implementation_sha256": source_digest(Path(__file__)),
+        "provider_fingerprint": getattr(provider, "fingerprint", implementation),
+        "implementation_sha256": implementation,
+        "source_context": source_context,
         "retrieval_sha256": input_digest(chunks),
         "chunks": chunks,
         "suggestions": nulls.copy(),
@@ -183,8 +196,14 @@ def extract(payload, provider=None):
     elif truncated:
         issue("RETRIEVAL_LIMIT")
     elif not chunks:
-        issue("NO_RETRIEVED_SOURCES")
+        issue(
+            "SOURCE_CONTEXT_REQUIRES_REVIEW"
+            if any(not d["eligible"] for d in source_context["documents"])
+            else "NO_RETRIEVED_SOURCES"
+        )
     else:
+        if any(not d["eligible"] for d in source_context["documents"]):
+            issue("SOURCE_CONTEXT_REQUIRES_REVIEW")
         started = time.monotonic()
         try:
             result["model_calls"] = provider.model_calls_per_step

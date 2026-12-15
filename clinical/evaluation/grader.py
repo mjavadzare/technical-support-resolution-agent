@@ -1,5 +1,6 @@
 """Semantic gold and source grading, independent of the extraction implementation."""
 
+import re
 from collections import Counter
 
 from clinical.contracts import canonical_bytes, input_digest
@@ -53,10 +54,63 @@ RESULT_KEYS = {
 }
 
 
+def context_eligibility(packet, result):
+    if result.get("schema_version") == "administrative-extraction-v1":
+        return (
+            {doc["document_id"]: True for doc in packet["documents"]}
+            if set(result) == RESULT_KEYS
+            else None
+        )
+    if result.get("schema_version") != "administrative-extraction-v2" or set(
+        result
+    ) != RESULT_KEYS | {"source_context"}:
+        return None
+    context = result["source_context"]
+    if (
+        not isinstance(context, dict)
+        or set(context) != {"policy_version", "policy_sha256", "rules_sha256", "documents"}
+        or context["policy_version"] != "conservative-source-context-v1"
+        or any(
+            not isinstance(context[k], str) or not re.fullmatch("[a-f0-9]{64}", context[k])
+            for k in ("policy_sha256", "rules_sha256")
+        )
+        or not isinstance(context["documents"], list)
+        or len(context["documents"]) != len(packet["documents"])
+    ):
+        return None
+    eligible = {}
+    for decision, doc in zip(context["documents"], packet["documents"], strict=True):
+        if (
+            not isinstance(decision, dict)
+            or set(decision) != {"document_id", "document_sha256", "eligible", "reasons"}
+            or decision["document_id"] != doc["document_id"]
+            or decision["document_sha256"] != input_digest(doc)
+            or type(decision["eligible"]) is not bool
+            or not isinstance(decision["reasons"], list)
+            or any(
+                reason
+                not in (
+                    "EXAMPLE_OR_TEMPLATE",
+                    "NON_CURRENT_SOURCE",
+                    "QUOTED_SOURCE",
+                    "SUBJECT_UNRESOLVED",
+                )
+                for reason in decision["reasons"]
+            )
+            or decision["reasons"] != sorted(set(decision["reasons"]))
+            or decision["eligible"] != (not decision["reasons"])
+        ):
+            return None
+        eligible[doc["document_id"]] = decision["eligible"]
+    return eligible
+
+
 def valid_chunks(packet, result):
     chunks = result.get("chunks")
+    eligible = context_eligibility(packet, result)
     if (
-        not isinstance(chunks, list)
+        eligible is None
+        or not isinstance(chunks, list)
         or len(chunks) > 12
         or len(canonical_bytes({"untrusted_chunks": chunks})) > 12_000
         or input_digest(chunks) != result.get("retrieval_sha256")
@@ -86,7 +140,7 @@ def valid_chunks(packet, result):
             return None
         ids.add(chunk["chunk_id"])
         citation = {key: chunk[key] for key in ("document_id", "document_sha256", "start", "end")}
-        if not literal(packet, citation, chunk["text"]):
+        if not literal(packet, citation, chunk["text"]) or not eligible.get(chunk["document_id"]):
             return None
     return chunks
 
@@ -102,9 +156,7 @@ def grade(case, result):
         issues = result["issues"]
         chunks = valid_chunks(case["packet"], result)
         if (
-            set(result) != RESULT_KEYS
-            or result.get("schema_version") != "administrative-extraction-v1"
-            or result.get("classification") != "synthetic"
+            result.get("classification") != "synthetic"
             or result.get("clinical_validity") != "not_assessed"
             or type(result.get("model_calls")) is not int
             or result["model_calls"] != 0

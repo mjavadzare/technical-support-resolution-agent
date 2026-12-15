@@ -42,6 +42,22 @@ class ClinicalFrontendTests(TestCase):
             cases.append(
                 {"name": language, "schema": "extractionSchema", "data": value, "detail": data}
             )
+            legacy = copy.deepcopy(value)
+            legacy["result"].pop("source_context")
+            legacy["result"]["schema_version"] = "administrative-extraction-v1"
+            from clinical.contracts import input_digest
+
+            legacy["result"]["result_sha256"] = input_digest(
+                {k: v for k, v in legacy["result"].items() if k != "result_sha256"}
+            )
+            cases.append(
+                {
+                    "name": language + "legacy",
+                    "schema": "extractionSchema",
+                    "data": legacy,
+                    "detail": data,
+                }
+            )
             for name, mutate in [
                 ("hash", lambda x: x["result"].update(result_sha256="0" * 64)),
                 ("source", lambda x: x["result"]["chunks"][0].update(text="fabricated")),
@@ -55,6 +71,27 @@ class ClinicalFrontendTests(TestCase):
                     "patient",
                     lambda x: x["result"]["suggestions"]["patient_id"].update(
                         value="SYN-PATIENT-999"
+                    ),
+                ),
+                (
+                    "policy-rules",
+                    lambda x: x["result"]["source_context"].update(rules_sha256="0" * 64),
+                ),
+                (
+                    "policy-eligibility",
+                    lambda x: x["result"]["source_context"]["documents"][0].update(eligible=False),
+                ),
+                (
+                    "policy-document",
+                    lambda x: x["result"]["source_context"]["documents"][0].update(
+                        document_sha256="0" * 64
+                    ),
+                ),
+                ("policy-missing", lambda x: x["result"]["source_context"]["documents"].pop()),
+                (
+                    "policy-reason",
+                    lambda x: x["result"]["source_context"]["documents"][0].update(
+                        reasons=["EXAMPLE_OR_TEMPLATE"]
                     ),
                 ),
             ]:
@@ -90,7 +127,57 @@ class ClinicalFrontendTests(TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
-        self.assertEqual(json.loads(result.stdout)["checked"], 42)
+        self.assertEqual(json.loads(result.stdout)["checked"], 78)
+
+    def test_excluded_context_matches_browser_policy_and_cannot_be_rehashed_away(self):
+        from uuid import uuid4
+
+        from clinical.api import packet_data
+        from clinical.contracts import input_digest
+        from clinical.extraction_fixtures import extraction_example
+        from clinical.tests.test_source_context import HEADINGS
+        from clinical.workflow import create_snapshot
+
+        cases = []
+        for language, headings in HEADINGS.items():
+            packet, evidence = extraction_example(language)
+            packet["documents"][0]["text"] = headings[0] + "\n" + packet["documents"][0]["text"]
+            row, _ = create_snapshot(
+                self.coordinator, request_id=str(uuid4()), packet=packet, evidence=evidence
+            )
+            data = packet_data(row)
+            value = self.client.post(
+                ROOT + f"packets/{row.pk}/extractions/", self.export_body(data), format="json"
+            ).data
+            cases.append(
+                {"name": language, "schema": "extractionSchema", "data": value, "detail": data}
+            )
+            forged = copy.deepcopy(value)
+            forged["result"]["source_context"]["documents"][0].update(eligible=True, reasons=[])
+            forged["result"]["result_sha256"] = input_digest(
+                {k: v for k, v in forged["result"].items() if k != "result_sha256"}
+            )
+            cases.append(
+                {
+                    "name": language + "forged-eligibility",
+                    "schema": "extractionSchema",
+                    "data": forged,
+                    "detail": data,
+                    "rejects": True,
+                }
+            )
+        result = subprocess.run(
+            [NODE, "frontend/check-clinical-contract.cjs"],
+            cwd=settings.BASE_DIR,
+            input=json.dumps(cases),
+            text=True,
+            encoding="utf-8",
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
+        self.assertEqual(json.loads(result.stdout)["checked"], 12)
 
     # This one test consumes real serializers; lifecycle coverage lives in the workflow tests.
     def test_real_serializers_and_unicode_hashes_match_typescript_and_tampering_is_rejected(self):

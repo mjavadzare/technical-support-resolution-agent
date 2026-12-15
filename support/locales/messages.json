@@ -2560,5 +2560,47 @@
     "Sommige velden vereisen handmatige verduidelijking. Het genereren van suggesties legt geen controle vast.",
     "Einige Felder müssen manuell geklärt werden. Das Erstellen von Vorschlägen erfasst keine Prüfung.",
     "一部の項目は手動での確認が必要です。候補の生成によって確認記録が登録されることはありません。"
+  ],
+  "Older extraction: generate new suggestions before adding them to a draft.": [
+    "این استخراج قدیمی است؛ پیش از افزودن به پیش‌نویس، پیشنهادها را دوباره ایجاد کنید.",
+    "Oudere extractie: genereer nieuwe suggesties voordat u ze aan een concept toevoegt.",
+    "Ältere Extraktion: Erzeugen Sie neue Vorschläge, bevor Sie sie einem Entwurf hinzufügen.",
+    "古い抽出結果です。下書きに追加する前に、新しい候補を生成してください。"
+  ],
+  "Example or template text requires manual review.": [
+    "متن نمونه یا الگو به بررسی دستی نیاز دارد.",
+    "Voorbeeldtekst of een sjabloon vereist handmatige controle.",
+    "Beispieltext oder eine Vorlage erfordert eine manuelle Prüfung.",
+    "例文やテンプレートは手動での確認が必要です。"
+  ],
+  "A historical or superseded source requires manual review.": [
+    "منبع تاریخی یا منسوخ به بررسی دستی نیاز دارد.",
+    "Een historische of vervangen bron vereist handmatige controle.",
+    "Eine historische oder überholte Quelle erfordert eine manuelle Prüfung.",
+    "過去の資料や旧版の資料は手動での確認が必要です。"
+  ],
+  "Quoted or fenced text requires manual review.": [
+    "متن نقل‌قول‌شده یا داخل بلوک به بررسی دستی نیاز دارد.",
+    "Geciteerde tekst of tekst in een codeblok vereist handmatige controle.",
+    "Zitierter Text oder Text in einem Codeblock erfordert eine manuelle Prüfung.",
+    "引用文やコードブロック内の文章は手動での確認が必要です。"
+  ],
+  "The document subject requires manual clarification.": [
+    "هویت فرد موضوع سند به روشن‌سازی دستی نیاز دارد.",
+    "De identiteit van de persoon in het document moet handmatig worden verduidelijkt.",
+    "Die Identität der Person im Dokument muss manuell geklärt werden.",
+    "文書の対象者を手動で確認する必要があります。"
+  ],
+  "Source withheld from suggestions": [
+    "منبع کنارگذاشته‌شده از پیشنهادها",
+    "Bron uitgesloten van suggesties",
+    "Von Vorschlägen ausgeschlossene Quelle",
+    "候補から除外した資料"
+  ],
+  "Inspect original document": [
+    "مشاهدهٔ سند اصلی",
+    "Oorspronkelijk document bekijken",
+    "Originaldokument ansehen",
+    "元の文書を確認"
   ]
 }

@@ -281,3 +281,26 @@ class ExtractionAPITests(TestCase):
         ExtractionRun.objects.filter(pk=run.pk).update(result={})
         self.assertEqual(self.client.post(url, body, format="json").status_code, 409)
         self.assertEqual(ReferralPacket.objects.count(), 1)
+
+    def test_legacy_runs_replay_unchanged_and_new_requests_use_context_checked_version(self):
+        row, data = self.create()
+        body = {k: v for k, v in ClinicalAPITests.review_body(self, data).items() if k != "comment"}
+        url = ROOT + f"packets/{row.pk}/extractions/"
+        first = self.client.post(url, body, format="json")
+        legacy = copy.deepcopy(first.data["result"])
+        legacy.pop("source_context")
+        legacy["schema_version"] = "administrative-extraction-v1"
+        legacy["result_sha256"] = input_digest(
+            {k: v for k, v in legacy.items() if k != "result_sha256"}
+        )
+        ExtractionRun.objects.filter(pk=first.data["run_id"]).update(result=legacy)
+        replay = self.client.post(url, body, format="json")
+        self.assertEqual(replay.status_code, 200)
+        self.assertEqual(replay.data["result"], legacy)
+        current = self.client.post(url, body | {"request_id": str(uuid.uuid4())}, format="json")
+        self.assertEqual(current.status_code, 201)
+        self.assertEqual(current.data["result"]["schema_version"], "administrative-extraction-v2")
+        row.refresh_from_db()
+        self.assertEqual(row.version, 1)
+        self.assertFalse(AdministrativeReview.objects.exists())
+        self.assertFalse(CoordinatorReview.objects.exists())
