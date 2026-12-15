@@ -87,6 +87,8 @@ jobs:
           python -m clinical.evaluation.supervised_study --plan
           python -m clinical.evaluation.supervised_study --output artifacts/ci-clinical-c7
           python -c "import json; r=json.load(open('artifacts/ci-clinical-c7/report.json')); assert r['study_status']=='not_started'; assert r['observed_sessions']==0; assert r['real_patient_use_authorized'] is False; assert r['promotion_eligible'] is False; assert r['model_calls']==r['network_calls']==0; print('C7 protocol verified; supervised study remains not_started')"
+      - name: Verify ISO 14971-style clinical hazard traceability links without certification claims
+        run: python -m clinical.evaluation.safety_traceability --check
       - name: Evaluate the rules baseline without consuming holdout
         run: |
           python manage.py migrate --noinput --settings=support_agent.evaluation_settings
