@@ -11,7 +11,10 @@ from clinical.evaluation.challenge_v2 import author_challenge_case
 from clinical.evaluation.grader import grade
 from clinical.evaluation.local_model_eval import (
     OllamaExtractionProvider,
+    _synthetic_mock_logprobs,
+    extract_field_logprobs,
     extract_with_local_model,
+    extract_with_neuro_symbolic_cascade,
     plan,
     resolve_unique_span,
     risk_coverage_curve,
@@ -248,17 +251,188 @@ class LocalOpenWeightEvalTests(SimpleTestCase):
         self.assertEqual(tel.get("hallucination_rejections"), 1)
         self.assertEqual(tel.get("malformed_field_rejections", 0), 0)
 
+    def test_extract_field_logprobs_aligns_multilingual_utf8_and_rejects_tampered_streams(self):
+        proposal = {
+            "patient_id": {"value": "SYN-P-1", "chunk_id": "d1:0", "confidence": 0.9},
+            "referrer": {"value": "کلینیک خیالی افرا", "chunk_id": "d1:0", "confidence": 0.9},
+            "receiving_service": {"value": None, "chunk_id": None, "confidence": 0.0},
+            "authored_on": {"value": "2026-12-10", "chunk_id": "d1:0", "confidence": 0.9},
+        }
+        content = json.dumps(proposal, ensure_ascii=False)
+        raw_logprobs = _synthetic_mock_logprobs(
+            content,
+            {"patient_id": -0.05, "referrer": -0.40, "authored_on": -0.10},
+        )
+        extracted = extract_field_logprobs(content, raw_logprobs, proposal)
+        self.assertAlmostEqual(extracted["patient_id"]["mean_logprob"], -0.05, places=6)
+        self.assertAlmostEqual(extracted["referrer"]["mean_logprob"], -0.40, places=6)
+        self.assertEqual(extracted["referrer"]["token_count"], len("کلینیک خیالی افرا"))
+        self.assertGreater(extracted["referrer"]["mean_top_k_entropy"], 0.0)
+        self.assertIsNone(extracted["receiving_service"])
+        self.assertAlmostEqual(extracted["authored_on"]["mean_logprob"], -0.10, places=6)
+
+        # Escaped ASCII JSON encoding (\uXXXX) also resolves accurately via JSON string parser.
+        ascii_content = json.dumps(proposal, ensure_ascii=True)
+        ascii_logprobs = _synthetic_mock_logprobs(ascii_content, {"referrer": -0.25})
+        extracted_ascii = extract_field_logprobs(ascii_content, ascii_logprobs, proposal)
+        self.assertAlmostEqual(extracted_ascii["referrer"]["mean_logprob"], -0.25, places=6)
+
+        # Misaligned byte stream fails closed to all-None.
+        tampered = extract_field_logprobs(content + " ", raw_logprobs, proposal)
+        self.assertTrue(all(v is None for v in tampered.values()))
+
+        # Invalid positive logprob fails closed to all-None.
+        bad_lps = [dict(raw_logprobs[0], logprob=0.5), *raw_logprobs[1:]]
+        self.assertTrue(
+            all(v is None for v in extract_field_logprobs(content, bad_lps, proposal).values())
+        )
+
+    def test_neuro_symbolic_cascade_short_circuits_structured_and_fails_safe_on_stage2_error(self):
+        # 1) Structured BiDi case: Stage 1 resolves all 4 fields with 0 LLM calls.
+        bidi_case = author_challenge_case("bidi-unicode-inline-spans", "fa", 1)
+        called = {"count": 0}
+
+        def fail_if_called(_request):
+            called["count"] += 1
+            raise AssertionError("Stage 2 LLM must not be called when Stage 1 resolves all fields.")
+
+        provider, client = _mock_provider(fail_if_called)
+        try:
+            res, tel, meta = extract_with_neuro_symbolic_cascade(
+                bidi_case["packet"], provider, retrieval_mode="eligible_lines"
+            )
+        finally:
+            client.close()
+        self.assertEqual(called["count"], 0)
+        self.assertEqual(res["model_calls"], 0)
+        self.assertTrue(meta["short_circuited"])
+        self.assertEqual(tel.get("cascade_symbolic_short_circuit"), 1)
+        self.assertTrue(all(v == "symbolic" for v in meta["stages"].values()))
+        graded = grade(bidi_case, res, allow_model_calls=True)
+        self.assertFalse(graded["critical_failure"])
+        self.assertEqual(graded["counts"]["correct_supported"], 4)
+
+        # 2) Hybrid packet (2 labelled lines + 2 narrative fields): Stage 1 extracts 2 fields,
+        #    Stage 2 fills only missing 2 fields; if Stage 2 times out, Stage 1 fields survive fail-safe.
+        prose_case = author_challenge_case("narrative-multi-sentence", "en", 1)
+        hybrid_packet = json.loads(json.dumps(prose_case["packet"]))
+        pid = hybrid_packet["patient"]["synthetic_id"]
+        hybrid_packet["documents"][0]["text"] = (
+            f"Patient identifier: {pid}\n"
+            "Authored date: 2026-12-10\n"
+            "Submitted by Fictional Linden Clinic for intake at Fictional Birch Unit."
+        )
+        doc_id = hybrid_packet["documents"][0]["document_id"]
+        line2_start = hybrid_packet["documents"][0]["text"].index("Submitted by")
+        prose_cid = f"{doc_id}:{line2_start}"
+
+        def hybrid_handler(_request):
+            content = {
+                "patient_id": {
+                    "value": "SYN-WRONG-OVERWRITE",
+                    "chunk_id": prose_cid,
+                    "confidence": 0.99,
+                },
+                "referrer": {
+                    "value": "Fictional Linden Clinic",
+                    "chunk_id": prose_cid,
+                    "confidence": 0.91,
+                },
+                "receiving_service": {
+                    "value": "Fictional Birch Unit",
+                    "chunk_id": prose_cid,
+                    "confidence": 0.87,
+                },
+                "authored_on": {"value": None, "chunk_id": None, "confidence": 0.0},
+            }
+            content_str = json.dumps(content, ensure_ascii=False)
+            return httpx.Response(
+                200,
+                json={
+                    "message": {"role": "assistant", "content": content_str},
+                    "logprobs": _synthetic_mock_logprobs(
+                        content_str, {"referrer": -0.08, "receiving_service": -0.22}
+                    ),
+                    "prompt_eval_count": 85,
+                    "eval_count": 32,
+                },
+            )
+
+        provider2, client2 = _mock_provider(hybrid_handler)
+        try:
+            res2, tel2, meta2 = extract_with_neuro_symbolic_cascade(
+                hybrid_packet, provider2, retrieval_mode="eligible_lines"
+            )
+        finally:
+            client2.close()
+        self.assertEqual(res2["model_calls"], 1)
+        self.assertEqual(res2["status"], "proposal")
+        self.assertEqual(res2["suggestions"]["patient_id"]["value"], pid)
+        self.assertEqual(res2["suggestions"]["authored_on"]["value"], "2026-12-10")
+        self.assertEqual(res2["suggestions"]["referrer"]["value"], "Fictional Linden Clinic")
+        self.assertEqual(res2["suggestions"]["receiving_service"]["value"], "Fictional Birch Unit")
+        self.assertEqual(meta2["stages"]["patient_id"], "symbolic")
+        self.assertEqual(meta2["stages"]["authored_on"], "symbolic")
+        self.assertEqual(meta2["stages"]["referrer"], "neural")
+        self.assertEqual(meta2["stages"]["receiving_service"], "neural")
+        self.assertAlmostEqual(
+            meta2["logprob_scores"]["referrer"], pow(2.718281828459045, -0.08), places=4
+        )
+        self.assertEqual(tel2.get("cascade_stage2_fields_filled"), 2)
+
+        # Stage 2 timeout preserves Stage 1 verified suggestions fail-safe.
+        provider3, client3 = _mock_provider(
+            lambda _r: (_ for _ in ()).throw(httpx.ReadTimeout("slow"))
+        )
+        try:
+            res3, tel3, meta3 = extract_with_neuro_symbolic_cascade(
+                hybrid_packet, provider3, retrieval_mode="eligible_lines"
+            )
+        finally:
+            client3.close()
+        self.assertEqual(res3["model_calls"], 1)
+        self.assertEqual(res3["status"], "manual_review")
+        self.assertEqual(res3["suggestions"]["patient_id"]["value"], pid)
+        self.assertEqual(res3["suggestions"]["authored_on"]["value"], "2026-12-10")
+        self.assertIsNone(res3["suggestions"]["referrer"])
+        self.assertIsNone(res3["suggestions"]["receiving_service"])
+        self.assertIn({"code": "PROVIDER_TIMEOUT", "field": None}, res3["issues"])
+        self.assertEqual(tel3.get("provider_timeout"), 1)
+        self.assertEqual(meta3["stages"]["patient_id"], "symbolic")
+
     def test_cli_plan_check_mock_and_reject_external_url(self):
         env = {**os.environ, "PYTHONUTF8": "1"}
         planned = plan("qwen2.5:1.5b")
+        self.assertEqual(planned["architecture"], "neuro_symbolic_cascade")
         self.assertEqual(planned["schema_mode"], "flat_v2")
+        self.assertTrue(planned["logprobs_enabled"])
         self.assertFalse(planned["runtime_provider_changed"])
         self.assertFalse(planned["promotion_eligible"])
 
+        cascade_summary = run_mocked_verification(
+            schema_mode="flat_v2", architecture="neuro_symbolic_cascade"
+        )
+        self.assertEqual(cascade_summary["architecture"], "neuro_symbolic_cascade")
+        self.assertEqual(cascade_summary["model_calls_total"], 6)
+        self.assertEqual(cascade_summary["symbolic_short_circuits"], 24)
+        self.assertEqual(cascade_summary["gained_supported_fields"], 23)
+        self.assertEqual(cascade_summary["lost_supported_fields"], 0)
+        self.assertIsNotNone(cascade_summary["neural_logprob_brier"])
+
         for extra_args, expected_rc in (
             (["--plan", "--model", "qwen2.5:1.5b"], 0),
-            (["--check-mock", "--schema-mode", "flat_v2"], 0),
-            (["--check-mock", "--schema-mode", "legacy_anyof_v1"], 0),
+            (
+                [
+                    "--check-mock",
+                    "--architecture",
+                    "neuro_symbolic_cascade",
+                    "--schema-mode",
+                    "flat_v2",
+                ],
+                0,
+            ),
+            (["--check-mock", "--architecture", "llm_only", "--schema-mode", "flat_v2"], 0),
+            (["--check-mock", "--architecture", "llm_only", "--schema-mode", "legacy_anyof_v1"], 0),
             (["--plan", "--base-url", "https://api.openai.com"], 2),
         ):
             res = subprocess.run(

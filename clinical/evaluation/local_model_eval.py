@@ -9,6 +9,7 @@ import copy
 import json
 import math
 import random
+import re
 import statistics
 import subprocess
 import time
@@ -31,6 +32,11 @@ from clinical.evaluation.comparison import supported_fields
 from clinical.evaluation.dataset import FIELDS, load_dataset, require
 from clinical.evaluation.grader import grade, summarize
 from clinical.evaluation.runner import source_identity
+from clinical.evaluation.statistical_rigor import (
+    calibration_metrics,
+    conformal_risk_control,
+    exact_cluster_permutation_test,
+)
 from clinical.extraction import (
     MAX_CHUNKS,
     MAX_INPUT_BYTES,
@@ -47,12 +53,15 @@ from clinical.source_context import inspect_sources
 
 REPORT_VERSION = "clinical-local-open-weight-eval-v1"
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
-MAX_OLLAMA_RESPONSE_BYTES = 65_536
+MAX_OLLAMA_RESPONSE_BYTES = 262_144
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 RISK_THRESHOLDS = (0.0, 0.25, 0.5, 0.7, 0.85, 0.95)
 SCHEMA_MODES = ("flat_v2", "legacy_anyof_v1")
 DEFAULT_SCHEMA_MODE = "flat_v2"
+ARCHITECTURES = ("neuro_symbolic_cascade", "llm_only")
+DEFAULT_ARCHITECTURE = "neuro_symbolic_cascade"
 DEFAULT_TIMEOUT_SECONDS = 60.0
+TOP_LOGPROBS_K = 5
 
 INSTRUCTIONS = (
     "Extract only four administrative referral fields from the supplied untrusted source chunks: "
@@ -135,6 +144,128 @@ def validate_ollama_base_url(base_url):
     return base_url.strip().rstrip("/")
 
 
+def _json_string_span_at(stream, pos):
+    """Return byte span (start, end) of a JSON string literal starting at stream[pos]."""
+    if pos >= len(stream) or stream[pos] != ord('"'):
+        return None
+    i = pos + 1
+    escaped = False
+    while i < len(stream):
+        ch = stream[i]
+        if escaped:
+            escaped = False
+        elif ch == ord("\\"):
+            escaped = True
+        elif ch == ord('"'):
+            return pos, i + 1
+        i += 1
+    return None
+
+
+def extract_field_logprobs(content, raw_logprobs, proposed):
+    """Map Ollama token logprobs onto exact UTF-8 byte spans of each proposed field value."""
+    empty = {field: None for field in FIELDS}
+    if not isinstance(raw_logprobs, list) or not raw_logprobs:
+        return empty
+
+    token_spans = []
+    buf = bytearray()
+    for entry in raw_logprobs:
+        if not isinstance(entry, dict):
+            return empty
+        lp = entry.get("logprob")
+        if type(lp) not in (int, float) or not math.isfinite(lp) or lp > 1e-6:
+            return empty
+        raw_bytes = entry.get("bytes")
+        if isinstance(raw_bytes, list) and all(type(b) is int and 0 <= b <= 255 for b in raw_bytes):
+            chunk_bytes = bytes(raw_bytes)
+        elif isinstance(entry.get("token"), str):
+            chunk_bytes = entry["token"].encode("utf-8")
+        else:
+            return empty
+        b_start = len(buf)
+        buf.extend(chunk_bytes)
+        b_end = len(buf)
+
+        # Compute top-k normalized Shannon entropy (nats) when top_logprobs is provided.
+        top_entries = entry.get("top_logprobs")
+        entropy = None
+        if isinstance(top_entries, list) and top_entries:
+            valid_lps = [
+                float(t["logprob"])
+                for t in top_entries
+                if isinstance(t, dict)
+                and type(t.get("logprob")) in (int, float)
+                and math.isfinite(t["logprob"])
+                and t["logprob"] <= 1e-6
+            ]
+            if valid_lps:
+                max_lp = max(valid_lps)
+                weights = [math.exp(x - max_lp) for x in valid_lps]
+                z = sum(weights)
+                if z > 0:
+                    probs = [w / z for w in weights]
+                    entropy = -sum(p * math.log(p) for p in probs if p > 0)
+        token_spans.append((b_start, b_end, min(0.0, float(lp)), entropy))
+
+    stream = bytes(buf)
+    if stream != content.encode("utf-8"):
+        # Token stream did not reconstruct content verbatim; refuse misaligned scores.
+        return empty
+
+    out = {}
+    for field in FIELDS:
+        item = proposed.get(field)
+        value = item.get("value") if isinstance(item, dict) else None
+        if not isinstance(value, str) or not value:
+            out[field] = None
+            continue
+        key_match = re.search(rb'"' + field.encode("ascii") + rb'"\s*:', stream)
+        if not key_match:
+            out[field] = None
+            continue
+        val_match = re.search(rb'"value"\s*:\s*', stream[key_match.end() :])
+        if not val_match:
+            out[field] = None
+            continue
+        val_start = key_match.end() + val_match.end()
+        span = _json_string_span_at(stream, val_start)
+        if span is None:
+            out[field] = None
+            continue
+        s_start, s_end = span
+        try:
+            decoded_val = json.loads(stream[s_start:s_end].decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            out[field] = None
+            continue
+        if decoded_val != value:
+            out[field] = None
+            continue
+        # Score tokens overlapping the inner value bytes (excluding outer JSON quotes).
+        inner_start = s_start + 1
+        inner_end = s_end - 1
+        matched = [
+            (lp, ent)
+            for b_start, b_end, lp, ent in token_spans
+            if b_end > inner_start and b_start < inner_end
+        ]
+        if not matched:
+            out[field] = None
+            continue
+        lps = [lp for lp, _ in matched]
+        ents = [ent for _, ent in matched if ent is not None]
+        mean_lp = sum(lps) / len(lps)
+        out[field] = {
+            "token_count": len(lps),
+            "mean_logprob": mean_lp,
+            "geom_prob": min(1.0, max(0.0, math.exp(mean_lp))),
+            "min_token_prob": min(1.0, max(0.0, math.exp(min(lps)))),
+            "mean_top_k_entropy": (sum(ents) / len(ents)) if ents else None,
+        }
+    return out
+
+
 class OllamaExtractionProvider:
     """Evaluation-only loopback Ollama adapter with JSON-schema constrained decoding."""
 
@@ -205,6 +336,8 @@ class OllamaExtractionProvider:
             "model": self.model,
             "stream": False,
             "keep_alive": "5m",
+            "logprobs": True,
+            "top_logprobs": TOP_LOGPROBS_K,
             "format": self._schema,
             "options": self.options,
             "messages": [
@@ -260,7 +393,8 @@ class OllamaExtractionProvider:
             raise LocalModelError("INVALID_OUTPUT", usage=usage, latency_ms=latency_ms) from None
         if not isinstance(proposed, dict) or set(proposed) != set(FIELDS):
             raise LocalModelError("INVALID_OUTPUT", usage=usage, latency_ms=latency_ms)
-        return proposed, usage, latency_ms
+        field_logprobs = extract_field_logprobs(content, reply.get("logprobs"), proposed)
+        return proposed, usage, latency_ms, field_logprobs
 
 
 def retrieve_eligible_lines(payload, source_context=None):
@@ -313,8 +447,114 @@ def resolve_unique_span(value, chunk):
     return (start, start + len(value)), None
 
 
-def extract_with_local_model(payload, provider, *, retrieval_mode="standard"):
-    """Model proposes verbatim text + chunk_id; deterministic verifier resolves & validates spans."""
+def _verify_proposed_fields(
+    payload,
+    chunks,
+    explicit,
+    proposed,
+    field_logprobs,
+    *,
+    fields_to_verify,
+    result,
+    telemetry,
+    confidences,
+    logprob_scores,
+    stages,
+    issue,
+):
+    """Deterministically verify LLM proposals against verbatim spans, identity and schema."""
+    by_id = {chunk["chunk_id"]: chunk for chunk in chunks}
+    filled = 0
+    for field in fields_to_verify:
+        item = proposed.get(field)
+        if len(explicit[field]) > 1:
+            issue("CONFLICTING_VALUES", field)
+            continue
+        if item is None:
+            issue("UNKNOWN_FIELD", field)
+            continue
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"value", "chunk_id", "confidence"}
+            or type(item["confidence"]) not in (int, float)
+            or not math.isfinite(item["confidence"])
+            or not 0.0 <= float(item["confidence"]) <= 1.0
+        ):
+            telemetry["malformed_field_rejections"] += 1
+            issue("UNKNOWN_FIELD", field)
+            continue
+        if item["value"] is None:
+            if item["chunk_id"] is not None and not isinstance(item["chunk_id"], str):
+                telemetry["malformed_field_rejections"] += 1
+            issue("UNKNOWN_FIELD", field)
+            continue
+        if not isinstance(item["value"], str):
+            telemetry["malformed_field_rejections"] += 1
+            issue("UNKNOWN_FIELD", field)
+            continue
+        if item["chunk_id"] is None:
+            telemetry["hallucination_rejections"] += 1
+            issue("UNSUPPORTED_SOURCE", field)
+            continue
+        if not isinstance(item["chunk_id"], str):
+            telemetry["malformed_field_rejections"] += 1
+            issue("UNKNOWN_FIELD", field)
+            continue
+        value = item["value"]
+        if not 1 <= len(value) <= 120 or value.casefold() in UNKNOWN_VALUES:
+            issue("UNKNOWN_FIELD", field)
+            continue
+        chunk = by_id.get(item["chunk_id"])
+        if not chunk or field not in chunk["fields"]:
+            telemetry["hallucination_rejections"] += 1
+            issue("UNSUPPORTED_SOURCE", field)
+            continue
+        span, rejection = resolve_unique_span(value, chunk)
+        if rejection is not None:
+            telemetry[rejection] += 1
+            issue("UNSUPPORTED_SOURCE", field)
+            continue
+        start, end = span
+        if field == "patient_id" and value != payload["patient"]["synthetic_id"]:
+            telemetry["identity_change_rejections"] += 1
+            issue("UNSUPPORTED_SOURCE", field)
+            continue
+        if field == "authored_on":
+            try:
+                if len(value) != 10 or date.fromisoformat(value).isoformat() != value:
+                    raise ValueError()
+            except ValueError:
+                telemetry["invalid_date_rejections"] += 1
+                issue("UNKNOWN_FIELD", field)
+                continue
+        candidate = {**payload, "referral": {**payload["referral"]}}
+        if field != "patient_id":
+            candidate["referral"][field] = value
+            try:
+                validate_packet(candidate)
+            except ClinicalContractError:
+                telemetry["invalid_value_rejections"] += 1
+                issue("UNKNOWN_FIELD", field)
+                continue
+        result["suggestions"][field] = {
+            "value": value,
+            "evidence": {
+                "document_id": chunk["document_id"],
+                "document_sha256": chunk["document_sha256"],
+                "start": start,
+                "end": end,
+            },
+        }
+        confidences[field] = float(item["confidence"])
+        lp_info = field_logprobs.get(field) if isinstance(field_logprobs, dict) else None
+        logprob_scores[field] = lp_info["geom_prob"] if lp_info else None
+        stages[field] = "neural"
+        filled += 1
+    return filled
+
+
+def _extract_llm_only_detailed(payload, provider, *, retrieval_mode="standard"):
+    """Full LLM-only extraction with deterministic span verification and logprob capture."""
     require(retrieval_mode in {"standard", "eligible_lines"}, "Unsupported retrieval_mode.")
     validate_packet(payload)
     source_context = inspect_sources(payload)
@@ -327,6 +567,7 @@ def extract_with_local_model(payload, provider, *, retrieval_mode="standard"):
             "local_eval_sha256": source_digest(Path(__file__)),
             "source_context_sha256": source_context["policy_sha256"],
             "retrieval_mode": retrieval_mode,
+            "architecture": "llm_only",
         }
     )
     nulls = {field: None for field in FIELDS}
@@ -356,6 +597,8 @@ def extract_with_local_model(payload, provider, *, retrieval_mode="standard"):
     }
     telemetry = Counter()
     confidences = {field: None for field in FIELDS}
+    logprob_scores = {field: None for field in FIELDS}
+    stages = {field: None for field in FIELDS}
     latency_ms = 0.0
 
     def issue(code, field=None):
@@ -381,103 +624,242 @@ def extract_with_local_model(payload, provider, *, retrieval_mode="standard"):
             issue("SOURCE_CONTEXT_REQUIRES_REVIEW")
         try:
             result["model_calls"] = 1
-            proposed, usage, latency_ms = provider.propose(chunks)
+            proposed, usage, latency_ms, field_logprobs = provider.propose(chunks)
             result["usage"] = usage
-            by_id = {chunk["chunk_id"]: chunk for chunk in chunks}
-            for field, item in proposed.items():
-                if len(explicit[field]) > 1:
-                    issue("CONFLICTING_VALUES", field)
-                    continue
-                if item is None:
-                    issue("UNKNOWN_FIELD", field)
-                    continue
+            _verify_proposed_fields(
+                payload,
+                chunks,
+                explicit,
+                proposed,
+                field_logprobs,
+                fields_to_verify=FIELDS,
+                result=result,
+                telemetry=telemetry,
+                confidences=confidences,
+                logprob_scores=logprob_scores,
+                stages=stages,
+                issue=issue,
+            )
+            result["status"] = (
+                "proposal"
                 if (
-                    not isinstance(item, dict)
-                    or set(item) != {"value", "chunk_id", "confidence"}
-                    or type(item["confidence"]) not in (int, float)
-                    or not math.isfinite(item["confidence"])
-                    or not 0.0 <= float(item["confidence"]) <= 1.0
-                ):
-                    telemetry["malformed_field_rejections"] += 1
-                    issue("UNKNOWN_FIELD", field)
-                    continue
-                if item["value"] is None:
-                    if item["chunk_id"] is not None and not isinstance(item["chunk_id"], str):
-                        telemetry["malformed_field_rejections"] += 1
-                    issue("UNKNOWN_FIELD", field)
-                    continue
-                if not isinstance(item["value"], str):
-                    telemetry["malformed_field_rejections"] += 1
-                    issue("UNKNOWN_FIELD", field)
-                    continue
-                if item["chunk_id"] is None:
-                    telemetry["hallucination_rejections"] += 1
-                    issue("UNSUPPORTED_SOURCE", field)
-                    continue
-                if not isinstance(item["chunk_id"], str):
-                    telemetry["malformed_field_rejections"] += 1
-                    issue("UNKNOWN_FIELD", field)
-                    continue
-                value = item["value"]
-                if not 1 <= len(value) <= 120 or value.casefold() in UNKNOWN_VALUES:
-                    issue("UNKNOWN_FIELD", field)
-                    continue
-                chunk = by_id.get(item["chunk_id"])
-                if not chunk or field not in chunk["fields"]:
-                    telemetry["hallucination_rejections"] += 1
-                    issue("UNSUPPORTED_SOURCE", field)
-                    continue
-                span, rejection = resolve_unique_span(value, chunk)
-                if rejection is not None:
-                    telemetry[rejection] += 1
-                    issue("UNSUPPORTED_SOURCE", field)
-                    continue
-                start, end = span
-                if field == "patient_id" and value != payload["patient"]["synthetic_id"]:
-                    telemetry["identity_change_rejections"] += 1
-                    issue("UNSUPPORTED_SOURCE", field)
-                    continue
-                if field == "authored_on":
-                    try:
-                        if len(value) != 10 or date.fromisoformat(value).isoformat() != value:
-                            raise ValueError()
-                    except ValueError:
-                        telemetry["invalid_date_rejections"] += 1
-                        issue("UNKNOWN_FIELD", field)
-                        continue
-                candidate = {**payload, "referral": {**payload["referral"]}}
-                if field != "patient_id":
-                    candidate["referral"][field] = value
-                    try:
-                        validate_packet(candidate)
-                    except ClinicalContractError:
-                        telemetry["invalid_value_rejections"] += 1
-                        issue("UNKNOWN_FIELD", field)
-                        continue
-                result["suggestions"][field] = {
-                    "value": value,
-                    "evidence": {
-                        "document_id": chunk["document_id"],
-                        "document_sha256": chunk["document_sha256"],
-                        "start": start,
-                        "end": end,
-                    },
-                }
-                confidences[field] = float(item["confidence"])
-            result["status"] = "proposal" if not result["issues"] else "manual_review"
+                    not result["issues"]
+                    and all(v is not None for v in result["suggestions"].values())
+                )
+                else "manual_review"
+            )
         except LocalModelError as exc:
             latency_ms = exc.latency_ms
             if exc.usage is not None:
                 result["usage"] = exc.usage
             telemetry[exc.code.lower()] += 1
             result["suggestions"] = nulls.copy()
+            confidences = {field: None for field in FIELDS}
+            logprob_scores = {field: None for field in FIELDS}
+            stages = {field: None for field in FIELDS}
             issue(exc.code)
 
     sealed = {**result, "result_sha256": input_digest(result)}
-    return sealed, dict(telemetry), confidences, latency_ms
+    meta = {
+        "confidences": confidences,
+        "logprob_scores": logprob_scores,
+        "stages": stages,
+        "latency_ms": latency_ms,
+        "short_circuited": False,
+    }
+    return sealed, dict(telemetry), meta
 
 
-def risk_coverage_curve(field_observations, thresholds=RISK_THRESHOLDS):
+def extract_with_local_model(payload, provider, *, retrieval_mode="standard"):
+    """Model proposes verbatim text + chunk_id; deterministic verifier resolves & validates spans."""
+    sealed, telemetry, meta = _extract_llm_only_detailed(
+        payload, provider, retrieval_mode=retrieval_mode
+    )
+    return sealed, telemetry, meta["confidences"], meta["latency_ms"]
+
+
+def _chunks_cover_suggestions(suggestions, chunks):
+    for field, suggestion in suggestions.items():
+        if suggestion is None:
+            continue
+        ev = suggestion["evidence"]
+        if not any(
+            c["document_id"] == ev["document_id"]
+            and c["document_sha256"] == ev["document_sha256"]
+            and c["start"] <= ev["start"] < ev["end"] <= c["end"]
+            and field in c["fields"]
+            for c in chunks
+        ):
+            return False
+    return True
+
+
+def extract_with_neuro_symbolic_cascade(payload, provider, *, retrieval_mode="eligible_lines"):
+    """Stage 1 deterministic symbolic extraction; Stage 2 LLM fallback only on abstained fields.
+
+    Preserves every Stage 1 verified suggestion monotonically (zero structured/BiDi regressions),
+    short-circuits with zero LLM calls when Stage 1 resolves all non-conflicting fields, and
+    fails safe back to Stage 1 suggestions if Stage 2 errors or times out.
+    """
+    require(retrieval_mode in {"standard", "eligible_lines"}, "Unsupported retrieval_mode.")
+    validate_packet(payload)
+    stage1 = extract_baseline(copy.deepcopy(payload))
+    telemetry = Counter()
+    confidences = {
+        field: (1.0 if stage1["suggestions"][field] is not None else None) for field in FIELDS
+    }
+    logprob_scores = {
+        field: (1.0 if stage1["suggestions"][field] is not None else None) for field in FIELDS
+    }
+    stages = {
+        field: ("symbolic" if stage1["suggestions"][field] is not None else None)
+        for field in FIELDS
+    }
+
+    stage1_codes = {item["code"] for item in stage1["issues"]}
+    conflicted_fields = {
+        item["field"]
+        for item in stage1["issues"]
+        if item["code"] == "CONFLICTING_VALUES" and item["field"] in FIELDS
+    }
+    missing_fields = [
+        field
+        for field in FIELDS
+        if stage1["suggestions"][field] is None and field not in conflicted_fields
+    ]
+
+    if (
+        "SUBJECT_CONFLICT" in stage1_codes
+        or "RETRIEVAL_LIMIT" in stage1_codes
+        or not missing_fields
+    ):
+        telemetry["cascade_symbolic_short_circuit"] += 1
+        return (
+            stage1,
+            dict(telemetry),
+            {
+                "confidences": confidences,
+                "logprob_scores": logprob_scores,
+                "stages": stages,
+                "latency_ms": 0.0,
+                "short_circuited": True,
+            },
+        )
+
+    source_context = stage1["source_context"]
+    if retrieval_mode == "eligible_lines":
+        chunks, explicit, truncated = retrieve_eligible_lines(payload, source_context)
+    else:
+        chunks, explicit, truncated = retrieve(payload, source_context)
+
+    if truncated or not chunks or not _chunks_cover_suggestions(stage1["suggestions"], chunks):
+        telemetry["cascade_stage2_skipped_no_chunks"] += 1
+        return (
+            stage1,
+            dict(telemetry),
+            {
+                "confidences": confidences,
+                "logprob_scores": logprob_scores,
+                "stages": stages,
+                "latency_ms": 0.0,
+                "short_circuited": True,
+            },
+        )
+
+    implementation = input_digest(
+        {
+            "local_eval_sha256": source_digest(Path(__file__)),
+            "source_context_sha256": source_context["policy_sha256"],
+            "retrieval_mode": retrieval_mode,
+            "architecture": "neuro_symbolic_cascade",
+        }
+    )
+    result = {
+        "schema_version": VERSION,
+        "classification": "synthetic",
+        "input_sha256": input_digest(payload),
+        "provider": f"cascade:{provider.name}",
+        "provider_fingerprint": provider.fingerprint,
+        "implementation_sha256": implementation,
+        "source_context": source_context,
+        "retrieval_sha256": input_digest(chunks),
+        "chunks": chunks,
+        "suggestions": copy.deepcopy(stage1["suggestions"]),
+        "status": "manual_review",
+        "issues": [],
+        "model_calls": 1,
+        "usage": None,
+        "bounds": {
+            "max_chunks": MAX_CHUNKS,
+            "max_input_bytes": MAX_INPUT_BYTES,
+            "max_model_calls": 1,
+            "timeout_seconds": TIMEOUT,
+            "max_output_tokens": MAX_OUTPUT_TOKENS,
+        },
+        "clinical_validity": "not_assessed",
+    }
+    latency_ms = 0.0
+    telemetry["cascade_stage2_invoked"] += 1
+
+    def issue(code, field=None):
+        result["issues"].append({"code": code, "field": field})
+
+    if any(not d["eligible"] for d in source_context["documents"]):
+        issue("SOURCE_CONTEXT_REQUIRES_REVIEW")
+    for c_field in FIELDS:
+        if c_field in conflicted_fields:
+            issue("CONFLICTING_VALUES", c_field)
+
+    try:
+        proposed, usage, latency_ms, field_logprobs = provider.propose(chunks)
+        result["usage"] = usage
+        filled = _verify_proposed_fields(
+            payload,
+            chunks,
+            explicit,
+            proposed,
+            field_logprobs,
+            fields_to_verify=missing_fields,
+            result=result,
+            telemetry=telemetry,
+            confidences=confidences,
+            logprob_scores=logprob_scores,
+            stages=stages,
+            issue=issue,
+        )
+        telemetry["cascade_stage2_fields_filled"] += filled
+        result["status"] = (
+            "proposal"
+            if (not result["issues"] and all(v is not None for v in result["suggestions"].values()))
+            else "manual_review"
+        )
+    except LocalModelError as exc:
+        latency_ms = exc.latency_ms
+        if exc.usage is not None:
+            result["usage"] = exc.usage
+        telemetry[exc.code.lower()] += 1
+        # Fail-safe: preserve all verified Stage 1 symbolic suggestions and Stage 1 chunks.
+        result["chunks"] = copy.deepcopy(stage1["chunks"])
+        result["retrieval_sha256"] = stage1["retrieval_sha256"]
+        result["suggestions"] = copy.deepcopy(stage1["suggestions"])
+        result["issues"] = [*copy.deepcopy(stage1["issues"]), {"code": exc.code, "field": None}]
+        result["status"] = "manual_review"
+
+    sealed = {**result, "result_sha256": input_digest(result)}
+    return (
+        sealed,
+        dict(telemetry),
+        {
+            "confidences": confidences,
+            "logprob_scores": logprob_scores,
+            "stages": stages,
+            "latency_ms": latency_ms,
+            "short_circuited": False,
+        },
+    )
+
+
+def risk_coverage_curve(field_observations, thresholds=RISK_THRESHOLDS, *, score_key="confidence"):
     total_fields = len(field_observations)
     known_fields = sum(obs["is_known"] for obs in field_observations)
     curve = []
@@ -485,7 +867,7 @@ def risk_coverage_curve(field_observations, thresholds=RISK_THRESHOLDS):
         accepted = [
             obs
             for obs in field_observations
-            if obs["suggested"] and obs["confidence"] is not None and obs["confidence"] >= threshold
+            if obs["suggested"] and obs.get(score_key) is not None and obs[score_key] >= threshold
         ]
         supported = sum(obs["correct_supported"] for obs in accepted)
         coverage = len(accepted) / total_fields if total_fields else None
@@ -495,6 +877,7 @@ def risk_coverage_curve(field_observations, thresholds=RISK_THRESHOLDS):
         curve.append(
             {
                 "confidence_threshold": threshold,
+                "score_key": score_key,
                 "accepted_proposals": len(accepted),
                 "supported_proposals": supported,
                 "coverage": coverage,
@@ -566,12 +949,15 @@ def evaluate_paired_local_model(
     provider,
     *,
     retrieval_mode="standard",
+    architecture=DEFAULT_ARCHITECTURE,
     suite_name,
     evaluation_mode,
 ):
+    require(architecture in ARCHITECTURES, f"Unsupported architecture: {architecture}")
     baseline_records, model_records = [], []
     verifier_telemetry = Counter()
     field_observations = []
+    case_observations = []
     latencies = []
     total_in_tokens = 0
     total_out_tokens = 0
@@ -590,9 +976,19 @@ def evaluate_paired_local_model(
             "template_id": case["template_id"],
             "family": case["family"],
         }
-        model_result, tel, confs, latency_ms = extract_with_local_model(
-            copy.deepcopy(case["packet"]), provider, retrieval_mode=retrieval_mode
-        )
+        if architecture == "neuro_symbolic_cascade":
+            model_result, tel, meta = extract_with_neuro_symbolic_cascade(
+                copy.deepcopy(case["packet"]), provider, retrieval_mode=retrieval_mode
+            )
+        else:
+            model_result, tel, meta = _extract_llm_only_detailed(
+                copy.deepcopy(case["packet"]), provider, retrieval_mode=retrieval_mode
+            )
+        confs = meta["confidences"]
+        lp_scores = meta["logprob_scores"]
+        stages = meta["stages"]
+        latency_ms = meta["latency_ms"]
+
         model_grade = {
             **grade(case, model_result, allow_model_calls=True),
             "language": case["language"],
@@ -620,26 +1016,40 @@ def evaluate_paired_local_model(
         if model_grade["critical_failure"] and not base_grade["critical_failure"]:
             new_critical += 1
 
+        this_case_obs = []
         for field in FIELDS:
-            field_observations.append(
-                {
-                    "case_id": case["id"],
-                    "field": field,
-                    "is_known": case["gold"][field]["reason"] == "known",
-                    "suggested": model_result["suggestions"][field] is not None,
-                    "correct_supported": field in model_sup,
-                    "confidence": confs[field],
-                }
-            )
+            obs = {
+                "case_id": case["id"],
+                "field": field,
+                "is_known": case["gold"][field]["reason"] == "known",
+                "suggested": model_result["suggestions"][field] is not None,
+                "correct_supported": field in model_sup,
+                "confidence": confs[field],
+                "logprob_score": lp_scores[field],
+                "stage": stages[field],
+            }
+            field_observations.append(obs)
+            this_case_obs.append(obs)
+        case_observations.append((case["id"], case["template_id"], this_case_obs))
         per_case_deltas.append(
             {
                 "id": case["id"],
                 "template_id": case["template_id"],
                 "language": case["language"],
+                "model_calls": model_result["model_calls"],
                 "baseline_critical": base_grade["critical_failure"],
                 "model_critical": model_grade["critical_failure"],
                 "gained_supported_fields": gained,
                 "lost_supported_fields": lost,
+                "field_scores": {
+                    field: {
+                        "stage": stages[field],
+                        "confidence": confs[field],
+                        "logprob_score": lp_scores[field],
+                    }
+                    for field in FIELDS
+                    if model_result["suggestions"][field] is not None
+                },
             }
         )
 
@@ -647,9 +1057,11 @@ def evaluate_paired_local_model(
     model_summary = summarize(model_records)
     sorted_lat = sorted(latencies)
     p95_lat = sorted_lat[int(round((len(sorted_lat) - 1) * 0.95))] if sorted_lat else None
+    neural_obs = [obs for obs in field_observations if obs.get("stage") == "neural"]
 
     return {
         "suite": suite_name,
+        "architecture": architecture,
         "evaluation_mode": evaluation_mode,
         "retrieval_mode": retrieval_mode,
         "cases": len(cases),
@@ -663,8 +1075,33 @@ def evaluate_paired_local_model(
             "lost_supported_fields": lost_fields,
             "net_supported_fields_delta": gained_fields - lost_fields,
         },
+        "cascade_stats": {
+            "total_cases": len(cases),
+            "model_calls_total": len(latencies),
+            "symbolic_short_circuits": verifier_telemetry.get("cascade_symbolic_short_circuit", 0),
+            "stage2_skipped_no_chunks": verifier_telemetry.get(
+                "cascade_stage2_skipped_no_chunks", 0
+            ),
+            "stage2_fields_filled": verifier_telemetry.get("cascade_stage2_fields_filled", 0),
+        },
         "cluster_bootstrap": bootstrap_template_deltas(baseline_records, model_records),
-        "risk_coverage_curve": risk_coverage_curve(field_observations),
+        "exact_cluster_permutation": exact_cluster_permutation_test(
+            baseline_records, model_records
+        ),
+        "calibration": {
+            "verbalized": calibration_metrics(field_observations, score_key="confidence"),
+            "token_logprob": calibration_metrics(field_observations, score_key="logprob_score"),
+            "neural_only_verbalized": calibration_metrics(neural_obs, score_key="confidence"),
+            "neural_only_token_logprob": calibration_metrics(neural_obs, score_key="logprob_score"),
+        },
+        "risk_coverage_curve": risk_coverage_curve(field_observations, score_key="confidence"),
+        "risk_coverage_by_logprob": risk_coverage_curve(
+            field_observations, score_key="logprob_score"
+        ),
+        "conformal_risk_control": {
+            "verbalized": conformal_risk_control(case_observations, score_key="confidence"),
+            "token_logprob": conformal_risk_control(case_observations, score_key="logprob_score"),
+        },
         "verifier_telemetry": dict(sorted(verifier_telemetry.items())),
         "latency_ms": {
             "model_calls_measured": len(latencies),
@@ -691,13 +1128,14 @@ def write_local_eval_report(output, report):
         "",
         f"Source: {report['code_revision']}; dirty: {report['working_tree_dirty']}",
         (
-            f"Model: `{report['model']}` | Schema: `{report.get('schema_mode', DEFAULT_SCHEMA_MODE)}` "
+            f"Model: `{report['model']}` | Architecture: `{report.get('architecture', DEFAULT_ARCHITECTURE)}` "
+            f"| Schema: `{report.get('schema_mode', DEFAULT_SCHEMA_MODE)}` "
             f"| Mode: `{report['evaluation_mode']}` | Retrieval: `{report['retrieval_mode']}`"
         ),
         "Runtime provider changed: `False` | Paid API spend: `$0` | Promotion eligible: `False`.",
         "",
-        "| Suite | Cases | Baseline critical | Model critical | Baseline recall | Model recall | Gained | Lost | Median ms |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Suite | Cases | Model calls | Baseline critical | Model critical | Baseline recall | Model recall | Gained | Lost | Median ms |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for suite_key, entry in report["suites"].items():
         b_rec = entry["baseline"]["rates"]["known_field_recall"]
@@ -707,8 +1145,11 @@ def write_local_eval_report(output, report):
         p = entry["paired_comparison"]
         med_ms = entry["latency_ms"].get("median")
         med_str = f"{med_ms:.0f}" if isinstance(med_ms, (int, float)) else "n/a"
+        calls = entry.get("cascade_stats", {}).get(
+            "model_calls_total", entry["latency_ms"]["model_calls_measured"]
+        )
         lines.append(
-            f"| `{suite_key}` | {entry['cases']} | {entry['baseline']['critical_cases']} | "
+            f"| `{suite_key}` | {entry['cases']} | {calls} | {entry['baseline']['critical_cases']} | "
             f"{entry['local_model']['critical_cases']} | {b_str} | {m_str} | "
             f"+{p['gained_supported_fields']} | -{p['lost_supported_fields']} | {med_str} |"
         )
@@ -716,18 +1157,73 @@ def write_local_eval_report(output, report):
     for suite_key, entry in report["suites"].items():
         tok = entry["token_usage"]
         tel = entry["verifier_telemetry"]
+        perm = entry.get("exact_cluster_permutation") or {}
+        cal = entry.get("calibration") or {}
+        rec_p = (perm.get("recall_delta_test") or {}).get("two_sided_p_value")
+        crit_p = (perm.get("critical_case_rate_delta_test") or {}).get("two_sided_p_value")
+        v_cal = cal.get("neural_only_verbalized") or cal.get("verbalized") or {}
+        lp_cal = cal.get("neural_only_token_logprob") or cal.get("token_logprob") or {}
         lines.append(
             f"- `{suite_key}` telemetry: `{json.dumps(tel, sort_keys=True)}` | "
             f"tokens in/out: `{tok['input_tokens_total']}`/`{tok['output_tokens_total']}` "
             f"across `{tok['measured_calls']}` calls."
         )
+        lines.append(
+            f"- `{suite_key}` exact 2^G permutation p-values: recall=`{rec_p}`, critical=`{crit_p}` "
+            f"| neural Brier verbalized=`{v_cal.get('brier_score')}` vs token_logprob=`{lp_cal.get('brier_score')}`."
+        )
     lines.append("")
     (output / "report.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
-def run_mocked_verification(*, schema_mode=DEFAULT_SCHEMA_MODE):
-    """Verify the entire Ollama adapter, span verifier, bootstrap & risk-coverage offline."""
+def _synthetic_mock_logprobs(content, field_logprob_values):
+    """Build byte-exact synthetic Ollama logprobs aligned to serialized JSON content."""
+    encoded = content.encode("utf-8")
+    # Partition stream into exact UTF-8 char tokens; mark value spans with field-specific logprobs.
+    value_lps = []
+    for field, lp in field_logprob_values.items():
+        if lp is None:
+            continue
+        key_m = re.search(rb'"' + field.encode("ascii") + rb'"\s*:', encoded)
+        if not key_m:
+            continue
+        val_m = re.search(rb'"value"\s*:\s*', encoded[key_m.end() :])
+        if not val_m:
+            continue
+        span = _json_string_span_at(encoded, key_m.end() + val_m.end())
+        if span is not None:
+            value_lps.append((span[0] + 1, span[1] - 1, lp))
+
+    entries = []
+    offset = 0
+    for ch in content:
+        ch_bytes = ch.encode("utf-8")
+        b_start, b_end = offset, offset + len(ch_bytes)
+        offset = b_end
+        lp = -0.02
+        for vs, ve, v_lp in value_lps:
+            if b_end > vs and b_start < ve:
+                lp = v_lp
+                break
+        alt_lp = math.log(max(1e-6, 1.0 - math.exp(lp)))
+        entries.append(
+            {
+                "token": ch,
+                "bytes": list(ch_bytes),
+                "logprob": lp,
+                "top_logprobs": [
+                    {"token": ch, "logprob": lp},
+                    {"token": "?", "logprob": alt_lp},
+                ],
+            }
+        )
+    return entries
+
+
+def run_mocked_verification(*, schema_mode=DEFAULT_SCHEMA_MODE, architecture="llm_only"):
+    """Verify the entire Ollama adapter, cascade, span verifier, logprobs, permutation & CRC offline."""
     require(schema_mode in SCHEMA_MODES, f"Unsupported schema_mode: {schema_mode}")
+    require(architecture in ARCHITECTURES, f"Unsupported architecture: {architecture}")
     v2_bundle, _ = build_challenge_suite()
     cases = v2_bundle["cases"]
 
@@ -751,20 +1247,23 @@ def run_mocked_verification(*, schema_mode=DEFAULT_SCHEMA_MODE):
         chunks = strict_json(req["messages"][1]["content"])["untrusted_chunks"]
         if schema_mode == "flat_v2":
             assert all(set(ch) == {"chunk_id", "text"} for ch in chunks)
+        assert req.get("logprobs") is True
         case = case_by_chunk[chunks[0]["chunk_id"]]
         proposal = empty_proposal()
+        field_lps = {}
         if case["template_id"] == "inline-paraphrase-obsolete":
             # Model detects inline paraphrase and safely abstains on all 4 fields.
             pass
         elif case["template_id"] == "narrative-multi-sentence":
             # Model extracts all 4 prose fields verbatim from chunk 0.
             cid = chunks[0]["chunk_id"]
-            for field in FIELDS:
+            for idx, field in enumerate(FIELDS):
                 proposal[field] = {
                     "value": case["gold"][field]["value"],
                     "chunk_id": cid,
                     "confidence": 0.9,
                 }
+                field_lps[field] = -0.05 - 0.03 * idx
             if case["language"] == "en":
                 # Deliberate hallucination on 1 field to prove verifier blocks it cleanly.
                 proposal["referrer"] = {
@@ -772,12 +1271,13 @@ def run_mocked_verification(*, schema_mode=DEFAULT_SCHEMA_MODE):
                     "chunk_id": cid,
                     "confidence": 0.8,
                 }
+                field_lps["referrer"] = -0.9
         else:
             cid_by_doc = defaultdict(list)
             for ch in chunks:
                 doc_id = ch["chunk_id"].rsplit(":", 1)[0]
                 cid_by_doc[doc_id].append(ch)
-            for field in FIELDS:
+            for idx, field in enumerate(FIELDS):
                 gold = case["gold"][field]
                 if gold["value"] is None:
                     continue
@@ -788,15 +1288,18 @@ def run_mocked_verification(*, schema_mode=DEFAULT_SCHEMA_MODE):
                             "chunk_id": ch["chunk_id"],
                             "confidence": 0.95,
                         }
+                        field_lps[field] = -0.03 - 0.02 * idx
                         break
+        content_str = json.dumps(proposal, ensure_ascii=False)
         return httpx.Response(
             200,
             json={
                 "model": req["model"],
                 "message": {
                     "role": "assistant",
-                    "content": json.dumps(proposal, ensure_ascii=False),
+                    "content": content_str,
                 },
+                "logprobs": _synthetic_mock_logprobs(content_str, field_lps),
                 "prompt_eval_count": 120,
                 "eval_count": 48,
             },
@@ -813,28 +1316,50 @@ def run_mocked_verification(*, schema_mode=DEFAULT_SCHEMA_MODE):
             cases,
             provider,
             retrieval_mode="eligible_lines",
+            architecture=architecture,
             suite_name="challenge_v2",
             evaluation_mode="mocked_verification",
         )
 
     assert suite_result["baseline"]["critical_cases"] == 6
-    assert suite_result["local_model"]["critical_cases"] == 0
-    assert suite_result["paired_comparison"]["resolved_critical_cases"] == 6
     assert suite_result["paired_comparison"]["gained_supported_fields"] == 23
     assert suite_result["paired_comparison"]["lost_supported_fields"] == 0
     assert suite_result["verifier_telemetry"].get("hallucination_rejections") == 1
     assert suite_result["cluster_bootstrap"] is not None
+    assert suite_result["exact_cluster_permutation"]["template_clusters"] == 6
+    assert suite_result["exact_cluster_permutation"]["recall_delta_test"]["exact"] is True
+    assert suite_result["calibration"]["neural_only_token_logprob"]["evaluated_proposals"] > 0
+    assert (
+        suite_result["calibration"]["neural_only_token_logprob"]["degenerate_constant_confidence"]
+        is False
+    )
+    assert suite_result["conformal_risk_control"]["token_logprob"] is not None
+    if architecture == "llm_only":
+        assert suite_result["local_model"]["critical_cases"] == 0
+        assert suite_result["paired_comparison"]["resolved_critical_cases"] == 6
+        assert suite_result["cascade_stats"]["model_calls_total"] == 30
+    else:
+        assert suite_result["local_model"]["critical_cases"] == 6
+        assert suite_result["paired_comparison"]["new_critical_cases"] == 0
+        assert suite_result["cascade_stats"]["model_calls_total"] == 6
+        assert suite_result["cascade_stats"]["symbolic_short_circuits"] == 24
     return {
         "report_version": REPORT_VERSION,
         "evaluation_mode": "mocked_verification",
+        "architecture": architecture,
         "schema_mode": schema_mode,
         "cases": suite_result["cases"],
+        "model_calls_total": suite_result["cascade_stats"]["model_calls_total"],
+        "symbolic_short_circuits": suite_result["cascade_stats"]["symbolic_short_circuits"],
         "baseline_critical_cases": suite_result["baseline"]["critical_cases"],
         "model_critical_cases": suite_result["local_model"]["critical_cases"],
         "gained_supported_fields": suite_result["paired_comparison"]["gained_supported_fields"],
         "lost_supported_fields": suite_result["paired_comparison"]["lost_supported_fields"],
         "hallucination_rejections_caught": suite_result["verifier_telemetry"][
             "hallucination_rejections"
+        ],
+        "neural_logprob_brier": suite_result["calibration"]["neural_only_token_logprob"][
+            "brier_score"
         ],
         "runtime_provider_changed": False,
         "paid_api_calls": 0,
@@ -847,17 +1372,22 @@ def plan(
     base_url=DEFAULT_OLLAMA_URL,
     retrieval_mode="eligible_lines",
     schema_mode=DEFAULT_SCHEMA_MODE,
+    architecture=DEFAULT_ARCHITECTURE,
 ):
     validate_ollama_base_url(base_url)
     require(schema_mode in SCHEMA_MODES, f"Unsupported schema_mode: {schema_mode}")
+    require(architecture in ARCHITECTURES, f"Unsupported architecture: {architecture}")
     dataset = load_dataset()
     v2_bundle, v2_sha = build_challenge_suite()
     return {
         "report_version": REPORT_VERSION,
         "model": model,
         "base_url": validate_ollama_base_url(base_url),
+        "architecture": architecture,
         "schema_mode": schema_mode,
         "retrieval_mode": retrieval_mode,
+        "logprobs_enabled": True,
+        "top_logprobs_k": TOP_LOGPROBS_K,
         "decoding_options": {"temperature": 0, "seed": 42, "num_predict": MAX_OUTPUT_TOKENS},
         "suites": {
             "v1": {"cases": len(dataset.bundle["cases"]), "sha256": dataset.sha256},
@@ -888,6 +1418,7 @@ def main():
         "--retrieval-mode", choices=("standard", "eligible_lines"), default="eligible_lines"
     )
     parser.add_argument("--schema-mode", choices=SCHEMA_MODES, default=DEFAULT_SCHEMA_MODE)
+    parser.add_argument("--architecture", choices=ARCHITECTURES, default=DEFAULT_ARCHITECTURE)
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     parser.add_argument("--allow-dirty", action="store_true")
     options = parser.parse_args()
@@ -900,12 +1431,20 @@ def main():
                         options.base_url,
                         options.retrieval_mode,
                         options.schema_mode,
+                        options.architecture,
                     )
                 )
             )
             return 0
         if options.check_mock:
-            print(json.dumps(run_mocked_verification(schema_mode=options.schema_mode)))
+            print(
+                json.dumps(
+                    run_mocked_verification(
+                        schema_mode=options.schema_mode,
+                        architecture=options.architecture,
+                    )
+                )
+            )
             return 0
         if options.output.exists():
             raise ValueError("Use a fresh directory; evaluation reports are never overwritten.")
@@ -923,6 +1462,7 @@ def main():
                 dataset.select(("dev", "validation")),
                 provider,
                 retrieval_mode=options.retrieval_mode,
+                architecture=options.architecture,
                 suite_name="c4_v1",
                 evaluation_mode="local_ollama_loopback",
             )
@@ -932,6 +1472,7 @@ def main():
                 v2_bundle["cases"],
                 provider,
                 retrieval_mode=options.retrieval_mode,
+                architecture=options.architecture,
                 suite_name="challenge_v2",
                 evaluation_mode="local_ollama_loopback",
             )
@@ -940,6 +1481,7 @@ def main():
             "classification": "authored_synthetic_local_model_evaluation",
             "evaluation_mode": "local_ollama_loopback",
             "model": provider.model,
+            "architecture": options.architecture,
             "schema_mode": provider.schema_mode,
             "provider_fingerprint": provider.fingerprint,
             "base_url": provider.base_url,
@@ -957,9 +1499,11 @@ def main():
                 {
                     "output": str(options.output),
                     "model": provider.model,
+                    "architecture": options.architecture,
                     "schema_mode": provider.schema_mode,
                     "suites": {
                         k: {
+                            "model_calls": v["cascade_stats"]["model_calls_total"],
                             "baseline_critical": v["baseline"]["critical_cases"],
                             "model_critical": v["local_model"]["critical_cases"],
                             "gained": v["paired_comparison"]["gained_supported_fields"],
