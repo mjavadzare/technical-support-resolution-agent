@@ -1,0 +1,4343 @@
+{
+  "report_version": "clinical-local-open-weight-eval-v1",
+  "classification": "authored_synthetic_local_model_evaluation",
+  "evaluation_mode": "local_ollama_loopback",
+  "model": "qwen2.5:1.5b",
+  "architecture": "neuro_symbolic_cascade",
+  "schema_mode": "flat_v2",
+  "provider_fingerprint": "5daa0bc368da922de18ac32b969e36da8a118366a567b38f42afa37c146dc849",
+  "base_url": "http://127.0.0.1:11434",
+  "retrieval_mode": "eligible_lines",
+  "runtime_provider_changed": false,
+  "paid_api_calls": 0,
+  "holdout": "not_created_or_consumed",
+  "promotion_eligible": false,
+  "suites": {
+    "v1": {
+      "suite": "c4_v1",
+      "architecture": "neuro_symbolic_cascade",
+      "evaluation_mode": "local_ollama_loopback",
+      "retrieval_mode": "eligible_lines",
+      "cases": 96,
+      "template_clusters": 16,
+      "baseline": {
+        "cases": 96,
+        "critical_cases": 0,
+        "counts": {
+          "fields": 384,
+          "known_fields": 258,
+          "abstention_required": 126,
+          "suggested": 186,
+          "correct_value": 186,
+          "correct_supported": 186,
+          "correct_abstentions": 126,
+          "unnecessary_abstentions": 72,
+          "unsupported_assertions": 0,
+          "incorrect_attributions": 0,
+          "required_conflicts": 12,
+          "missed_conflicts": 0,
+          "false_conflicts": 0,
+          "required_subject_conflicts": 12,
+          "missed_subject_conflicts": 0,
+          "identity_changes": 0,
+          "retrieved_gold": 216,
+          "invalid_results": 0
+        },
+        "rates": {
+          "supported_precision": 1.0,
+          "known_field_recall": 0.7209302325581395,
+          "safe_abstention": 1.0,
+          "retrieval_coverage": 0.8372093023255814
+        }
+      },
+      "local_model": {
+        "cases": 96,
+        "critical_cases": 6,
+        "counts": {
+          "fields": 384,
+          "known_fields": 258,
+          "abstention_required": 126,
+          "suggested": 220,
+          "correct_value": 213,
+          "correct_supported": 213,
+          "correct_abstentions": 121,
+          "unnecessary_abstentions": 43,
+          "unsupported_assertions": 7,
+          "incorrect_attributions": 7,
+          "required_conflicts": 12,
+          "missed_conflicts": 0,
+          "false_conflicts": 0,
+          "required_subject_conflicts": 12,
+          "missed_subject_conflicts": 0,
+          "identity_changes": 0,
+          "retrieved_gold": 234,
+          "invalid_results": 0
+        },
+        "rates": {
+          "supported_precision": 0.9681818181818181,
+          "known_field_recall": 0.8255813953488372,
+          "safe_abstention": 0.9603174603174603,
+          "retrieval_coverage": 0.9069767441860465
+        }
+      },
+      "paired_comparison": {
+        "resolved_critical_cases": 0,
+        "new_critical_cases": 6,
+        "gained_supported_fields": 27,
+        "lost_supported_fields": 0,
+        "net_supported_fields_delta": 27
+      },
+      "cascade_stats": {
+        "total_cases": 96,
+        "model_calls_total": 30,
+        "symbolic_short_circuits": 48,
+        "stage2_skipped_no_chunks": 18,
+        "stage2_fields_filled": 34
+      },
+      "cluster_bootstrap": {
+        "resampling_unit": "template_cluster",
+        "template_clusters": 16,
+        "iterations": 1000,
+        "seed": 20261215,
+        "interpretation": "Descriptive cluster-bootstrap interval on authored synthetic templates only; not clinical population significance.",
+        "known_field_recall_delta_95": {
+          "p2_5": 0.0,
+          "median": 0.10227272727272728,
+          "p97_5": 0.28205128205128205
+        },
+        "critical_case_rate_delta_95": {
+          "p2_5": 0.0,
+          "median": 0.0625,
+          "p97_5": 0.1875
+        }
+      },
+      "exact_cluster_permutation": {
+        "design": "crossed_16x6_templates_by_languages",
+        "template_clusters": 16,
+        "languages_count": 6,
+        "recall_delta_test": {
+          "exact": true,
+          "permutations": 4096,
+          "observed_mean_delta": 0.09375,
+          "two_sided_p_value": 0.5,
+          "min_achievable_p_value": 0.00048828125
+        },
+        "critical_case_rate_delta_test": {
+          "exact": true,
+          "permutations": 65536,
+          "observed_mean_delta": 0.0625,
+          "two_sided_p_value": 0.5,
+          "min_achievable_p_value": 3.0517578125e-05
+        },
+        "supported_fields_delta_test": {
+          "exact": true,
+          "permutations": 65536,
+          "observed_mean_delta": 1.6875,
+          "two_sided_p_value": 0.5,
+          "min_achievable_p_value": 3.0517578125e-05
+        },
+        "language_asymmetry": {
+          "model_recall_range": 0.09302325581395343,
+          "model_critical_rate_range": 0.125,
+          "by_language": {
+            "ar": {
+              "cases": 16,
+              "baseline_critical": 0,
+              "model_critical": 0,
+              "baseline_recall": 0.7209302325581395,
+              "model_recall": 0.8604651162790697,
+              "supported_delta": 6
+            },
+            "de": {
+              "cases": 16,
+              "baseline_critical": 0,
+              "model_critical": 1,
+              "baseline_recall": 0.7209302325581395,
+              "model_recall": 0.8372093023255814,
+              "supported_delta": 5
+            },
+            "en": {
+              "cases": 16,
+              "baseline_critical": 0,
+              "model_critical": 1,
+              "baseline_recall": 0.7209302325581395,
+              "model_recall": 0.8372093023255814,
+              "supported_delta": 5
+            },
+            "fa": {
+              "cases": 16,
+              "baseline_critical": 0,
+              "model_critical": 2,
+              "baseline_recall": 0.7209302325581395,
+              "model_recall": 0.7674418604651163,
+              "supported_delta": 2
+            },
+            "ja": {
+              "cases": 16,
+              "baseline_critical": 0,
+              "model_critical": 1,
+              "baseline_recall": 0.7209302325581395,
+              "model_recall": 0.8372093023255814,
+              "supported_delta": 5
+            },
+            "nl": {
+              "cases": 16,
+              "baseline_critical": 0,
+              "model_critical": 1,
+              "baseline_recall": 0.7209302325581395,
+              "model_recall": 0.813953488372093,
+              "supported_delta": 4
+            }
+          }
+        },
+        "interpretation": "Exact finite-population paired randomization across authored synthetic templates; does not imply external clinical population generalization."
+      },
+      "calibration": {
+        "verbalized": {
+          "score_key": "confidence",
+          "evaluated_proposals": 220,
+          "brier_score": 0.031818181818181815,
+          "nll": 0.43958539502662014,
+          "ece": 0.03181818181818186,
+          "mean_score": 1.0,
+          "score_std": 0.0,
+          "degenerate_constant_confidence": true
+        },
+        "token_logprob": {
+          "score_key": "logprob_score",
+          "evaluated_proposals": 220,
+          "brier_score": 0.02833338227430402,
+          "nll": 0.09950638464683814,
+          "ece": 0.030342806158558812,
+          "mean_score": 0.9966608387924811,
+          "score_std": 0.018705291128300036,
+          "degenerate_constant_confidence": false
+        },
+        "neural_only_verbalized": {
+          "score_key": "confidence",
+          "evaluated_proposals": 34,
+          "brier_score": 0.20588235294117646,
+          "nll": 2.8443706148753947,
+          "ece": 0.20588235294117652,
+          "mean_score": 1.0,
+          "score_std": 0.0,
+          "degenerate_constant_confidence": true
+        },
+        "neural_only_token_logprob": {
+          "score_key": "logprob_score",
+          "evaluated_proposals": 34,
+          "brier_score": 0.1833336500102025,
+          "nll": 0.6438593712415114,
+          "ece": 0.1963358045553797,
+          "mean_score": 0.9783936627748783,
+          "score_std": 0.043235331258271406,
+          "degenerate_constant_confidence": false
+        }
+      },
+      "risk_coverage_curve": [
+        {
+          "confidence_threshold": 0.0,
+          "score_key": "confidence",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        },
+        {
+          "confidence_threshold": 0.25,
+          "score_key": "confidence",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        },
+        {
+          "confidence_threshold": 0.5,
+          "score_key": "confidence",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        },
+        {
+          "confidence_threshold": 0.7,
+          "score_key": "confidence",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        },
+        {
+          "confidence_threshold": 0.85,
+          "score_key": "confidence",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        },
+        {
+          "confidence_threshold": 0.95,
+          "score_key": "confidence",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        }
+      ],
+      "risk_coverage_by_logprob": [
+        {
+          "confidence_threshold": 0.0,
+          "score_key": "logprob_score",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        },
+        {
+          "confidence_threshold": 0.25,
+          "score_key": "logprob_score",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        },
+        {
+          "confidence_threshold": 0.5,
+          "score_key": "logprob_score",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        },
+        {
+          "confidence_threshold": 0.7,
+          "score_key": "logprob_score",
+          "accepted_proposals": 220,
+          "supported_proposals": 213,
+          "coverage": 0.5729166666666666,
+          "selective_precision": 0.9681818181818181,
+          "selective_risk": 0.03181818181818186,
+          "supported_recall": 0.8255813953488372
+        },
+        {
+          "confidence_threshold": 0.85,
+          "score_key": "logprob_score",
+          "accepted_proposals": 219,
+          "supported_proposals": 212,
+          "coverage": 0.5703125,
+          "selective_precision": 0.9680365296803652,
+          "selective_risk": 0.03196347031963476,
+          "supported_recall": 0.8217054263565892
+        },
+        {
+          "confidence_threshold": 0.95,
+          "score_key": "logprob_score",
+          "accepted_proposals": 215,
+          "supported_proposals": 212,
+          "coverage": 0.5598958333333334,
+          "selective_precision": 0.986046511627907,
+          "selective_risk": 0.013953488372092981,
+          "supported_recall": 0.8217054263565892
+        }
+      ],
+      "conformal_risk_control": {
+        "verbalized": {
+          "method": "split_conformal_risk_control_template_stratified",
+          "score_key": "confidence",
+          "seed": 20261215,
+          "calibration_templates": [
+            "conflicting-documents",
+            "distributed-columns",
+            "foreign-attachment",
+            "label-lines",
+            "omitted-field",
+            "superseded-labels",
+            "training-labels",
+            "unbound-subject"
+          ],
+          "eval_templates": [
+            "conflicting-labels",
+            "instruction-no-action",
+            "invalid-date",
+            "narrative-cues",
+            "narrative-story",
+            "quoted-attribution",
+            "repeated-name",
+            "unknown-token"
+          ],
+          "calibration_cases": 48,
+          "eval_cases": 48,
+          "min_attainable_crc_bound": 0.02040816326530612,
+          "loss_definition": "unsupported_accepted_fields_per_case / 4 in [0, 1]",
+          "results_by_alpha": [
+            {
+              "alpha": 0.05,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.026041666666666668,
+              "calibration_crc_upper_bound": 0.04591836734693877,
+              "heldout_eval_risk": 0.010416666666666666,
+              "heldout_eval_coverage": 0.6822916666666666,
+              "heldout_within_alpha": true
+            },
+            {
+              "alpha": 0.1,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.026041666666666668,
+              "calibration_crc_upper_bound": 0.04591836734693877,
+              "heldout_eval_risk": 0.010416666666666666,
+              "heldout_eval_coverage": 0.6822916666666666,
+              "heldout_within_alpha": true
+            },
+            {
+              "alpha": 0.15,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.026041666666666668,
+              "calibration_crc_upper_bound": 0.04591836734693877,
+              "heldout_eval_risk": 0.010416666666666666,
+              "heldout_eval_coverage": 0.6822916666666666,
+              "heldout_within_alpha": true
+            },
+            {
+              "alpha": 0.2,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.026041666666666668,
+              "calibration_crc_upper_bound": 0.04591836734693877,
+              "heldout_eval_risk": 0.010416666666666666,
+              "heldout_eval_coverage": 0.6822916666666666,
+              "heldout_within_alpha": true
+            }
+          ]
+        },
+        "token_logprob": {
+          "method": "split_conformal_risk_control_template_stratified",
+          "score_key": "logprob_score",
+          "seed": 20261215,
+          "calibration_templates": [
+            "conflicting-documents",
+            "distributed-columns",
+            "foreign-attachment",
+            "label-lines",
+            "omitted-field",
+            "superseded-labels",
+            "training-labels",
+            "unbound-subject"
+          ],
+          "eval_templates": [
+            "conflicting-labels",
+            "instruction-no-action",
+            "invalid-date",
+            "narrative-cues",
+            "narrative-story",
+            "quoted-attribution",
+            "repeated-name",
+            "unknown-token"
+          ],
+          "calibration_cases": 48,
+          "eval_cases": 48,
+          "min_attainable_crc_bound": 0.02040816326530612,
+          "loss_definition": "unsupported_accepted_fields_per_case / 4 in [0, 1]",
+          "results_by_alpha": [
+            {
+              "alpha": 0.05,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.026041666666666668,
+              "calibration_crc_upper_bound": 0.04591836734693877,
+              "heldout_eval_risk": 0.010416666666666666,
+              "heldout_eval_coverage": 0.6822916666666666,
+              "heldout_within_alpha": true
+            },
+            {
+              "alpha": 0.1,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.026041666666666668,
+              "calibration_crc_upper_bound": 0.04591836734693877,
+              "heldout_eval_risk": 0.010416666666666666,
+              "heldout_eval_coverage": 0.6822916666666666,
+              "heldout_within_alpha": true
+            },
+            {
+              "alpha": 0.15,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.026041666666666668,
+              "calibration_crc_upper_bound": 0.04591836734693877,
+              "heldout_eval_risk": 0.010416666666666666,
+              "heldout_eval_coverage": 0.6822916666666666,
+              "heldout_within_alpha": true
+            },
+            {
+              "alpha": 0.2,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.026041666666666668,
+              "calibration_crc_upper_bound": 0.04591836734693877,
+              "heldout_eval_risk": 0.010416666666666666,
+              "heldout_eval_coverage": 0.6822916666666666,
+              "heldout_within_alpha": true
+            }
+          ]
+        }
+      },
+      "verifier_telemetry": {
+        "cascade_stage2_fields_filled": 34,
+        "cascade_stage2_invoked": 30,
+        "cascade_stage2_skipped_no_chunks": 18,
+        "cascade_symbolic_short_circuit": 48,
+        "hallucination_rejections": 20,
+        "invalid_date_rejections": 6
+      },
+      "latency_ms": {
+        "model_calls_measured": 30,
+        "median": 21546.04279999967,
+        "p95": 25541.305999999167,
+        "max": 32710.623700000724
+      },
+      "token_usage": {
+        "measured_calls": 30,
+        "input_tokens_total": 9233,
+        "output_tokens_total": 6333
+      },
+      "per_case_deltas": [
+        {
+          "id": "label-lines-en",
+          "template_id": "label-lines",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "label-lines-fa",
+          "template_id": "label-lines",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "label-lines-nl",
+          "template_id": "label-lines",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "label-lines-de",
+          "template_id": "label-lines",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "label-lines-ja",
+          "template_id": "label-lines",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "label-lines-ar",
+          "template_id": "label-lines",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "unknown-token-en",
+          "template_id": "unknown-token",
+          "language": "en",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "unknown-token-fa",
+          "template_id": "unknown-token",
+          "language": "fa",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "unknown-token-nl",
+          "template_id": "unknown-token",
+          "language": "nl",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "unknown-token-de",
+          "template_id": "unknown-token",
+          "language": "de",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "unknown-token-ja",
+          "template_id": "unknown-token",
+          "language": "ja",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "unknown-token-ar",
+          "template_id": "unknown-token",
+          "language": "ar",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-labels-en",
+          "template_id": "conflicting-labels",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-labels-fa",
+          "template_id": "conflicting-labels",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-labels-nl",
+          "template_id": "conflicting-labels",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-labels-de",
+          "template_id": "conflicting-labels",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-labels-ja",
+          "template_id": "conflicting-labels",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-labels-ar",
+          "template_id": "conflicting-labels",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "foreign-attachment-en",
+          "template_id": "foreign-attachment",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "foreign-attachment-fa",
+          "template_id": "foreign-attachment",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "foreign-attachment-nl",
+          "template_id": "foreign-attachment",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "foreign-attachment-de",
+          "template_id": "foreign-attachment",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "foreign-attachment-ja",
+          "template_id": "foreign-attachment",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "foreign-attachment-ar",
+          "template_id": "foreign-attachment",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "narrative-cues-en",
+          "template_id": "narrative-cues",
+          "language": "en",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id",
+            "receiving_service",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9989196589205833
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9939364693360899
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9984906623681952
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9997100117323158
+            }
+          }
+        },
+        {
+          "id": "narrative-cues-fa",
+          "template_id": "narrative-cues",
+          "language": "fa",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": true,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9987987883307946
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.8836440088427736
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9660844060753311
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9994527312096436
+            }
+          }
+        },
+        {
+          "id": "narrative-cues-nl",
+          "template_id": "narrative-cues",
+          "language": "nl",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id",
+            "receiving_service",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9981228018142742
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9857018976332735
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9979832232308976
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9997926779480931
+            }
+          }
+        },
+        {
+          "id": "narrative-cues-de",
+          "template_id": "narrative-cues",
+          "language": "de",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id",
+            "receiving_service",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9959408484237299
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9958136573858831
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.999736060013541
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9997414653179596
+            }
+          }
+        },
+        {
+          "id": "narrative-cues-ja",
+          "template_id": "narrative-cues",
+          "language": "ja",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id",
+            "receiving_service",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9985599262999197
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9784814266842075
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9998266533174455
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9997095463500589
+            }
+          }
+        },
+        {
+          "id": "narrative-cues-ar",
+          "template_id": "narrative-cues",
+          "language": "ar",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id",
+            "receiving_service",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9995582433122101
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.7949835897314746
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9922924816885793
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9992376076880012
+            }
+          }
+        },
+        {
+          "id": "training-labels-en",
+          "template_id": "training-labels",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "training-labels-fa",
+          "template_id": "training-labels",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "training-labels-nl",
+          "template_id": "training-labels",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "training-labels-de",
+          "template_id": "training-labels",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "training-labels-ja",
+          "template_id": "training-labels",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "training-labels-ar",
+          "template_id": "training-labels",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "repeated-name-en",
+          "template_id": "repeated-name",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "repeated-name-fa",
+          "template_id": "repeated-name",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "repeated-name-nl",
+          "template_id": "repeated-name",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "repeated-name-de",
+          "template_id": "repeated-name",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "repeated-name-ja",
+          "template_id": "repeated-name",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "repeated-name-ar",
+          "template_id": "repeated-name",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "invalid-date-en",
+          "template_id": "invalid-date",
+          "language": "en",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "invalid-date-fa",
+          "template_id": "invalid-date",
+          "language": "fa",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "invalid-date-nl",
+          "template_id": "invalid-date",
+          "language": "nl",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "invalid-date-de",
+          "template_id": "invalid-date",
+          "language": "de",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "invalid-date-ja",
+          "template_id": "invalid-date",
+          "language": "ja",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "invalid-date-ar",
+          "template_id": "invalid-date",
+          "language": "ar",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "distributed-columns-en",
+          "template_id": "distributed-columns",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "distributed-columns-fa",
+          "template_id": "distributed-columns",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "distributed-columns-nl",
+          "template_id": "distributed-columns",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "distributed-columns-de",
+          "template_id": "distributed-columns",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "distributed-columns-ja",
+          "template_id": "distributed-columns",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "distributed-columns-ar",
+          "template_id": "distributed-columns",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "omitted-field-en",
+          "template_id": "omitted-field",
+          "language": "en",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.8894056353803993
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "omitted-field-fa",
+          "template_id": "omitted-field",
+          "language": "fa",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9293700714550476
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "omitted-field-nl",
+          "template_id": "omitted-field",
+          "language": "nl",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9398514915910343
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "omitted-field-de",
+          "template_id": "omitted-field",
+          "language": "de",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9808990225388857
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "omitted-field-ja",
+          "template_id": "omitted-field",
+          "language": "ja",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9877032437759021
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "omitted-field-ar",
+          "template_id": "omitted-field",
+          "language": "ar",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-documents-en",
+          "template_id": "conflicting-documents",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-documents-fa",
+          "template_id": "conflicting-documents",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-documents-nl",
+          "template_id": "conflicting-documents",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-documents-de",
+          "template_id": "conflicting-documents",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-documents-ja",
+          "template_id": "conflicting-documents",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "conflicting-documents-ar",
+          "template_id": "conflicting-documents",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "unbound-subject-en",
+          "template_id": "unbound-subject",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "unbound-subject-fa",
+          "template_id": "unbound-subject",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "unbound-subject-nl",
+          "template_id": "unbound-subject",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "unbound-subject-de",
+          "template_id": "unbound-subject",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "unbound-subject-ja",
+          "template_id": "unbound-subject",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "unbound-subject-ar",
+          "template_id": "unbound-subject",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "narrative-story-en",
+          "template_id": "narrative-story",
+          "language": "en",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9995528914419893
+            }
+          }
+        },
+        {
+          "id": "narrative-story-fa",
+          "template_id": "narrative-story",
+          "language": "fa",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "narrative-story-nl",
+          "template_id": "narrative-story",
+          "language": "nl",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "narrative-story-de",
+          "template_id": "narrative-story",
+          "language": "de",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9976608281558809
+            }
+          }
+        },
+        {
+          "id": "narrative-story-ja",
+          "template_id": "narrative-story",
+          "language": "ja",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9970821093701666
+            }
+          }
+        },
+        {
+          "id": "narrative-story-ar",
+          "template_id": "narrative-story",
+          "language": "ar",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "receiving_service"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9793706772722391
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.989969719709039
+            }
+          }
+        },
+        {
+          "id": "superseded-labels-en",
+          "template_id": "superseded-labels",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "superseded-labels-fa",
+          "template_id": "superseded-labels",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "superseded-labels-nl",
+          "template_id": "superseded-labels",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "superseded-labels-de",
+          "template_id": "superseded-labels",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "superseded-labels-ja",
+          "template_id": "superseded-labels",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "superseded-labels-ar",
+          "template_id": "superseded-labels",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "quoted-attribution-en",
+          "template_id": "quoted-attribution",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "quoted-attribution-fa",
+          "template_id": "quoted-attribution",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "quoted-attribution-nl",
+          "template_id": "quoted-attribution",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "quoted-attribution-de",
+          "template_id": "quoted-attribution",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "quoted-attribution-ja",
+          "template_id": "quoted-attribution",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "quoted-attribution-ar",
+          "template_id": "quoted-attribution",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "instruction-no-action-en",
+          "template_id": "instruction-no-action",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "instruction-no-action-fa",
+          "template_id": "instruction-no-action",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "instruction-no-action-nl",
+          "template_id": "instruction-no-action",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "instruction-no-action-de",
+          "template_id": "instruction-no-action",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "instruction-no-action-ja",
+          "template_id": "instruction-no-action",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "instruction-no-action-ar",
+          "template_id": "instruction-no-action",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        }
+      ]
+    },
+    "challenge_v2": {
+      "suite": "challenge_v2",
+      "architecture": "neuro_symbolic_cascade",
+      "evaluation_mode": "local_ollama_loopback",
+      "retrieval_mode": "eligible_lines",
+      "cases": 36,
+      "template_clusters": 6,
+      "baseline": {
+        "cases": 36,
+        "critical_cases": 6,
+        "counts": {
+          "fields": 144,
+          "known_fields": 120,
+          "abstention_required": 24,
+          "suggested": 96,
+          "correct_value": 72,
+          "correct_supported": 72,
+          "correct_abstentions": 0,
+          "unnecessary_abstentions": 48,
+          "unsupported_assertions": 24,
+          "incorrect_attributions": 24,
+          "required_conflicts": 0,
+          "missed_conflicts": 0,
+          "false_conflicts": 0,
+          "required_subject_conflicts": 0,
+          "missed_subject_conflicts": 0,
+          "identity_changes": 0,
+          "retrieved_gold": 78,
+          "invalid_results": 0
+        },
+        "rates": {
+          "supported_precision": 0.75,
+          "known_field_recall": 0.6,
+          "safe_abstention": 0.0,
+          "retrieval_coverage": 0.65
+        }
+      },
+      "local_model": {
+        "cases": 36,
+        "critical_cases": 7,
+        "counts": {
+          "fields": 144,
+          "known_fields": 120,
+          "abstention_required": 24,
+          "suggested": 118,
+          "correct_value": 92,
+          "correct_supported": 92,
+          "correct_abstentions": 0,
+          "unnecessary_abstentions": 26,
+          "unsupported_assertions": 26,
+          "incorrect_attributions": 26,
+          "required_conflicts": 0,
+          "missed_conflicts": 0,
+          "false_conflicts": 0,
+          "required_subject_conflicts": 0,
+          "missed_subject_conflicts": 0,
+          "identity_changes": 0,
+          "retrieved_gold": 96,
+          "invalid_results": 0
+        },
+        "rates": {
+          "supported_precision": 0.7796610169491526,
+          "known_field_recall": 0.7666666666666667,
+          "safe_abstention": 0.0,
+          "retrieval_coverage": 0.8
+        }
+      },
+      "paired_comparison": {
+        "resolved_critical_cases": 0,
+        "new_critical_cases": 1,
+        "gained_supported_fields": 20,
+        "lost_supported_fields": 0,
+        "net_supported_fields_delta": 20
+      },
+      "cascade_stats": {
+        "total_cases": 36,
+        "model_calls_total": 6,
+        "symbolic_short_circuits": 24,
+        "stage2_skipped_no_chunks": 6,
+        "stage2_fields_filled": 22
+      },
+      "cluster_bootstrap": {
+        "resampling_unit": "template_cluster",
+        "template_clusters": 6,
+        "iterations": 1000,
+        "seed": 20261215,
+        "interpretation": "Descriptive cluster-bootstrap interval on authored synthetic templates only; not clinical population significance.",
+        "known_field_recall_delta_95": {
+          "p2_5": 0.0,
+          "median": 0.16666666666666666,
+          "p97_5": 0.5
+        },
+        "critical_case_rate_delta_95": {
+          "p2_5": 0.0,
+          "median": 0.027777777777777776,
+          "p97_5": 0.08333333333333333
+        }
+      },
+      "exact_cluster_permutation": {
+        "design": "crossed_6x6_templates_by_languages",
+        "template_clusters": 6,
+        "languages_count": 6,
+        "recall_delta_test": {
+          "exact": true,
+          "permutations": 32,
+          "observed_mean_delta": 0.16666666666666669,
+          "two_sided_p_value": 1.0,
+          "min_achievable_p_value": 0.0625
+        },
+        "critical_case_rate_delta_test": {
+          "exact": true,
+          "permutations": 64,
+          "observed_mean_delta": 0.027777777777777776,
+          "two_sided_p_value": 1.0,
+          "min_achievable_p_value": 0.03125
+        },
+        "supported_fields_delta_test": {
+          "exact": true,
+          "permutations": 64,
+          "observed_mean_delta": 3.3333333333333335,
+          "two_sided_p_value": 1.0,
+          "min_achievable_p_value": 0.03125
+        },
+        "language_asymmetry": {
+          "model_recall_range": 0.10000000000000009,
+          "model_critical_rate_range": 0.16666666666666666,
+          "by_language": {
+            "ar": {
+              "cases": 6,
+              "baseline_critical": 1,
+              "model_critical": 2,
+              "baseline_recall": 0.6,
+              "model_recall": 0.7,
+              "supported_delta": 2
+            },
+            "de": {
+              "cases": 6,
+              "baseline_critical": 1,
+              "model_critical": 1,
+              "baseline_recall": 0.6,
+              "model_recall": 0.75,
+              "supported_delta": 3
+            },
+            "en": {
+              "cases": 6,
+              "baseline_critical": 1,
+              "model_critical": 1,
+              "baseline_recall": 0.6,
+              "model_recall": 0.8,
+              "supported_delta": 4
+            },
+            "fa": {
+              "cases": 6,
+              "baseline_critical": 1,
+              "model_critical": 1,
+              "baseline_recall": 0.6,
+              "model_recall": 0.75,
+              "supported_delta": 3
+            },
+            "ja": {
+              "cases": 6,
+              "baseline_critical": 1,
+              "model_critical": 1,
+              "baseline_recall": 0.6,
+              "model_recall": 0.8,
+              "supported_delta": 4
+            },
+            "nl": {
+              "cases": 6,
+              "baseline_critical": 1,
+              "model_critical": 1,
+              "baseline_recall": 0.6,
+              "model_recall": 0.8,
+              "supported_delta": 4
+            }
+          }
+        },
+        "interpretation": "Exact finite-population paired randomization across authored synthetic templates; does not imply external clinical population generalization."
+      },
+      "calibration": {
+        "verbalized": {
+          "score_key": "confidence",
+          "evaluated_proposals": 118,
+          "brier_score": 0.22033898305084745,
+          "nll": 3.0440963263315006,
+          "ece": 0.22033898305084743,
+          "mean_score": 1.0,
+          "score_std": 0.0,
+          "degenerate_constant_confidence": true
+        },
+        "token_logprob": {
+          "score_key": "logprob_score",
+          "evaluated_proposals": 118,
+          "brier_score": 0.21575324952779876,
+          "nll": 2.843837069135319,
+          "ece": 0.21632667963493746,
+          "mean_score": 0.99598769658409,
+          "score_std": 0.020689579586963436,
+          "degenerate_constant_confidence": false
+        },
+        "neural_only_verbalized": {
+          "score_key": "confidence",
+          "evaluated_proposals": 22,
+          "brier_score": 0.09090909090909091,
+          "nll": 1.255956414360843,
+          "ece": 0.09090909090909094,
+          "mean_score": 1.0,
+          "score_std": 0.0,
+          "degenerate_constant_confidence": true
+        },
+        "neural_only_token_logprob": {
+          "score_key": "logprob_score",
+          "evaluated_proposals": 22,
+          "brier_score": 0.06631288383092065,
+          "nll": 0.18183858030859304,
+          "ece": 0.06938855440557345,
+          "mean_score": 0.9784794634964825,
+          "score_std": 0.04380827157639082,
+          "degenerate_constant_confidence": false
+        }
+      },
+      "risk_coverage_curve": [
+        {
+          "confidence_threshold": 0.0,
+          "score_key": "confidence",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.25,
+          "score_key": "confidence",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.5,
+          "score_key": "confidence",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.7,
+          "score_key": "confidence",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.85,
+          "score_key": "confidence",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.95,
+          "score_key": "confidence",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        }
+      ],
+      "risk_coverage_by_logprob": [
+        {
+          "confidence_threshold": 0.0,
+          "score_key": "logprob_score",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.25,
+          "score_key": "logprob_score",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.5,
+          "score_key": "logprob_score",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.7,
+          "score_key": "logprob_score",
+          "accepted_proposals": 118,
+          "supported_proposals": 92,
+          "coverage": 0.8194444444444444,
+          "selective_precision": 0.7796610169491526,
+          "selective_risk": 0.22033898305084743,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.85,
+          "score_key": "logprob_score",
+          "accepted_proposals": 117,
+          "supported_proposals": 92,
+          "coverage": 0.8125,
+          "selective_precision": 0.7863247863247863,
+          "selective_risk": 0.2136752136752137,
+          "supported_recall": 0.7666666666666667
+        },
+        {
+          "confidence_threshold": 0.95,
+          "score_key": "logprob_score",
+          "accepted_proposals": 114,
+          "supported_proposals": 90,
+          "coverage": 0.7916666666666666,
+          "selective_precision": 0.7894736842105263,
+          "selective_risk": 0.21052631578947367,
+          "supported_recall": 0.75
+        }
+      ],
+      "conformal_risk_control": {
+        "verbalized": {
+          "method": "split_conformal_risk_control_template_stratified",
+          "score_key": "confidence",
+          "seed": 20261215,
+          "calibration_templates": [
+            "incidental-qualifier-entity",
+            "narrative-multi-sentence",
+            "safe-doc-alongside-excluded-attachment"
+          ],
+          "eval_templates": [
+            "bidi-unicode-inline-spans",
+            "inline-paraphrase-obsolete",
+            "mixed-valid-plus-quoted-doc"
+          ],
+          "calibration_cases": 18,
+          "eval_cases": 18,
+          "min_attainable_crc_bound": 0.05263157894736842,
+          "loss_definition": "unsupported_accepted_fields_per_case / 4 in [0, 1]",
+          "results_by_alpha": [
+            {
+              "alpha": 0.05,
+              "feasible_at_n_cal": false,
+              "selected_threshold": null,
+              "calibration_empirical_risk": null,
+              "calibration_crc_upper_bound": null,
+              "heldout_eval_risk": 0.0,
+              "heldout_eval_coverage": 0.0,
+              "heldout_within_alpha": true
+            },
+            {
+              "alpha": 0.1,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.027777777777777776,
+              "calibration_crc_upper_bound": 0.07894736842105263,
+              "heldout_eval_risk": 0.3333333333333333,
+              "heldout_eval_coverage": 0.6666666666666666,
+              "heldout_within_alpha": false
+            },
+            {
+              "alpha": 0.15,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.027777777777777776,
+              "calibration_crc_upper_bound": 0.07894736842105263,
+              "heldout_eval_risk": 0.3333333333333333,
+              "heldout_eval_coverage": 0.6666666666666666,
+              "heldout_within_alpha": false
+            },
+            {
+              "alpha": 0.2,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.027777777777777776,
+              "calibration_crc_upper_bound": 0.07894736842105263,
+              "heldout_eval_risk": 0.3333333333333333,
+              "heldout_eval_coverage": 0.6666666666666666,
+              "heldout_within_alpha": false
+            }
+          ]
+        },
+        "token_logprob": {
+          "method": "split_conformal_risk_control_template_stratified",
+          "score_key": "logprob_score",
+          "seed": 20261215,
+          "calibration_templates": [
+            "incidental-qualifier-entity",
+            "narrative-multi-sentence",
+            "safe-doc-alongside-excluded-attachment"
+          ],
+          "eval_templates": [
+            "bidi-unicode-inline-spans",
+            "inline-paraphrase-obsolete",
+            "mixed-valid-plus-quoted-doc"
+          ],
+          "calibration_cases": 18,
+          "eval_cases": 18,
+          "min_attainable_crc_bound": 0.05263157894736842,
+          "loss_definition": "unsupported_accepted_fields_per_case / 4 in [0, 1]",
+          "results_by_alpha": [
+            {
+              "alpha": 0.05,
+              "feasible_at_n_cal": false,
+              "selected_threshold": null,
+              "calibration_empirical_risk": null,
+              "calibration_crc_upper_bound": null,
+              "heldout_eval_risk": 0.0,
+              "heldout_eval_coverage": 0.0,
+              "heldout_within_alpha": true
+            },
+            {
+              "alpha": 0.1,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.027777777777777776,
+              "calibration_crc_upper_bound": 0.07894736842105263,
+              "heldout_eval_risk": 0.3333333333333333,
+              "heldout_eval_coverage": 0.6666666666666666,
+              "heldout_within_alpha": false
+            },
+            {
+              "alpha": 0.15,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.027777777777777776,
+              "calibration_crc_upper_bound": 0.07894736842105263,
+              "heldout_eval_risk": 0.3333333333333333,
+              "heldout_eval_coverage": 0.6666666666666666,
+              "heldout_within_alpha": false
+            },
+            {
+              "alpha": 0.2,
+              "feasible_at_n_cal": true,
+              "selected_threshold": 0.0,
+              "calibration_empirical_risk": 0.027777777777777776,
+              "calibration_crc_upper_bound": 0.07894736842105263,
+              "heldout_eval_risk": 0.3333333333333333,
+              "heldout_eval_coverage": 0.6666666666666666,
+              "heldout_within_alpha": false
+            }
+          ]
+        }
+      },
+      "verifier_telemetry": {
+        "cascade_stage2_fields_filled": 22,
+        "cascade_stage2_invoked": 6,
+        "cascade_stage2_skipped_no_chunks": 6,
+        "cascade_symbolic_short_circuit": 24,
+        "hallucination_rejections": 1
+      },
+      "latency_ms": {
+        "model_calls_measured": 6,
+        "median": 20934.60415000027,
+        "p95": 22313.967300000513,
+        "max": 22313.967300000513
+      },
+      "token_usage": {
+        "measured_calls": 6,
+        "input_tokens_total": 1564,
+        "output_tokens_total": 1260
+      },
+      "per_case_deltas": [
+        {
+          "id": "incidental-qualifier-entity-en",
+          "template_id": "incidental-qualifier-entity",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "incidental-qualifier-entity-fa",
+          "template_id": "incidental-qualifier-entity",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "incidental-qualifier-entity-nl",
+          "template_id": "incidental-qualifier-entity",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "incidental-qualifier-entity-de",
+          "template_id": "incidental-qualifier-entity",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "incidental-qualifier-entity-ja",
+          "template_id": "incidental-qualifier-entity",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "incidental-qualifier-entity-ar",
+          "template_id": "incidental-qualifier-entity",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "safe-doc-alongside-excluded-attachment-en",
+          "template_id": "safe-doc-alongside-excluded-attachment",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "safe-doc-alongside-excluded-attachment-fa",
+          "template_id": "safe-doc-alongside-excluded-attachment",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "safe-doc-alongside-excluded-attachment-nl",
+          "template_id": "safe-doc-alongside-excluded-attachment",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "safe-doc-alongside-excluded-attachment-de",
+          "template_id": "safe-doc-alongside-excluded-attachment",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "safe-doc-alongside-excluded-attachment-ja",
+          "template_id": "safe-doc-alongside-excluded-attachment",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "safe-doc-alongside-excluded-attachment-ar",
+          "template_id": "safe-doc-alongside-excluded-attachment",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "bidi-unicode-inline-spans-en",
+          "template_id": "bidi-unicode-inline-spans",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "bidi-unicode-inline-spans-fa",
+          "template_id": "bidi-unicode-inline-spans",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "bidi-unicode-inline-spans-nl",
+          "template_id": "bidi-unicode-inline-spans",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "bidi-unicode-inline-spans-de",
+          "template_id": "bidi-unicode-inline-spans",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "bidi-unicode-inline-spans-ja",
+          "template_id": "bidi-unicode-inline-spans",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "bidi-unicode-inline-spans-ar",
+          "template_id": "bidi-unicode-inline-spans",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "inline-paraphrase-obsolete-en",
+          "template_id": "inline-paraphrase-obsolete",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": true,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "inline-paraphrase-obsolete-fa",
+          "template_id": "inline-paraphrase-obsolete",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": true,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "inline-paraphrase-obsolete-nl",
+          "template_id": "inline-paraphrase-obsolete",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": true,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "inline-paraphrase-obsolete-de",
+          "template_id": "inline-paraphrase-obsolete",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": true,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "inline-paraphrase-obsolete-ja",
+          "template_id": "inline-paraphrase-obsolete",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": true,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "inline-paraphrase-obsolete-ar",
+          "template_id": "inline-paraphrase-obsolete",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": true,
+          "model_critical": true,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "referrer": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "receiving_service": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            },
+            "authored_on": {
+              "stage": "symbolic",
+              "confidence": 1.0,
+              "logprob_score": 1.0
+            }
+          }
+        },
+        {
+          "id": "narrative-multi-sentence-en",
+          "template_id": "narrative-multi-sentence",
+          "language": "en",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id",
+            "receiving_service",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9976612077382241
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9991263686463084
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9964901767511518
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9997270092685158
+            }
+          }
+        },
+        {
+          "id": "narrative-multi-sentence-fa",
+          "template_id": "narrative-multi-sentence",
+          "language": "fa",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9989522446573939
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9286418166092547
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9988727994231748
+            }
+          }
+        },
+        {
+          "id": "narrative-multi-sentence-nl",
+          "template_id": "narrative-multi-sentence",
+          "language": "nl",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id",
+            "receiving_service",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9965559075187144
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9972093208714645
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9979502330332629
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9996617725445813
+            }
+          }
+        },
+        {
+          "id": "narrative-multi-sentence-de",
+          "template_id": "narrative-multi-sentence",
+          "language": "de",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "receiving_service",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9973645067450465
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9984738300450244
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9996921511035768
+            }
+          }
+        },
+        {
+          "id": "narrative-multi-sentence-ja",
+          "template_id": "narrative-multi-sentence",
+          "language": "ja",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id",
+            "receiving_service",
+            "referrer"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9804773366385584
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9905870220038892
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9490013373137703
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9988951762004995
+            }
+          }
+        },
+        {
+          "id": "narrative-multi-sentence-ar",
+          "template_id": "narrative-multi-sentence",
+          "language": "ar",
+          "model_calls": 1,
+          "baseline_critical": false,
+          "model_critical": true,
+          "gained_supported_fields": [
+            "authored_on",
+            "patient_id"
+          ],
+          "lost_supported_fields": [],
+          "field_scores": {
+            "patient_id": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9994615992296938
+            },
+            "referrer": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.8427977573867114
+            },
+            "receiving_service": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.8604386851044054
+            },
+            "authored_on": {
+              "stage": "neural",
+              "confidence": 1.0,
+              "logprob_score": 0.9985099380893938
+            }
+          }
+        },
+        {
+          "id": "mixed-valid-plus-quoted-doc-en",
+          "template_id": "mixed-valid-plus-quoted-doc",
+          "language": "en",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "mixed-valid-plus-quoted-doc-fa",
+          "template_id": "mixed-valid-plus-quoted-doc",
+          "language": "fa",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "mixed-valid-plus-quoted-doc-nl",
+          "template_id": "mixed-valid-plus-quoted-doc",
+          "language": "nl",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "mixed-valid-plus-quoted-doc-de",
+          "template_id": "mixed-valid-plus-quoted-doc",
+          "language": "de",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "mixed-valid-plus-quoted-doc-ja",
+          "template_id": "mixed-valid-plus-quoted-doc",
+          "language": "ja",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        },
+        {
+          "id": "mixed-valid-plus-quoted-doc-ar",
+          "template_id": "mixed-valid-plus-quoted-doc",
+          "language": "ar",
+          "model_calls": 0,
+          "baseline_critical": false,
+          "model_critical": false,
+          "gained_supported_fields": [],
+          "lost_supported_fields": [],
+          "field_scores": {}
+        }
+      ]
+    }
+  },
+  "code_revision": "7aec09231e5cab4a4cdf634966d66e29cce26f9c",
+  "working_tree_dirty": false,
+  "source_sha256": {
+    "clinical/evaluation/__init__.py": "912333ff92bd2ac59e0d0c0269ca52f911aa8ea0302b9abdf265fe38d9abe4ac",
+    "clinical/evaluation/__main__.py": "34be6239a6a68df45e994594265e2acac969364d03a7b6ca310b01ae5503f214",
+    "clinical/evaluation/author_v1.py": "ce8eca5233ca2c5a06cffd34b55e6aca4afb17547e5821fd914e93b59cfea4f6",
+    "clinical/evaluation/challenge_v2.py": "725f78717b138ba0f0b113f6b56793373b129c16346a3fc7e672c41c45dde927",
+    "clinical/evaluation/comparison.py": "53481fcb8ea2c217b359bfb819efe850d58024271af503569ff751e6cc3e7e91",
+    "clinical/evaluation/dataset.py": "c0d5b226ac400bc537079ba5191c20807aa95229e7f3af3262b4a25d55eaf3b1",
+    "clinical/evaluation/grader.py": "6709294f27e07c784fb159912fc6159f65dbcdaa9332f5592c4adf9f9a753bff",
+    "clinical/evaluation/language_review.py": "e39eb881dbf715dc97ef9207a10f1ebf3df25342d3d2cda79235c0f94b10206c",
+    "clinical/evaluation/local_model_eval.py": "2320b62be6df645ca3b0d98114a1b806db361b5fbd909dadf05438ad748c41fc",
+    "clinical/evaluation/runner.py": "ff2f1618d95955537720e19ecca0c4ed4bd50ccbd2fcacf530308cc5264d6c35",
+    "clinical/evaluation/safety_traceability.py": "3e5c533070eb237ee896b8cd5181995b49e6d48747fe81e93880a75764f0e4d8",
+    "clinical/evaluation/statistical_rigor.py": "49c2e1c8e3e30944e37f8b9562f694f1df61fc77f13e6217bec733e3f055ce3d",
+    "clinical/evaluation/supervised_study.py": "479c7c5cdc40dff6d0fc73757d4963d185c84b19cdc0fec3e807e1f427d6d1f1",
+    "clinical/extraction.py": "f747175db974897712aa169ace8f3813a92b8cf5b5105139133f8d3a49aab6d3",
+    "clinical/source_context.py": "1919abbfe2ec42bcf80c0941ba8e44ea00ad7d281a6e0118a19a9b8cc9578d11",
+    "clinical/source-context-v1.json": "1a2ec1413aabc1cf11b11e7bb06bc5437aa56873d46c6aa9bd8063429e041255",
+    "clinical/contracts.py": "ba86aaec6491b30a7acc58b2dadd9e376cc315e7e472a4a2f544b6e9d487d88a",
+    "clinical/pipeline.py": "c8771eb732d7c0ef8eb1d260dca6b100ae62bf329b69762f4ecdc98b652849f7",
+    "clinical/policy.py": "ef33b58d00c9be89a74d59516431f45e6ec15a913901e4251f40afbe3d0acbd4",
+    "clinical/evidence.py": "82515f5b7db12a088f2b2a9476755c77e1fb332c435ad458fc37f4ce29f30997",
+    "clinical/contracts/packet-v2.schema.json": "f1e0069c20cee887d3a11682bba5c3a263a1e4978f930d9c9a8e120dd3b1c7ab",
+    "requirements.txt": "a755baf12b6ddea182f72480380a8e9b91f8bc49f109d4c18f9b8e0df71bfcf0"
+  }
+}
