@@ -139,7 +139,8 @@
       "code_controls": [
         "clinical/models.py",
         "clinical/workflow.py",
-        "clinical/services.py"
+        "clinical/services.py",
+        "clinical/audit_chain.py"
       ],
       "verification_tests": [
         "clinical.tests.test_api.ClinicalAPITests.test_stale_or_coerced_context_cannot_create_review",
@@ -201,6 +202,7 @@
       "code_controls": [
         "clinical/models.py",
         "clinical/operations.py",
+        "clinical/fhir_dispatch.py",
         "clinical/fhir_r4.py"
       ],
       "verification_tests": [
@@ -223,6 +225,8 @@
       "code_controls": [
         "clinical/downloads.py",
         "clinical/operations.py",
+        "clinical/audit_chain.py",
+        "clinical/access_lifecycle.py",
         "clinical/management/commands/clinical_access.py",
         "clinical/management/commands/clinical_c6_drill.py"
       ],
