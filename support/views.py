@@ -21,12 +21,15 @@ from support.serializers import (
     StrictSerializer,
     UploadSerializer,
 )
+from support.throttling import ThrottledAPIViewMixin
 
 
-class PrivateAPIView(APIView):
+class PrivateAPIView(ThrottledAPIViewMixin, APIView):
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
         response["Cache-Control"] = "no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Referrer-Policy"] = "no-referrer"
         if isinstance(getattr(response, "data", None), dict) and "error" in response.data:
             from support.i18n import text
 

@@ -13,12 +13,17 @@ from .settings import (
     DEBUG,
     MIDDLEWARE,
     OPERATIONS_MAX_AGE_SECONDS,
+    REST_FRAMEWORK,
     SECRET_KEY,
     SIMULATOR_ENABLED,
     env,
 )
 
 RELEASE_ID = env("RELEASE_ID", default="")
+API_THROTTLE_ANON_RATE = env("API_THROTTLE_ANON_RATE", default="60/minute")
+API_THROTTLE_USER_RATE = env("API_THROTTLE_USER_RATE", default="300/minute")
+API_NUM_PROXIES = env.int("API_NUM_PROXIES", default=1)
+_THROTTLE_RATE_RE = re.compile(r"^[1-9][0-9]*/(s|sec|second|m|min|minute|h|hour|d|day)$")
 if (
     DEBUG
     or len(SECRET_KEY) < 50
@@ -32,10 +37,29 @@ if (
     or not 20 <= OPERATIONS_MAX_AGE_SECONDS <= 600
     or not CELERY_BROKER_URL.startswith(("redis://", "rediss://"))
     or not re.fullmatch(r"[a-f0-9]{40}", RELEASE_ID)
+    or not _THROTTLE_RATE_RE.fullmatch(API_THROTTLE_ANON_RATE)
+    or not _THROTTLE_RATE_RE.fullmatch(API_THROTTLE_USER_RATE)
+    or API_NUM_PROXIES < 0
 ):
     raise ImproperlyConfigured(
         "Production requires explicit secure settings; see deployment guide."
     )
+
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    "NUM_PROXIES": API_NUM_PROXIES,
+}
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("CACHE_URL", default=CELERY_BROKER_URL),
+        "KEY_PREFIX": "resolve-cache",
+        "OPTIONS": {
+            "socket_connect_timeout": 2,
+            "socket_timeout": 2,
+        },
+    }
+}
 
 MIDDLEWARE = [
     MIDDLEWARE[0],

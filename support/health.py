@@ -46,11 +46,10 @@ def ready(request):
 def operations(request):
     from support.operations import services_healthy
 
-    healthy = False
     try:
         healthy = ready(request).status_code == 200 and services_healthy()
     except Exception:
-        pass
+        healthy = False
     # Public probe reveals no tenant counts, identifiers, release IDs or exception strings.
     return JsonResponse(
         {"status": "ok" if healthy else "unavailable"}, status=200 if healthy else 503

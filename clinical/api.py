@@ -38,6 +38,7 @@ from clinical.workflow import (
     review_sources,
 )
 from support.i18n import text
+from support.throttling import ThrottledAPIViewMixin
 
 ERROR_MESSAGE = (
     "The synthetic referral request could not be completed. Check your access and packet context."
@@ -57,7 +58,7 @@ class ClinicalJSONParser(BaseParser):
             raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400) from None
 
 
-class ClinicalAPIView(APIView):
+class ClinicalAPIView(ThrottledAPIViewMixin, APIView):
     parser_classes = [ClinicalJSONParser]
 
     def initial(self, request, *args, **kwargs):
@@ -74,6 +75,8 @@ class ClinicalAPIView(APIView):
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
         response["Cache-Control"] = "no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Referrer-Policy"] = "no-referrer"
         return response
 
 

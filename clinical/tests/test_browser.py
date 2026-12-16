@@ -69,6 +69,9 @@ assert settings.CELERY_BROKER_URL == "memory://"
 assert settings.CELERY_TASK_ALWAYS_EAGER
 assert settings.ALLOWED_HOSTS == ["127.0.0.1", "localhost", "[::1]"]
 assert settings.ROOT_URLCONF == "clinical.browser_urls"
+assert "support.runtime.RequestBoundaryMiddleware" in settings.MIDDLEWARE
+assert settings.REQUEST_MAX_BYTES == 2 * 1024 * 1024
+assert settings.LOGGING["formatters"]["safe"]["()"] == "support.runtime.SafeJSONFormatter"
 print("local profile isolated")
 """
         result = subprocess.run(

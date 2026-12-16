@@ -20,6 +20,7 @@ def api_exception_handler(exc, context):
         401: "UNAUTHENTICATED",
         403: "NOT_FOUND_OR_FORBIDDEN",
         404: "NOT_FOUND_OR_FORBIDDEN",
+        429: "RATE_LIMITED",
     }.get(response.status_code, "REQUEST_FAILED")
     code = getattr(exc, "policy_code", code)
     response.data = {"error": {"code": code, "details": translated_details(response.data)}}

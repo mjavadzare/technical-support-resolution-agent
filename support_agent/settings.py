@@ -53,10 +53,19 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
 TIME_ZONE = "UTC"
 LANGUAGE_CODE = "en-us"
+API_THROTTLE_ANON_RATE = env("API_THROTTLE_ANON_RATE", default="")
+API_THROTTLE_USER_RATE = env("API_THROTTLE_USER_RATE", default="")
+API_NUM_PROXIES = env.int("API_NUM_PROXIES", default=0)
+REQUEST_MAX_BYTES = env.int("REQUEST_MAX_BYTES", default=2 * 1024 * 1024)
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "support.throttling.DynamicAnonRateThrottle",
+        "support.throttling.DynamicUserRateThrottle",
+    ],
+    "NUM_PROXIES": API_NUM_PROXIES,
     "EXCEPTION_HANDLER": "support.errors.api_exception_handler",
 }
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://localhost:6379/0")
