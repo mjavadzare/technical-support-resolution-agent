@@ -1,6 +1,6 @@
 # Hiring and interview kit
 
-Use these as project descriptions, not employment history. The owner should adapt them to their actual contribution and review the [evidence ledger](case-study.md) before adding a metric. Repository access is currently private; link only to destinations a reviewer can access. Do not claim a recorded/public demo until one exists.
+Use these as project descriptions, not employment history. The owner should adapt them to their actual contribution and review the [evidence ledger](case-study.md) before adding a metric. Released under the [MIT License](../LICENSE). Do not claim a recorded demo until one exists.
 
 ## Project card
 
@@ -61,4 +61,4 @@ It is a production-oriented project with an operational Docker candidate validat
 
 ## Evidence to bring to an interview
 
-Open the [architecture](architecture.md), [showcase reference](evidence/showcase-v1/README.md), [case study](case-study.md), [safety case](clinical-safety-case.md), [C6 FHIR R4 & live sandbox](clinical-c6.md), [local open-weight ablation](clinical-local-model-eval.md), [production validation](phase-9-validation.md) and [English script](demo-script.md). Prepare one approved-recovery failure path, one two-phase FHIR crash-recovery trace and the `legacy_anyof_v1` vs `flat_v2` ablation table to explain from code. Keep raw credentials and private feedback off-screen. A public repository/license decision and recording remain separate publication work.
+Open the [architecture](architecture.md), [showcase reference](evidence/showcase-v1/README.md), [case study](case-study.md), [safety case](clinical-safety-case.md), [C6 FHIR R4 & live sandbox](clinical-c6.md), [local open-weight ablation](clinical-local-model-eval.md), [production validation](phase-9-validation.md) and [English script](demo-script.md). Prepare one approved-recovery failure path, one two-phase FHIR crash-recovery trace and the `legacy_anyof_v1` vs `flat_v2` ablation table to explain from code. Keep raw credentials and private feedback off-screen.

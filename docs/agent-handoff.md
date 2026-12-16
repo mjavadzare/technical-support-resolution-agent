@@ -4,14 +4,14 @@ Snapshot date: 2026-12-15. This file records the project before the documentatio
 
 ## Repository and purpose
 
-- Private repository: https://github.com/mjavadzare/technical-support-resolution-agent
+- Repository: https://github.com/mjavadzare/technical-support-resolution-agent (MIT License; prepared for public publication)
 - Local checkout: C:/Users/acer/Documents/ChatGPT/AAA; PowerShell on Windows. Branch at handoff: `main` (merged fast-forward through `codex/clinical-local-eval-flat-v2`).
 - Latest verified implementation commits: **8511a85**, **2ac1805** (versioned `--schema-mode flat_v2 | legacy_anyof_v1` ablation in `local_model_eval.py` with slim `{chunk_id, text}` chunks and `60s` default CPU timeout, plus real zero-cost `qwen2.5:1.5b` ablation results on `challenge_v2`); **3aa38ef**, **580af04**, **21af52f**, **bb08091** (Phase F4 read-only Evaluation, Governance & ISO 14971 Safety Case dashboard inside `/clinical/` backed by hash-sealed `GET /api/clinical/v1/governance/`, 455 six-language UI keys, 9 real Django-to-TS contract checks, live browser visual QA); **a23f32b**, **d29f9e8**, **3fa5a75**, **4388491** (loopback proxy bypass `trust_env=False`, zero-dependency loopback FHIR R4 sandbox server + live TCP/HTTP reconciliation tests + optional HAPI FHIR Docker profile); **f2a7017**, **44e0b82**, **1e17966**, **39939cf** (LF banner fix + evaluation-only loopback Ollama harness). Earlier `main` implementation commit: **35399603f7100f9a49a50bde905ac02c0b7b6eb4**.
 - [Last confirmed full CI run link on prior main](https://github.com/mjavadzare/technical-support-resolution-agent/actions/runs/49529339220): PostgreSQL, Compose and production-smoke jobs all succeeded. Pushing `main` triggers the updated GitHub Actions workflow including C5 and C6 checks; local verification on Windows SQLite/Node/Ruff passed, while local PostgreSQL/Docker/Compose/production-smoke were not rerun in this session.
 - Maintainer wants hiring evidence for Applied AI Engineer / AI Software Engineer, incremental commits/pushes, practical TypeScript and no forced frameworks. Communicate in Persian.
 - No paid model API calls or hosting. Only the maintainer is available for a personal pilot; no qualified clinician/native-language review has been supplied.
 
-Git is the source of truth. On the same computer, open this checkout in the next coding tool. On another computer, authenticate to the private repository and clone it normally; a public link alone does not grant access. Install dependencies from the pinned files. Do not publish the repository to enable a coding assistant. No project code has been transmitted to Gemini as part of preparing this handoff.
+Git is the source of truth. On the same computer, open this checkout in the next coding tool. On another computer, clone the repository normally and install dependencies from the pinned files. No project secrets or local databases are stored in Git.
 
 ## Read in this order
 
@@ -123,7 +123,7 @@ For browser setup follow clinical-c2.md. Seed with support_agent.clinical_browse
 
 ## What transfers and what is intentionally local
 
-Git carries source, pinned dependencies, fixtures, reports and history. It excludes .env, local databases, browser credentials, node_modules, .venv and runtime artifacts. Recreate those from documented profiles on another machine. Keep the private remote private. No secret, personal-pilot feedback, local token or real patient record is needed in a model handoff. Do not run two coding agents writing the same checkout concurrently.
+Git carries source, pinned dependencies, fixtures, reports and history. It excludes .env, local databases, browser credentials, node_modules, .venv and runtime artifacts. Recreate those from documented profiles on another machine. No secret, personal-pilot feedback, local token or real patient record is ever committed or included in a handoff. Do not run two coding agents writing the same checkout concurrently.
 
 ## Next work
 
@@ -134,7 +134,6 @@ All offline, zero-spend software engineering milestones across C1–C7, the sepa
 3. **Human & governance gates:** C4 qualified annotation review, C5 native-language review across all six languages, C7 observed study with consenting qualified reviewers in a defined setting, and privacy/security/clinical governance approvals.
 4. **Optional future extensions (when prioritized or funded):**
    - Run `deploy/docker-compose.fhir-sandbox.yml` (HAPI FHIR R4) + `python -m clinical.fhir_sandbox_server --check-target http://127.0.0.1:8088/fhir` on a host with Docker installed.
-   - Publication & license decision for the repository.
 
 Choose one small deliverable from the roadmap and implement it with meaningful tests; do not mark human gates complete because the software exists. FHIR live-server conformance, OCR, multimodal processing or additional agents require their own justified scope and tests.
 

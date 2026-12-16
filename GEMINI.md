@@ -10,7 +10,7 @@ Read [docs/agent-handoff.md](docs/agent-handoff.md) before changing code. This i
 - Keep all six languages: en, fa, nl, de, ja, ar. Preserve Persian/Arabic RTL and Unicode code-point citation offsets.
 - Do not tune on the support holdout, rewrite C4 gold to improve scores, overwrite historical evidence or label automated roles as human reviewers.
 - Do not casually edit the legacy hash-bound files listed in the handoff. Version changes explicitly and preserve existing approvals.
-- Inspect git status first; preserve unrelated changes. Make small commits and push verified work to the existing private remote, following the maintainer's established preference. Use codex/ for any new branch. Avoid concurrent writers on the same checkout.
+- Inspect git status first; preserve unrelated changes. Make small commits and push verified work to the existing remote, following the maintainer's established preference. Use codex/ for any new branch. Avoid concurrent writers on the same checkout.
 - Run relevant tests; run npm test before Python tests for API/TypeScript checks. Never claim skipped/unavailable checks passed. Update the handoff after each completed milestone.
 - Never include .env, credentials, local databases or real participant feedback in an external handoff. Recreate synthetic browser state using the documented seed command.
 

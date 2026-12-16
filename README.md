@@ -14,7 +14,7 @@ Resolve follows a failed CSV upload through investigation, a proposed retry or c
 
 ## Run the reviewer demo
 
-Python 3.13, Git and the pinned dependencies are sufficient. From an authorized checkout, on Windows:
+Python 3.13, Git and the pinned dependencies are sufficient. On Windows:
 
 ```powershell
 py -3.13 -m venv .venv
@@ -70,7 +70,7 @@ The model cannot approve its own action or declare success through prose. [Archi
 
 ## Current scope
 
-The reviewer package is designed for **Applied AI Engineer / AI Software Engineer** discussions. The repository remains private; an authorized reviewer can reproduce the demo. Public access, license selection and a recorded public demo remain publication decisions.
+The reviewer package is designed for **Applied AI Engineer / AI Software Engineer** discussions and is released under the [MIT License](LICENSE). Any reviewer can reproduce the zero-model showcase and evaluation checks locally. A recorded public walkthrough remains optional.
 
 Docker/CI and automated browser acceptance are validated. The [maintainer self-test](docs/self-pilot.md), external-user feedback/retest cycle, hosted operation, live model comparison and independent holdout remain open gates. Customer replies/handoffs are internal drafts/records. See the [case study](docs/case-study.md) for claims that the current evidence does and does not support.
 
