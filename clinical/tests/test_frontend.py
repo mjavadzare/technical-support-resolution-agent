@@ -166,6 +166,38 @@ class ClinicalFrontendTests(TestCase):
                     "rejects": True,
                 }
             )
+        extra_unicode_cases = (
+            ("en-cf-obsolete", "en", "Ob\u200csolete\t  document"),
+            ("fa-cf-obsolete", "fa", "س\u200cند\u200d منسوخ"),
+        )
+        for label, language, heading in extra_unicode_cases:
+            packet, evidence = extraction_example(language)
+            packet["documents"][0]["text"] = heading + "\n" + packet["documents"][0]["text"]
+            row, _ = create_snapshot(
+                self.coordinator, request_id=str(uuid4()), packet=packet, evidence=evidence
+            )
+            data = packet_data(row)
+            value = self.client.post(
+                ROOT + f"packets/{row.pk}/extractions/", self.export_body(data), format="json"
+            ).data
+            self.assertFalse(value["result"]["source_context"]["documents"][0]["eligible"])
+            cases.append(
+                {"name": label, "schema": "extractionSchema", "data": value, "detail": data}
+            )
+            forged = copy.deepcopy(value)
+            forged["result"]["source_context"]["documents"][0].update(eligible=True, reasons=[])
+            forged["result"]["result_sha256"] = input_digest(
+                {k: v for k, v in forged["result"].items() if k != "result_sha256"}
+            )
+            cases.append(
+                {
+                    "name": label + "-forged",
+                    "schema": "extractionSchema",
+                    "data": forged,
+                    "detail": data,
+                    "rejects": True,
+                }
+            )
         result = subprocess.run(
             [NODE, "frontend/check-clinical-contract.cjs"],
             cwd=settings.BASE_DIR,
@@ -177,7 +209,7 @@ class ClinicalFrontendTests(TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
-        self.assertEqual(json.loads(result.stdout)["checked"], 12)
+        self.assertEqual(json.loads(result.stdout)["checked"], 16)
 
     # This one test consumes real serializers; lifecycle coverage lives in the workflow tests.
     def test_real_serializers_and_unicode_hashes_match_typescript_and_tampering_is_rejected(self):

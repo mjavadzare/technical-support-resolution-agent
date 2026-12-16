@@ -13,7 +13,7 @@ from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 
 from clinical.fhir_r4 import FhirSandboxClient
-from clinical.fhir_sandbox_server import LocalFhirSandboxServer
+from clinical.fhir_sandbox_server import FhirSandboxStore, LocalFhirSandboxServer
 from clinical.fixtures import traceable_example
 from clinical.models import ClinicalAuditEvent, FhirExportDispatch
 from clinical.operations import (
@@ -62,6 +62,45 @@ class LiveLoopbackFhirSandboxTests(TransactionTestCase):
         for bad_host in ("0.0.0.0", "192.0.2.10", "example.com"):
             with self.assertRaises(ValueError):
                 LocalFhirSandboxServer(host=bad_host, port=0)
+
+    def test_sandbox_store_enforces_lru_bundle_cap_and_bounded_request_log(self):
+        from clinical.fhir_r4 import _synthetic_reviewed_export, map_export_to_fhir_r4
+
+        for bad in ({"max_bundles": 0}, {"max_request_log": 0}, {"max_bundles": -1}):
+            with self.assertRaises(ValueError):
+                FhirSandboxStore(**bad)
+
+        store = FhirSandboxStore(max_bundles=3, max_request_log=4)
+        langs = ("en", "fa", "nl", "de", "ja")
+        stored_ids = []
+        bundles = []
+        for idx, lang in enumerate(langs, 1):
+            env = map_export_to_fhir_r4(
+                _synthetic_reviewed_export(lang), recorded="2026-12-16T00:00:00+00:00"
+            )
+            bundles.append(env["bundle"])
+            status, body, dup = store.store_bundle(env["bundle"], idempotency_key=f"idem-{idx}")
+            self.assertEqual((status, dup), (201, False))
+            stored_ids.append(body["id"])
+            store.record_log(method="POST", path="/fhir/Bundle", status=201)
+            if idx == 3:
+                # Touch bundle #2 (fa) via duplicate idempotency replay so bundle #1 & #3 evict first.
+                dup_status, _, dup_flag = store.store_bundle(bundles[1], idempotency_key="idem-2")
+                self.assertEqual((dup_status, dup_flag), (200, True))
+                store.record_log(method="POST", path="/fhir/Bundle", status=200)
+
+        stats = store.snapshot_stats()
+        self.assertEqual(stats["stored_bundle_count"], 3)
+        self.assertEqual(stats["evicted_bundles"], 2)
+        self.assertEqual(stats["stored_bundle_ids"], [stored_ids[1], stored_ids[3], stored_ids[4]])
+        self.assertEqual(len(stats["request_log"]), 4)
+        self.assertEqual(stats["total_requests_logged"], 6)
+        # Evicted bundles (#1 and #3) are cleanly purged from primary and identifier search maps.
+        self.assertIsNone(store.get_bundle(stored_ids[0]))
+        self.assertIsNone(store.get_bundle(stored_ids[2]))
+        self.assertIsNotNone(store.get_bundle(stored_ids[1]))
+        self.assertEqual(store.search_bundles(bundles[0]["identifier"]["value"]), [])
+        self.assertEqual(len(store.search_bundles(bundles[1]["identifier"]["value"])), 1)
 
     def test_django_durable_dispatch_reconciles_real_tcp_drop_without_duplicates(self):
         approved, payload = self._approved_packet("fa")

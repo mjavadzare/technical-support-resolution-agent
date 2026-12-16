@@ -2,10 +2,20 @@
 import rules from "../../clinical/source-context-v1.json";
 
 export { rules as sourceContextRules };
+function normalizeMatchLine(raw: string): string {
+  return raw
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .toLowerCase()
+    .replace(/ß/g, "ss")
+    .replace(/[ \t]+/g, " ")
+    .replace(/^[\s#*_\-•]+/u, "");
+}
+
 export function contextReasons(text: string, subjectMatches: boolean): string[] {
   const reasons = new Set<string>();
   for (const raw of text.split(/\r\n|[\r\n\u0085\u2028\u2029]/u)) {
-    let line = raw.normalize("NFKC").toLowerCase().replace(/^[\s#*_\-•]+/u, "");
+    let line = normalizeMatchLine(raw);
     if (rules.quote_prefixes.some(prefix => line.startsWith(prefix))) reasons.add("QUOTED_SOURCE");
     const colon = line.indexOf(":");
     if (colon >= 0 && rules.wrappers.includes(line.slice(0, colon).trim())) {

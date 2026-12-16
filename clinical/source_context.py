@@ -17,10 +17,20 @@ RULES = json.loads(Path(__file__).with_name("source-context-v1.json").read_text(
 REASONS = ("EXAMPLE_OR_TEMPLATE", "NON_CURRENT_SOURCE", "QUOTED_SOURCE", "SUBJECT_UNRESOLVED")
 
 
+def _normalize_match_line(raw):
+    """Normalize a single line for deny-only heading matching without mutating stored text."""
+    # Strip invisible Unicode Format controls (Cf: ZWSP, ZWNJ, ZWJ, RLM/LRM, BiDi isolates, BOM)
+    # after NFKC, apply full casefold (aligning German ß/ẞ -> ss), and collapse horizontal spaces.
+    nfkc = unicodedata.normalize("NFKC", raw)
+    no_cf = "".join(ch for ch in nfkc if unicodedata.category(ch) != "Cf")
+    folded = re.sub(r"[ \t]+", " ", no_cf.casefold())
+    return re.sub(r"^[\s#*_\-•]+", "", folded)
+
+
 def reasons_for_text(text):
     reasons = set()
     for raw in text.splitlines():
-        line = re.sub(r"^[\s#*_\-•]+", "", unicodedata.normalize("NFKC", raw).lower())
+        line = _normalize_match_line(raw)
         if any(line.startswith(prefix) for prefix in RULES["quote_prefixes"]):
             reasons.add("QUOTED_SOURCE")
         heading, separator, content = line.partition(":")

@@ -99,6 +99,30 @@ class SourceContextTests(SimpleTestCase):
             reasons_for_text("＃＃ ＮＯＴＥ： ＴＲＡＩＮＩＮＧ ＥＸＡＭＰＬＥ"),
         )
 
+    def test_invisible_unicode_format_controls_and_extra_spaces_cannot_bypass_exclusion(self):
+        cases = (
+            ("\ufeffObsolete document", "NON_CURRENT_SOURCE"),
+            ("Ob\u200bsolete\u00ad   document", "NON_CURRENT_SOURCE"),
+            ("\u200fسند\u200b منسوخ", "NON_CURRENT_SOURCE"),
+            ("\u200fپیوست\u200c منسوخ", "NON_CURRENT_SOURCE"),
+            ("\u200e> Quoted administrative line", "QUOTED_SOURCE"),
+            ("\u2066Note\u2069: \u200bTraining\t\texample", "EXAMPLE_OR_TEMPLATE"),
+            ("\u200fمستند\u200b ملغى", "NON_CURRENT_SOURCE"),
+            ("## \u200dVeraltetes\t Dokument", "NON_CURRENT_SOURCE"),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertIn(expected, reasons_for_text(text))
+
+        # Eligible Persian document containing ZWNJ preserves exact original code-point offsets.
+        fa_packet, _ = extraction_example("fa")
+        result = extract(fa_packet)
+        self.assertTrue(result["source_context"]["documents"][0]["eligible"])
+        for suggestion in result["suggestions"].values():
+            c = suggestion["evidence"]
+            doc = next(d for d in fa_packet["documents"] if d["document_id"] == c["document_id"])
+            self.assertEqual(doc["text"][c["start"] : c["end"]], suggestion["value"])
+
     def test_eligible_sources_remain_available_with_manual_context_warning(self):
         packet, _ = extraction_example("en")
         packet["documents"][1]["text"] = "Previous version\nReferrer: Fictional old office"

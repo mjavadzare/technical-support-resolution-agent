@@ -434,11 +434,31 @@ def retrieve_eligible_lines(payload, source_context=None):
     return chunks, explicit, truncated
 
 
+_PERSIAN_ARABIC_SCRIPT_FOLD = str.maketrans(
+    {
+        "\u064a": "\u06cc",  # Arabic Yeh (ي) -> Persian Yeh (ی)
+        "\u0643": "\u06a9",  # Arabic Kaf (ك) -> Persian Keheh (ک)
+        "\u06c0": "\u0647",  # Heh with Yeh above (ۀ) -> Heh (ه)
+    }
+)
+
+
 def resolve_unique_span(value, chunk):
-    """Deterministically locate a unique exact Unicode code-point span in chunk['text']."""
+    """Deterministically locate a unique exact Unicode code-point span in chunk['text'].
+
+    Fails closed on any non-verbatim substring. When an exact substring is missing solely due
+    to Persian/Arabic orthographic script drift (ي/ی, ك/ک, ۀ/ه), still rejects fail-closed
+    while emitting a distinct diagnostic reason (`persian_arabic_variant_rejections`).
+    """
     text = chunk["text"]
     first = text.find(value)
     if first < 0:
+        folded_val = value.translate(_PERSIAN_ARABIC_SCRIPT_FOLD)
+        folded_text = text.translate(_PERSIAN_ARABIC_SCRIPT_FOLD)
+        if folded_val != value and folded_val in folded_text:
+            return None, "persian_arabic_variant_rejections"
+        if folded_val in folded_text and folded_text != text:
+            return None, "persian_arabic_variant_rejections"
         return None, "hallucination_rejections"
     second = text.find(value, first + 1)
     if second >= 0:

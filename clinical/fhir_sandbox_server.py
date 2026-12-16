@@ -19,7 +19,7 @@ import os
 import socket
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -41,6 +41,8 @@ from clinical.fhir_r4 import (
 ALLOWED_BIND_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 FHIR_CONTENT_TYPE = "application/fhir+json; fhirVersion=4.0"
 MAX_SANDBOX_REQUEST_BYTES = 262_144
+DEFAULT_MAX_BUNDLES = 500
+DEFAULT_MAX_REQUEST_LOG = 1000
 SANDBOX_CONFORMANCE_CLAIM = "local_sandbox_loopback_only_not_certified_hl7_conformance"
 VALID_FAULTS = frozenset(
     {
@@ -104,17 +106,32 @@ def _capability_statement():
 
 
 class FhirSandboxStore:
-    """Thread-safe in-memory FHIR R4 Bundle store with conditional create and fault injection."""
+    """Thread-safe bounded in-memory FHIR R4 Bundle store with LRU eviction and fault injection."""
 
-    def __init__(self, *, auth_token=None):
+    def __init__(
+        self,
+        *,
+        auth_token=None,
+        max_bundles=DEFAULT_MAX_BUNDLES,
+        max_request_log=DEFAULT_MAX_REQUEST_LOG,
+    ):
+        if type(max_bundles) is not int or max_bundles < 1:
+            raise ValueError("max_bundles must be a positive integer.")
+        if type(max_request_log) is not int or max_request_log < 1:
+            raise ValueError("max_request_log must be a positive integer.")
         self.auth_token = auth_token
+        self.max_bundles = max_bundles
+        self.max_request_log = max_request_log
         self._lock = threading.Lock()
         self._seq = 0
         self._by_ident = {}
-        self._by_id = {}
+        self._by_id = OrderedDict()
+        self._meta_by_id = {}
         self._by_idempotency = {}
         self._faults = deque()
-        self._request_log = []
+        self._request_log = deque(maxlen=max_request_log)
+        self._total_requests_logged = 0
+        self._evicted_bundles = 0
 
     def queue_fault(self, fault_name, *, delay_seconds=0.25):
         if fault_name not in VALID_FAULTS:
@@ -140,6 +157,7 @@ class FhirSandboxStore:
         duplicate_suppressed=False,
     ):
         with self._lock:
+            self._total_requests_logged += 1
             self._request_log.append(
                 {
                     "method": method,
@@ -157,7 +175,9 @@ class FhirSandboxStore:
             return {
                 "stored_bundle_count": len(self._by_id),
                 "stored_bundle_ids": list(self._by_id.keys()),
-                "request_log": copy.deepcopy(self._request_log),
+                "evicted_bundles": self._evicted_bundles,
+                "total_requests_logged": self._total_requests_logged,
+                "request_log": copy.deepcopy(list(self._request_log)),
             }
 
     def check_auth(self, header_value):
@@ -167,6 +187,16 @@ class FhirSandboxStore:
             return False
         presented = header_value[len("Bearer ") :]
         return hmac.compare_digest(presented.encode("utf-8"), self.auth_token.encode("utf-8"))
+
+    def _evict_oldest_locked(self):
+        evicted_id, _ = self._by_id.popitem(last=False)
+        ident_key, idem_keys = self._meta_by_id.pop(evicted_id, (None, ()))
+        if ident_key is not None and self._by_ident.get(ident_key, (None,))[0] == evicted_id:
+            del self._by_ident[ident_key]
+        for idem in idem_keys:
+            if self._by_idempotency.get(idem, (None,))[0] == evicted_id:
+                del self._by_idempotency[idem]
+        self._evicted_bundles += 1
 
     def store_bundle(self, bundle, *, idempotency_key=None, if_none_exist=None):
         """Persist validated Bundle idempotently; returns (status_code, resource, duplicate_flag)."""
@@ -183,6 +213,7 @@ class FhirSandboxStore:
                         _operation_outcome("error", "conflict", "Idempotency key conflict."),
                         False,
                     )
+                self._by_id.move_to_end(existing_id)
                 return 200, copy.deepcopy(self._by_id[existing_id]), True
 
             if ident_key in self._by_ident:
@@ -199,6 +230,8 @@ class FhirSandboxStore:
                     )
                 if idempotency_key:
                     self._by_idempotency[idempotency_key] = (existing_id, existing_digest)
+                    self._meta_by_id[existing_id][1].add(idempotency_key)
+                self._by_id.move_to_end(existing_id)
                 return 200, copy.deepcopy(self._by_id[existing_id]), True
 
             # Respect explicit If-None-Exist token when it targets an already-stored identifier.
@@ -214,7 +247,11 @@ class FhirSandboxStore:
                             ),
                             False,
                         )
+                    self._by_id.move_to_end(existing_id)
                     return 200, copy.deepcopy(self._by_id[existing_id]), True
+
+            while len(self._by_id) >= self.max_bundles:
+                self._evict_oldest_locked()
 
             self._seq += 1
             server_id = f"fhir-srv-bundle-{self._seq}"
@@ -222,8 +259,11 @@ class FhirSandboxStore:
             persisted["id"] = server_id
             self._by_id[server_id] = persisted
             self._by_ident[ident_key] = (server_id, digest)
+            idem_set = set()
             if idempotency_key:
                 self._by_idempotency[idempotency_key] = (server_id, digest)
+                idem_set.add(idempotency_key)
+            self._meta_by_id[server_id] = (ident_key, idem_set)
             return 201, copy.deepcopy(persisted), False
 
     def search_bundles(self, identifier_param):
@@ -517,12 +557,24 @@ class _LoopbackThreadingServer(ThreadingHTTPServer):
 class LocalFhirSandboxServer:
     """Context-managed loopback FHIR R4 HTTP server for real TCP/HTTP integration checks."""
 
-    def __init__(self, *, host="127.0.0.1", port=0, auth_token=None):
+    def __init__(
+        self,
+        *,
+        host="127.0.0.1",
+        port=0,
+        auth_token=None,
+        max_bundles=DEFAULT_MAX_BUNDLES,
+        max_request_log=DEFAULT_MAX_REQUEST_LOG,
+    ):
         if host not in ALLOWED_BIND_HOSTS:
             raise ValueError("Local FHIR sandbox server may bind only to loopback addresses.")
         self.host = host
         self.requested_port = int(port)
-        self.store = FhirSandboxStore(auth_token=auth_token)
+        self.store = FhirSandboxStore(
+            auth_token=auth_token,
+            max_bundles=max_bundles,
+            max_request_log=max_request_log,
+        )
         self._httpd = None
         self._thread = None
 

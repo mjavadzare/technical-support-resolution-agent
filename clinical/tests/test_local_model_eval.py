@@ -58,6 +58,17 @@ class LocalOpenWeightEvalTests(SimpleTestCase):
         self.assertEqual(
             resolve_unique_span("ناموجود", chunk_dup), (None, "hallucination_rejections")
         )
+        # Arabic ي/ك drift against Persian ی/ک source text still fails closed, with distinct telemetry.
+        chunk_fa = {"start": 0, "text": "کلینیک خیالی افرا"}
+        self.assertEqual(
+            resolve_unique_span("كلينيك خيالي افرا", chunk_fa),
+            (None, "persian_arabic_variant_rejections"),
+        )
+        chunk_ar = {"start": 0, "text": "عيادة الزيزفون الخيالية"}
+        self.assertEqual(
+            resolve_unique_span("عیادة الزیزفون الخیالیة", chunk_ar),
+            (None, "persian_arabic_variant_rejections"),
+        )
 
         # 1) Against an unmodified challenge case: model proposes one verbatim value and three
         #    non-verbatim/hallucinated proposals; only the verbatim value survives and grades cleanly.

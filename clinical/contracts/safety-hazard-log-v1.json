@@ -84,6 +84,7 @@
       "verification_tests": [
         "clinical.tests.test_source_context.SourceContextTests.test_fresh_qualifiers_in_every_language_stop_provider_and_preserve_sources",
         "clinical.tests.test_source_context.SourceContextTests.test_quotes_fences_and_mixed_documents_cannot_reenable_themselves",
+        "clinical.tests.test_source_context.SourceContextTests.test_invisible_unicode_format_controls_and_extra_spaces_cannot_bypass_exclusion",
         "clinical.tests.test_source_context.SourceContextTests.test_provider_cannot_reintroduce_excluded_source_and_fingerprint_binds_rules",
         "clinical.tests.test_source_context.PairedClinicalRegressionTests.test_frozen_corpus_has_no_new_errors_or_lost_supported_fields"
       ],
