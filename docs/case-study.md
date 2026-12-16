@@ -1,6 +1,6 @@
 # Case study: making a support action verifiable
 
-Resolve is a solo portfolio project for Applied AI Engineer and AI Software Engineer roles. It models technical support for a CSV-to-report service. The engineering question is concrete: how can an agent help investigate a failure while the application reliably controls what happens next?
+Resolve is an open-source technical support automation and bounded clinical workflow system. It models technical support for a CSV-to-report service. The engineering question is concrete: how can an agent help investigate a failure while the application reliably controls what happens next?
 
 There is no customer deployment or demonstrated demand behind the authored simulator. Development was constrained to zero paid model calls and no hosted infrastructure. The work therefore establishes workflow correctness, evaluation instrumentation and operational container behavior; it does not establish an LLM's usefulness or production adoption.
 
@@ -24,7 +24,7 @@ Each result below has a defined population and execution mode. The historical ev
 | 33 production-container acceptance checks | Trusted local TLS, separate Redis/Celery, restricted PostgreSQL, recovery, revocation and actual fresh-database restore | [Phase 9 validation](phase-9-validation.md); hosted traffic, reliability and SLOs unmeasured |
 | Complete browser QA workflow | Authored automated session: upload, verification, review, premature/stale feedback guards and completed feedback | [Browser record](phase-9-validation.md); explicitly not participant usability feedback |
 
-The current suite passed **222 tests on PostgreSQL**. The local Windows run also passed 222 tests with 10 PostgreSQL-only skips after adding the isolated showcase. Concurrency and actual container behavior are established by the linked release CI, not inferred from SQLite. Versioned release checks are recorded in [Phase 10 validation](phase-10-validation.md).
+The historical showcase baseline passed **222 tests on PostgreSQL** (subsequently expanded to 400 PostgreSQL tests + 11 Node tests across C1 to C7, security and DevSecOps checks). Concurrency and actual container behavior are established by the linked release CI, not inferred from SQLite. Versioned showcase artifacts are preserved in [showcase evidence](evidence/showcase-v1/README.md).
 
 ## Engineering decisions worth reviewing
 

@@ -6,11 +6,9 @@ Resolve follows a failed CSV upload through investigation, a proposed retry or c
 
 **Languages:** [فارسی](docs/locales/fa.md) · [Nederlands](docs/locales/nl.md) · [Deutsch](docs/locales/de.md) · [日本語](docs/locales/ja.md) · [العربية](docs/locales/ar.md) · [language/API contract](docs/multilingual-support.md)
 
-**Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [English demo](docs/demo-script.md) · [hiring/interview kit](docs/hiring-kit.md).
+**Start here:** [architecture](docs/architecture.md) · [measured case study](docs/case-study.md) · [reproducible showcase](docs/showcase-reproduction.md).
 
-**Continue with another coding assistant:** [project handoff](docs/agent-handoff.md) · [Gemini context](GEMINI.md) · [coding-agent prompt](docs/gemini-start-prompt-fa.txt) · [web-chat package and workflow](docs/gemini-webchat.md).
-
-**Clinical direction:** [Safety case](docs/clinical-safety-case.md) · [Local open-weight ablation](docs/clinical-local-model-eval.md) · [C7 validation protocol](docs/clinical-c7.md) · [C6 FHIR R4 & ops](docs/clinical-c6.md) · [C5 multilingual review](docs/clinical-c5.md) · [C4 evaluation](docs/clinical-c4.md) · [C3 bounded extraction](docs/clinical-c3.md) · [C2 workspace](docs/clinical-c2.md) · [C1 API/demo](docs/clinical-c1.md) · [phases C1 to C7](docs/clinical-direction.md) · [job requirements](docs/job-skills-mapping.md) · [TU/e infrastructure mapping](docs/clinical-data-infrastructure.md). The clinical sandbox has separate roles, immutable document snapshots and reviewed exports. English, Persian, Dutch, German, Japanese and Arabic UI flows use strict TypeScript contracts. Clinical functionality remains disabled in ordinary and production profiles; the separate browser profile is local and synthetic only.
+**Clinical direction:** [Safety case](docs/clinical-safety-case.md) · [Local open-weight ablation](docs/clinical-local-model-eval.md) · [C7 validation protocol](docs/clinical-c7.md) · [C6 FHIR R4 & ops](docs/clinical-c6.md) · [C5 multilingual review](docs/clinical-c5.md) · [C4 evaluation](docs/clinical-c4.md) · [C3 bounded extraction](docs/clinical-c3.md) · [C2 workspace](docs/clinical-c2.md) · [C1 API/demo](docs/clinical-c1.md) · [phases C1 to C7](docs/clinical-direction.md). The clinical sandbox has separate roles, immutable document snapshots and reviewed exports. English, Persian, Dutch, German, Japanese and Arabic UI flows use strict TypeScript contracts. Clinical functionality remains disabled in ordinary and production profiles; the separate browser profile is local and synthetic only.
 
 ## 30-second reviewer tour
 
@@ -88,7 +86,7 @@ The model cannot approve its own action or declare success through prose. [Archi
 
 ## Current scope
 
-The reviewer package is designed for **Applied AI Engineer / AI Software Engineer** discussions and is released under the [MIT License](LICENSE). Any reviewer can reproduce the zero-model showcase and evaluation checks locally. A recorded public walkthrough remains optional.
+Resolve is released under the [MIT License](LICENSE). Any developer or reviewer can reproduce the zero-model showcase, clinical operational drills and offline evaluation checks locally with zero paid API spend.
 
 Docker/CI and automated browser acceptance are validated. The [maintainer self-test](docs/self-pilot.md), external-user feedback/retest cycle, hosted operation, live model comparison and independent holdout remain open gates. Customer replies/handoffs are internal drafts/records. See the [case study](docs/case-study.md) for claims that the current evidence does and does not support.
 

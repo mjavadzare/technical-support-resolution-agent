@@ -22,4 +22,4 @@ Browser fixtures and synthetic feedback are separate from the maintainer's real 
 
 ## Domain scope
 
-[The job-skill mapping](job-skills-mapping.md) identifies implemented evidence and gaps. [The clinical design](clinical-direction.md) defines C1–C7, beginning with synthetic referral-packet completeness and source-linked human review. No clinical module, FHIR connector, patient-data processing, diagnosis, treatment, voice system, GPU serving or fine-tuning is implemented by this milestone.
+[The clinical design](clinical-direction.md) defines C1 to C7, beginning with synthetic referral-packet completeness and source-linked human review. No clinical module, FHIR connector, patient-data processing, diagnosis, treatment, voice system, GPU serving or fine-tuning is implemented by this milestone.

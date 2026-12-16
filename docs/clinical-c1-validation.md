@@ -26,4 +26,4 @@ The [C1 reference](evidence/clinical-c1-v1/README.md) stores unedited English ou
 
 Five complete examples received an **automated synthetic administrative review**; ten examples with unknown/mismatched metadata were blocked. These 171 checks are related acceptance assertions, not independent clinical trials, medical-quality results or participant reviews. No API keys, tokens, real patient records, stakeholder feedback or clinical outcome measures were added to the reference.
 
-The previous support/self-test data was not used: the C1 command runs in its own disposable database. Existing support evidence remains historical and unchanged. [C1 reproduction/API documentation](clinical-c1.md) and [TU/e infrastructure mapping](clinical-data-infrastructure.md) state the implemented behavior and later-phase gaps.
+The previous support/self-test data was not used: the C1 command runs in its own disposable database. Existing support evidence remains historical and unchanged. [C1 reproduction/API documentation](clinical-c1.md) and [phases C1 to C7](clinical-direction.md) state the implemented behavior and later-phase gaps.

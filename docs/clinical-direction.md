@@ -32,7 +32,7 @@ A single bounded extraction agent plus deterministic checks is the starting desi
 | C6: Interoperability and operations | Profile-validated FHIR sandbox adapter, access lifecycle, audit/export controls and recovery drills | Test-server contract checks; no arbitrary attachment URL fetches; scoped access and logging checks; failed exports reconcile without duplicates |
 | C7: Supervised validation | Observed workflow study with consenting qualified reviewers and a defined deployment setting | Measured task completion, corrections, failure response and review time; real-data/privacy/security/clinical approvals resolved before any patient use |
 
-The additional TU/e OHS-IMPACT advertisement is mapped in [the clinical data-infrastructure plan](clinical-data-infrastructure.md). C1 now includes source manifests, quality counters and versioned pipeline provenance. Registry/multimodal and federated processing remain later, separately validated extensions.
+C1 includes source manifests, quality counters and versioned pipeline provenance. Registry/multimodal and federated processing remain later, separately validated extensions.
 
 C1–C3 development can use synthetic fixtures, scripted model responses and local Docker with no API or hosting spend. Actual model-language quality and clinician usefulness require later measurements; mocks cannot close those gates. Do not consume or relabel the support benchmark holdout for clinical tuning.
 

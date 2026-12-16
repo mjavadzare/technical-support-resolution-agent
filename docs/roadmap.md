@@ -13,13 +13,13 @@ Milestones depend on demonstrated behavior rather than calendar dates. Status re
 | 7 | Quality and cost optimization | Offline study implemented; live/holdout gates pending | Controlled experiments report quality, latency, and cost tradeoffs |
 | 8 | Deployment and operational readiness | Docker/CI candidate validated; hosted gate deferred | Access, recovery, monitoring, release, and backup/restore checks pass |
 | 9 | Real-user pilot | Self-test tooling ready; maintainer feedback and external-user gates pending | Real usage and at least one feedback-to-release cycle are documented |
-| 10 | Hiring presentation | Reviewer package validated; public access/license/recording pending | Reproducible demo, English presentation, architecture explanation and measured case study; public publication decisions completed |
+| 10 | Public showcase & documentation | Showcase reproducible; open-source MIT release published | Reproducible demo, architecture documentation, measured case study and CI evidence |
 
 Documentation and decision records are maintained throughout. Phase 10 consolidates the evidence rather than postponing documentation until the end.
 
 ## Next direction: clinical referral preparation
 
-The maintainer selected a medical/clinical domain rather than the building-specific research direction. [Clinical referral preparation](clinical-direction.md) defines separate C1–C7 phases. [C1](clinical-c1.md) implements synthetic contracts, administrative checks and source provenance. [C2](clinical-c2.md) adds the six-language clinical browser workspace, literal source links, immutable correction snapshots, separate coordinator/clinician reviews and replay-safe export. [C3](clinical-c3.md) adds bounded local retrieval, immutable source proposals, a mocked model adapter and explicit staging into corrections. [C4](clinical-c4.md) adds provisional independent evaluation, followed by [source-context corrections](clinical-source-context.md). Clinical functionality remains local and synthetic; qualified annotation review is open. The [job-skill mapping](job-skills-mapping.md) and [TU/e infrastructure mapping](clinical-data-infrastructure.md) distinguish implemented evidence from future requirements.
+The project targets a bounded medical/clinical administrative referral workflow alongside support automation. [Clinical referral preparation](clinical-direction.md) defines separate C1 to C7 phases. [C1](clinical-c1.md) implements synthetic contracts, administrative checks and source provenance. [C2](clinical-c2.md) adds the six-language clinical browser workspace, literal source links, immutable correction snapshots, separate coordinator/clinician reviews and replay-safe export. [C3](clinical-c3.md) adds bounded local retrieval, immutable source proposals, a mocked model adapter and explicit staging into corrections. [C4](clinical-c4.md) adds provisional independent evaluation, followed by [source-context corrections](clinical-source-context.md). Clinical functionality remains local and synthetic; qualified annotation review is open.
 
 Shared infrastructure now includes strict TypeScript at the operator API boundary and [paired evaluation review gates](regression-gates.md). The present 15-template benchmark cannot satisfy the declared uncertainty threshold; no model/profile is promoted from that evidence. API and hosting spend remain deferred.
 
@@ -99,9 +99,9 @@ The maintainer selected Docker and CI without hosting/model costs. This containe
 
 Only the maintainer is currently available to participate. The [predeclared self-test](self-pilot.md) provides a fresh isolated fixture, UI correction/history, append-only participant feedback and a sanitized summary. Automated browser/API acceptance uses separate `automated_acceptance` sessions. No automated run counts as participant evidence. Feedback collection and one observation-to-release-to-retest cycle remain pending until the maintainer actually performs them. External users, live model measurements, hosting and the holdout remain deferred gates.
 
-## Phase 10 reviewer package
+## Phase 10 reproducible showcase
 
-The maintainer asked to proceed to presentation after automated acceptance. This does not mark the real-user pilot complete. The [reviewer showcase](showcase-reproduction.md) supplies a disposable, no-model reproduction path and source-attributed results. The [architecture](architecture.md), [case study](case-study.md), [English demo script](demo-script.md), [hiring kit](hiring-kit.md) and [preserved CI evidence](evidence/showcase-v1/README.md) are prepared for authorized review. Validation is recorded in [Phase 10 evidence](phase-10-validation.md).
+This does not mark the real-user pilot complete. The [reproducible showcase](showcase-reproduction.md) supplies a disposable, no-model reproduction path and source-attributed results. The [architecture](architecture.md), [case study](case-study.md) and [preserved CI evidence](evidence/showcase-v1/README.md) document the engineering boundaries and measured artifacts.
 
 ## Multilingual product extension
 
@@ -109,7 +109,7 @@ Arabic was added before C3 with 419 translations, RTL, explicit CSV formatting a
 
 Requested after Phase 10: English plus Persian, Dutch, German and Japanese across UI, errors, authored runbooks, ticket/agent language configuration, native CSV profiles and verified exports. Runtime implementation and zero-model acceptance are complete; [contract and native quickstarts](multilingual-support.md), [validation](multilingual-validation.md). Native-speaker translation review and per-language live model evaluation remain separate release gates. Earlier English evaluation/participant/hosting gates are unchanged.
 
-Public visibility, licensing and an actual recorded public demo remain owner/publication decisions. The repository stays private. The package does not invent user feedback or live-model measurements to close earlier gates.
+The repository is published under the MIT License. Documentation does not invent user feedback or live-model measurements to close earlier gates.
 
 No release is described as production-proven before real operation has been observed. Broader ticket integrations, autonomous approvals, multi-agent decomposition, and advanced anomaly detection require a later decision informed by pilot findings.
 

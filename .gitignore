@@ -30,3 +30,7 @@ Thumbs.db
 node_modules/
 .frontend-test/
 deploy/production.env
+
+# Local coding-assistant continuity files (kept local, excluded from public repo)
+GEMINI.md
+docs/agent-handoff.md
