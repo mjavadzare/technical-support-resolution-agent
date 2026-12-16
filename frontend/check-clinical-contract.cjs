@@ -11,7 +11,7 @@ async function main() {
       if (schema === "clinicalExportSchema") await schemas.verifyExport(parsed, schemas.clinicalDetailSchema.parse(detail));
       if (schema === "extractionSchema") await schemas.verifyExtraction(parsed, schemas.clinicalDetailSchema.parse(detail));
       if (schema === "clinicalFhirExportSchema") await schemas.verifyFhirExport(parsed, schemas.clinicalDetailSchema.parse(detail));
-      if (schema === "clinicalAuditListSchema") schemas.verifyAuditList(parsed, schemas.clinicalIdentitySchema.parse(identity));
+      if (schema === "clinicalAuditListSchema") await schemas.verifyAuditList(parsed, schemas.clinicalIdentitySchema.parse(identity));
       if (schema === "clinicalGovernanceSchema") await schemas.verifyGovernance(parsed);
       valid = true;
     } catch { /* Never echo source text, credentials or response values. */ }

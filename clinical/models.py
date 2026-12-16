@@ -1,10 +1,51 @@
 import uuid
+from datetime import UTC
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+
+from clinical.contracts import input_digest
+
+AUDIT_CHAIN_VERSION = "clinical-audit-chain-v1"
+GENESIS_AUDIT_SHA256 = "0" * 64
+
+
+def canonical_audit_timestamp(dt):
+    return dt.astimezone(UTC).isoformat(timespec="microseconds")
+
+
+def audit_event_digest(
+    *,
+    event_id,
+    organization_id,
+    sequence,
+    prev_event_sha256,
+    actor_role,
+    event_type,
+    packet_id,
+    export_id,
+    metadata,
+    created_at,
+):
+    timestamp = created_at if isinstance(created_at, str) else canonical_audit_timestamp(created_at)
+    return input_digest(
+        {
+            "chain_version": AUDIT_CHAIN_VERSION,
+            "event_id": str(event_id),
+            "organization_id": str(organization_id),
+            "sequence": int(sequence),
+            "prev_event_sha256": prev_event_sha256,
+            "actor_role": actor_role,
+            "event_type": event_type,
+            "packet_id": str(packet_id) if packet_id else None,
+            "export_id": str(export_id) if export_id else None,
+            "metadata": metadata,
+            "created_at": timestamp,
+        }
+    )
 
 
 class ClinicalOrganization(models.Model):
@@ -305,9 +346,20 @@ class FhirExportDispatch(models.Model):
         return super().save(*args, **kwargs)
 
 
+class AppendOnlyAuditQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("A clinical audit event is append-only.")
+
+    def delete(self):
+        raise ValidationError("A clinical audit event is append-only.")
+
+
 class ClinicalAuditEvent(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     organization = models.ForeignKey(ClinicalOrganization, on_delete=models.PROTECT)
+    sequence = models.PositiveBigIntegerField()
+    prev_event_sha256 = models.CharField(max_length=64)
+    event_sha256 = models.CharField(max_length=64)
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT
     )
@@ -318,10 +370,32 @@ class ClinicalAuditEvent(models.Model):
     metadata = models.JSONField(default=dict)
     created_at = models.DateTimeField(default=timezone.now, editable=False)
 
+    objects = AppendOnlyAuditQuerySet.as_manager()
+
     class Meta:
-        indexes = [models.Index(fields=["organization", "created_at"])]
+        indexes = [
+            models.Index(fields=["organization", "created_at"]),
+            models.Index(fields=["organization", "sequence"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "sequence"],
+                name="clinical_audit_org_sequence_unique",
+            ),
+            models.CheckConstraint(
+                condition=Q(sequence__gte=1),
+                name="clinical_audit_positive_sequence",
+            ),
+            models.CheckConstraint(
+                condition=~Q(sequence=1) | Q(prev_event_sha256=GENESIS_AUDIT_SHA256),
+                name="clinical_audit_genesis_prev_hash",
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("A clinical audit event is append-only.")
         return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("A clinical audit event is append-only.")

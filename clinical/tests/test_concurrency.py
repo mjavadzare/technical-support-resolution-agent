@@ -210,3 +210,30 @@ class ClinicalConcurrencyTests(TransactionTestCase):
         self.assertEqual(dispatch.attempts, 1)
         self.assertEqual(dispatch.lease_owner, "")
         self.assertIsNone(dispatch.lease_expires_at)
+
+    def test_concurrent_audit_event_appends_produce_linear_verified_hash_chain(self):
+        from clinical.models import ClinicalAuditEvent
+        from clinical.operations import record_audit_event, verify_clinical_audit_chain
+
+        org = self.coordinator.clinicalmembership.organization
+
+        def append_batch():
+            seqs = []
+            for idx in range(4):
+                ev = record_audit_event(
+                    organization=org,
+                    actor=self.clinician,
+                    actor_role="clinician",
+                    event_type="fhir_export_mapped",
+                    metadata={"http_status": 200 + idx},
+                )
+                seqs.append(ev.sequence)
+            return seqs
+
+        batches = self.parallel(append_batch)
+        all_seqs = sorted(batches[0] + batches[1])
+        self.assertEqual(all_seqs, [1, 2, 3, 4, 5, 6, 7, 8])
+        self.assertEqual(ClinicalAuditEvent.objects.filter(organization=org).count(), 8)
+        report = verify_clinical_audit_chain(organization_id=org.pk)
+        self.assertTrue(report["verified"])
+        self.assertEqual(report["events_checked"], 8)

@@ -32,6 +32,7 @@ from clinical.operations import (
     reconcile_fhir_dispatch,
     revoke_clinical_principal,
     rotate_clinical_token,
+    verify_clinical_audit_chain,
 )
 from support.management.commands.showcase import source_identity
 from support.models import ModelCall
@@ -228,7 +229,7 @@ def run_c6_operational_drill():
             rotated_client.get(ROOT + "me/").status_code == 200,
         )
 
-        # 5. Scoped audit API returns only same-organization redacted events.
+        # 5. Scoped audit API returns only same-organization redacted hash-chained events.
         own_audit = rotated_client.get(ROOT + "audit/")
         foreign_audit = foreign_client.get(ROOT + "audit/")
         check(
@@ -237,6 +238,13 @@ def run_c6_operational_drill():
             and foreign_audit.status_code == 200
             and own_audit.data["total"] >= 6
             and foreign_audit.data["total"] == 1,
+        )
+        chain_report = verify_clinical_audit_chain()
+        check(
+            "per-organization SHA-256 audit hash chain verified",
+            chain_report["verified"]
+            and chain_report["organizations_checked"] == 2
+            and chain_report["events_checked"] >= 7,
         )
 
         # 6. Revocation blocks API access while preserving immutable business & audit history.

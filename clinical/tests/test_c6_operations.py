@@ -1,3 +1,4 @@
+import importlib
 import io
 import json
 import os
@@ -14,6 +15,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import DatabaseError, connection, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -21,6 +23,7 @@ from rest_framework.test import APIClient
 from clinical.fhir_r4 import FhirSandboxClient
 from clinical.fixtures import traceable_example
 from clinical.models import (
+    GENESIS_AUDIT_SHA256,
     ClinicalAuditEvent,
     ClinicalCredentialEvent,
     ClinicalOrganization,
@@ -35,6 +38,7 @@ from clinical.operations import (
     execute_fhir_dispatch,
     reconcile_fhir_dispatch,
     record_audit_event,
+    verify_clinical_audit_chain,
 )
 from clinical.services import ClinicalPolicyError
 from clinical.tests import test_api as helpers
@@ -97,6 +101,135 @@ class C6OperationsTests(TestCase):
                     event_type=bad_type,
                     metadata=bad_meta,
                 )
+
+    def test_audit_hash_chain_triggers_tamper_detection_and_cli_verifier(self):
+        e1 = record_audit_event(
+            organization=self.organization,
+            actor=self.clinician,
+            actor_role="clinician",
+            event_type="fhir_export_mapped",
+            metadata={"bundle_sha256": "a" * 64},
+        )
+        e2 = record_audit_event(
+            organization=self.organization,
+            actor=self.clinician,
+            actor_role="clinician",
+            event_type="fhir_dispatch_created",
+            metadata={"state": "pending"},
+        )
+        e3 = record_audit_event(
+            organization=self.organization,
+            actor=self.clinician,
+            actor_role="clinician",
+            event_type="fhir_dispatch_delivered",
+            metadata={"state": "delivered", "http_status": 201},
+        )
+        other_org = ClinicalOrganization.objects.create(name="Independent Chain Org")
+        other_e1 = record_audit_event(
+            organization=other_org,
+            actor_role="clinician",
+            event_type="credential_created",
+            metadata={"operation": "created", "role": "clinician"},
+        )
+
+        # Per-organization sequence and hash links.
+        self.assertEqual((e1.sequence, e2.sequence, e3.sequence), (1, 2, 3))
+        self.assertEqual(e1.prev_event_sha256, GENESIS_AUDIT_SHA256)
+        self.assertEqual(e2.prev_event_sha256, e1.event_sha256)
+        self.assertEqual(e3.prev_event_sha256, e2.event_sha256)
+        self.assertEqual(other_e1.sequence, 1)
+        self.assertEqual(other_e1.prev_event_sha256, GENESIS_AUDIT_SHA256)
+
+        # CLI verifier passes cleanly for all orgs and filtered org, and rejects bad UUID.
+        out = io.StringIO()
+        call_command("verify_clinical_audit_chain", stdout=out)
+        cli_report = json.loads(out.getvalue())
+        self.assertTrue(cli_report["verified"])
+        self.assertEqual(cli_report["events_checked"], 4)
+        self.assertEqual(cli_report["failures"], [])
+
+        scoped_out = io.StringIO()
+        call_command(
+            "verify_clinical_audit_chain",
+            "--organization-id",
+            str(self.organization.pk),
+            stdout=scoped_out,
+        )
+        scoped_report = json.loads(scoped_out.getvalue())
+        self.assertTrue(scoped_report["verified"])
+        self.assertEqual(scoped_report["organizations_checked"], 1)
+        self.assertEqual(scoped_report["events_checked"], 3)
+
+        with self.assertRaises(CommandError):
+            call_command("verify_clinical_audit_chain", "--organization-id", "not-a-uuid")
+
+        # Layer 1 Prevention: ORM save/update/delete AND raw SQL trigger block tampering.
+        with self.assertRaises(ValidationError):
+            e2.delete()
+        with self.assertRaises(ValidationError):
+            ClinicalAuditEvent.objects.filter(pk=e2.pk).update(event_type="credential_revoked")
+        with self.assertRaises(ValidationError):
+            ClinicalAuditEvent.objects.filter(pk=e2.pk).delete()
+
+        raw_id = e2.pk.hex if connection.vendor == "sqlite" else str(e2.pk)
+        with self.assertRaises(DatabaseError):
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "UPDATE clinical_clinicalauditevent SET event_type = %s WHERE id = %s",
+                        ["credential_revoked", raw_id],
+                    )
+        if connection.vendor == "postgresql":
+            with self.assertRaises(DatabaseError):
+                with transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            "DELETE FROM clinical_clinicalauditevent WHERE id = %s",
+                            [raw_id],
+                        )
+
+        # Layer 2 Detection: simulate a compromised DB superuser temporarily dropping triggers.
+        mig0007 = importlib.import_module(
+            "clinical.migrations.0007_clinicalauditevent_hash_chain_and_triggers"
+        )
+
+        with connection.cursor() as cursor:
+            if connection.vendor == "postgresql":
+                cursor.execute(mig0007.PG_DROP_TRIGGER_SQL)
+            else:
+                cursor.execute(mig0007.SQLITE_DROP_TRIGGER_SQL)
+        try:
+            # 2a) Content tampering breaks EVENT_HASH_MISMATCH.
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE clinical_clinicalauditevent SET event_type = %s WHERE id = %s",
+                    ["credential_revoked", raw_id],
+                )
+            tampered = verify_clinical_audit_chain(organization_id=self.organization.pk)
+            self.assertFalse(tampered["verified"])
+            self.assertEqual(tampered["failures"][0]["code"], "EVENT_HASH_MISMATCH")
+            self.assertEqual(tampered["failures"][0]["sequence"], 2)
+            with self.assertRaises(CommandError):
+                call_command("verify_clinical_audit_chain", stdout=io.StringIO())
+
+            # 2b) Deleting middle row (seq=2) breaks BOTH sequence continuity AND prev_hash link.
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "DELETE FROM clinical_clinicalauditevent WHERE id = %s",
+                    [raw_id],
+                )
+            gapped = verify_clinical_audit_chain(organization_id=self.organization.pk)
+            self.assertFalse(gapped["verified"])
+            codes = {f["code"] for f in gapped["failures"]}
+            self.assertIn("SEQUENCE_GAP_OR_MISMATCH", codes)
+            self.assertIn("PREV_HASH_MISMATCH", codes)
+        finally:
+            with connection.cursor() as cursor:
+                if connection.vendor == "postgresql":
+                    cursor.execute(mig0007.PG_CREATE_FUNCTION_SQL)
+                    cursor.execute(mig0007.PG_CREATE_TRIGGER_SQL)
+                else:
+                    cursor.execute(mig0007.SQLITE_CREATE_TRIGGER_SQL)
 
     def test_clinical_access_command_lifecycle_invalidates_cookies_and_preserves_history(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -266,15 +266,20 @@ export async function verifyFhirExport(v: ClinicalFhirExport, detail: ClinicalDe
     throw new Error("FHIR ServiceRequest must remain draft/proposal.");
   }
 }
+const GENESIS_AUDIT_SHA256 = "0".repeat(64);
 export const clinicalAuditListSchema = z.strictObject({
   results: z.array(z.strictObject({
     event_id: id, organization_id: id,
+    sequence: version,
+    prev_event_sha256: hash,
+    event_sha256: hash,
     actor_role: z.enum(["", "coordinator", "clinician"]),
     event_type: z.enum([
       "credential_created", "credential_rotated", "credential_revoked",
       "fhir_export_mapped", "fhir_dispatch_created", "fhir_dispatch_started",
       "fhir_dispatch_delivered", "fhir_dispatch_unknown_outcome",
       "fhir_dispatch_reconciled", "fhir_dispatch_failed",
+      "fhir_dispatch_stale_attempt_ignored",
     ]),
     packet_id: id.nullable(), export_id: id.nullable(),
     metadata: z.record(z.string().max(40), z.union([z.string().max(128), z.number().int(), z.boolean(), z.null()])),
@@ -283,9 +288,40 @@ export const clinicalAuditListSchema = z.strictObject({
   total: number, offset: number, limit: version.max(50),
 });
 export type ClinicalAuditList = z.infer<typeof clinicalAuditListSchema>;
-export function verifyAuditList(v: ClinicalAuditList, identity: ClinicalIdentity): void {
-  if (v.results.some(row => row.organization_id !== identity.organization_id)) {
-    throw new Error("Cross-organization audit event rejected.");
+export async function verifyAuditList(v: ClinicalAuditList, identity: ClinicalIdentity): Promise<void> {
+  if (v.offset === 0 && v.results.length > 0 && v.results[0]!.sequence !== v.total) {
+    throw new Error("Audit chain head sequence does not match total.");
+  }
+  for (let i = 0; i < v.results.length; i += 1) {
+    const row = v.results[i]!;
+    if (row.organization_id !== identity.organization_id) {
+      throw new Error("Cross-organization audit event rejected.");
+    }
+    if (row.sequence === 1 && row.prev_event_sha256 !== GENESIS_AUDIT_SHA256) {
+      throw new Error("Audit genesis event has invalid previous hash.");
+    }
+    const expected = await digest({
+      chain_version: "clinical-audit-chain-v1",
+      event_id: row.event_id,
+      organization_id: row.organization_id,
+      sequence: row.sequence,
+      prev_event_sha256: row.prev_event_sha256,
+      actor_role: row.actor_role,
+      event_type: row.event_type,
+      packet_id: row.packet_id,
+      export_id: row.export_id,
+      metadata: row.metadata,
+      created_at: row.created_at,
+    });
+    if (expected !== row.event_sha256) {
+      throw new Error("Audit event SHA-256 verification failed.");
+    }
+    if (i + 1 < v.results.length) {
+      const older = v.results[i + 1]!;
+      if (row.sequence !== older.sequence + 1 || row.prev_event_sha256 !== older.event_sha256) {
+        throw new Error("Audit hash chain linkage broken.");
+      }
+    }
   }
 }
 const hazardSchema = z.strictObject({

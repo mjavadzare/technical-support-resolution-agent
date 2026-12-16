@@ -309,6 +309,39 @@ class ClinicalFrontendTests(TestCase):
                 "rejects": True,
             }
         )
+        tampered_meta = copy.deepcopy(audit)
+        tampered_meta["results"][0]["metadata"]["tampered"] = True
+        cases.append(
+            {
+                "name": "audit-tampered-metadata",
+                "schema": "clinicalAuditListSchema",
+                "data": tampered_meta,
+                "identity": me,
+                "rejects": True,
+            }
+        )
+        broken_link = copy.deepcopy(audit)
+        broken_link["results"][0]["prev_event_sha256"] = "f" * 64
+        cases.append(
+            {
+                "name": "audit-broken-chain-link",
+                "schema": "clinicalAuditListSchema",
+                "data": broken_link,
+                "identity": me,
+                "rejects": True,
+            }
+        )
+        forged_seq = copy.deepcopy(audit)
+        forged_seq["results"][0]["sequence"] = forged_seq["results"][0]["sequence"] + 1
+        cases.append(
+            {
+                "name": "audit-forged-sequence",
+                "schema": "clinicalAuditListSchema",
+                "data": forged_seq,
+                "identity": me,
+                "rejects": True,
+            }
+        )
         result = subprocess.run(
             [NODE, "frontend/check-clinical-contract.cjs"],
             cwd=settings.BASE_DIR,
@@ -320,7 +353,7 @@ class ClinicalFrontendTests(TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout or result.stderr)
-        self.assertEqual(json.loads(result.stdout)["checked"], 26)
+        self.assertEqual(json.loads(result.stdout)["checked"], 29)
 
     def test_real_governance_dashboard_response_matches_typescript_and_rejects_forgery(self):
         with override_settings(CLINICAL_SANDBOX_ENABLED=False):

@@ -144,10 +144,11 @@
         "clinical.tests.test_api.ClinicalAPITests.test_stale_or_coerced_context_cannot_create_review",
         "clinical.tests.test_api.ClinicalAPITests.test_stored_input_tampering_fails_closed",
         "clinical.tests.test_workflow.TraceableWorkflowTests.test_correction_is_immutable_retains_history_and_invalidates_review_and_exports",
-        "clinical.tests.test_workflow.TraceableWorkflowTests.test_persisted_exports_and_coordinator_reviews_are_append_only_and_tamper_checked"
+        "clinical.tests.test_workflow.TraceableWorkflowTests.test_persisted_exports_and_coordinator_reviews_are_append_only_and_tamper_checked",
+        "clinical.tests.test_c6_operations.C6OperationsTests.test_audit_hash_chain_triggers_tamper_detection_and_cli_verifier"
       ],
       "software_control_status": "verified_in_code",
-      "residual_risk": "Database superusers can bypass ORM save() hooks; external WORM audit archiving is not deployed.",
+      "residual_risk": "ClinicalAuditEvent enforces per-organization SHA-256 hash chaining and DB-level immutability triggers (UPDATE/DELETE on PostgreSQL, UPDATE on SQLite); a compromised DB superuser can still drop triggers locally, so external WORM log archival remains an external operational control.",
       "open_external_gate": "Production database least-privilege hardening and external tamper-evident log archival."
     },
     {

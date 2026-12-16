@@ -343,7 +343,7 @@ class ClinicalAuditListView(ClinicalAPIView):
             {
                 "results": [
                     audit_event_data(row)
-                    for row in rows.order_by("-created_at", "-id")[offset : offset + limit]
+                    for row in rows.order_by("-sequence")[offset : offset + limit]
                 ],
                 "total": rows.count(),
                 "offset": offset,

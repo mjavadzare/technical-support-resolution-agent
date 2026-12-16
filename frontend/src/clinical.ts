@@ -525,7 +525,7 @@ el.loadAudit.onclick = () => {
   void (async () => {
     try {
       const value = await api("audit/?offset=0&limit=25", clinicalAuditListSchema, "audit");
-      verifyAuditList(value, idNow);
+      await verifyAuditList(value, idNow);
       if (captured !== epoch) return;
       faults.delete("audit"); auditData = value; renderAudit();
     } catch (error) { if (captured === epoch) { faults.add("audit"); handle(error); } }
