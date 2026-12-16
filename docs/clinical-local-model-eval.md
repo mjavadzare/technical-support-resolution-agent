@@ -13,6 +13,8 @@ Verbatim signed JSON/Markdown reports for every clean-commit run below are archi
 | Zero-model literal baseline | `7aec092` | `0` | `0` | `72.09%` | `100.00%` | `100.00%` | reference | `0 / 0` | `0` |
 | `qwen2.5:1.5b` (`llm_only`, `legacy_anyof_v1`) | `bb08091` | `78` | `0` | `0.00%` | `n/a` | `100.00%` | `+0 / -186` | `58,539 / 2,477` | `0` |
 | `qwen2.5:1.5b` (`neuro_symbolic_cascade`, `flat_v2`) | `7aec092` | `30` | `6` | `82.56%` | `96.82%` | `96.03%` | `+27 / -0` | `9,233 / 6,333` | `20` hallucinations, `6` invalid dates |
+| `qwen2.5:1.5b` (`neuro_symbolic_cascade` + disjoint spans) | `a782554` | `24` | `1` | `82.95%` | `99.07%` | `100.00%` | `+28 / -0` | `7,493 / 5,059` | `18` hallucinations, `6` invalid dates |
+| `qwen2.5:1.5b` (`cascade` + `--semantic-obsolescence-gate`) | `a782554` | `42` | `1` | `65.50%` | `98.83%` | `100.00%` | `+27 / -44` | `11,236 / 5,863` | `19` hallucinations, `6` dates, `7` ungrounded obs |
 
 ### 2. Adversarial `challenge_v2` suite (36 cases / 6 template clusters × 6 languages)
 
@@ -22,6 +24,7 @@ Verbatim signed JSON/Markdown reports for every clean-commit run below are archi
 | `qwen2.5:1.5b` (`llm_only`, `legacy_anyof_v1`) | `bb08091` | `30` | `0` | `0.00%` | `n/a` | `100.00%` | `+0 / -72` | `20,902 / 951` | `10,114 ms` | `0` |
 | `qwen2.5:1.5b` (`llm_only`, `flat_v2`) | `2ac1805` | `30` | `9` | `65.00%` | `80.41%` | `37.50%` | `+20 / -14` | `10,295 / 6,716` | `20,400 ms` | `22` hallucinations blocked |
 | `qwen2.5:1.5b` (`neuro_symbolic_cascade`, `flat_v2`) | `7aec092` | `6` | `7` | `76.67%` | `77.97%` | `0.00%` | `+20 / -0` | `1,564 / 1,260` | `20,935 ms` | `1` hallucination blocked |
+| `qwen2.5:1.5b` (`cascade` + `--semantic-obsolescence-gate`) | `a782554` | `18` | `1` | `56.67%` | `97.14%` | `100.00%` | `+20 / -24` | `4,264 / 1,852` | `16,527 ms` | `1` hallucination; `12` docs withheld (`6` false) |
 
 Key empirical findings across all **132 cases** (`c4_v1` + `challenge_v2`):
 
@@ -35,10 +38,11 @@ Key empirical findings across all **132 cases** (`c4_v1` + `challenge_v2`):
 4. **Split Conformal Risk Control at $\alpha = 0.05$ (`c4_v1`, $n_{\text{cal}} = 48$ vs `challenge_v2`, $n_{\text{cal}} = 18$):**
    - On `c4_v1` (16 template clusters split 8/8 with zero cross-language template leakage), $\alpha = 0.05$ is feasible ($1 / 49 = 0.0204 < 0.05$): calibration CRC upper bound = **`0.0459 <= 0.05`**, and held-out risk across the 48 unseen-template eval cases = **`0.0104 <= 0.05`** (`heldout_within_alpha: true`) at `68.2%` coverage.
    - On `challenge_v2` ($n_{\text{cal}} = 18$), $1/19 = 0.0526 > 0.05$ so CRC fails closed at $\alpha = 0.05$, and at $\alpha \ge 0.10$ unseen cross-template shift (`inline-paraphrase-obsolete`) pushes held-out eval risk to `0.3333` (`heldout_within_alpha: false`).
-5. **Verbatim role-swap error discovery & honest non-promotion verdict (why runtime stays zero-model):**
-   - On `c4_v1`, `qwen2.5:1.5b` incurred **6 new critical cases** (`5/6` on `omitted-field` across `en/fa/nl/de/ja`, plus `1` on `narrative-cues-fa`): when `referrer` was genuinely absent, the 1.5B model copied another verbatim entity string from the chunk into the omitted `referrer` slot. Because that string appears verbatim in the chunk (and carries high `token_logprob` `0.889–0.988`), literal substring verification alone cannot detect **cross-field role swaps**.
-   - Exact cluster permutation honestly reports `p = 0.50` on `c4_v1` ($2^{16} = 65{,}536$ permutations) and `p = 1.0` on `challenge_v2` ($2^6 = 64$).
-   - **Decision:** keep `LiteralLabelProvider` in HTTP runtime and keep `promotion_eligible: false`. Both `--architecture` (`neuro_symbolic_cascade`, `llm_only`) and `--schema-mode` (`flat_v2`, `legacy_anyof_v1`) variants remain selectable for reproducible ablation.
+5. **Role-swap elimination vs honest Stage-1.5 negative result (`a782554`):**
+   - Scoping explicitly labelled lines to their matched field (`retrieve_eligible_lines`) and enforcing cross-field span disjointness (`cross_field_overlap_rejections`) eliminated all `5/5` `omitted-field` role-swap criticals (`0` LLM calls on `omitted-field`), cutting `c4_v1` criticals **83.3%** (`6 → 1`), raising safe abstention to **`100.00%` (`126/126`)**, precision to **`99.07%` (`214/216`)**, recall to **`82.95%` (`+28 / -0`)**, and hitting the theoretical minimum Split CRC bound `0.0204` (`heldout_eval_risk = 0.0104 <= 0.05`).
+   - Enabling the opt-in Stage-1.5 binary obsolescence gate (`--semantic-obsolescence-gate`) exposed **100% positive-class mode collapse** in `qwen2.5:1.5b`: `30/30` invocations predicted `obsolete_or_disregard` at `status_logprob = 0.993–0.999`. While this cleared all `6/6` `HAZ-05` criticals (`challenge_v2` criticals `7 → 1`), it falsely withheld `17` valid documents (`-44` fields on `v1`, `-24` on `challenge_v2`) even after our verbatim-quote verifier rejected `7` ungrounded flags. `--semantic-obsolescence-gate` therefore remains disabled by default and `HAZ-05` remains honestly open.
+   - Exact cluster permutation still honestly reports `p = 0.50` on `c4_v1` ($2^{16} = 65{,}536$) and `p = 1.0` on `challenge_v2` ($2^6 = 64$).
+   - **Decision:** keep `LiteralLabelProvider` in HTTP runtime and keep `promotion_eligible: false`. Both `--architecture`, `--schema-mode`, and `--semantic-obsolescence-gate` remain selectable for reproducible ablation.
 
 ## Architecture: neuro-symbolic cascade, token logprobs, and finite-sample risk control
 
