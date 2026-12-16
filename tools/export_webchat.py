@@ -4,6 +4,7 @@ import fnmatch
 import hashlib
 import io
 import json
+import shutil
 import subprocess
 import tarfile
 import zipfile
@@ -24,7 +25,8 @@ BLOCKED_NAMES = (
 
 
 def git(*args: str) -> bytes:
-    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+    git_bin = shutil.which("git") or "git"
+    return subprocess.check_output([git_bin, "-C", str(ROOT), *args])  # noqa: S603  # fixed args
 
 
 def export() -> Path:
@@ -51,7 +53,8 @@ def export() -> Path:
                 omitted.append({"path": member.name, "reason": "support holdout boundary"})
                 continue
             stream = archive.extractfile(member)
-            assert stream is not None
+            if stream is None:
+                raise SystemExit(f"Export refused: unreadable archive member {member.name}")
             files[member.name] = stream.read()
 
     manifest = {

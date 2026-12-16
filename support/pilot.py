@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 
 from django.conf import settings
@@ -19,12 +20,13 @@ from support.models import Feedback, Job, ModelCall, SelfPilotSession, Ticket, V
 def source_revision():
     if re.fullmatch(r"[a-f0-9]{40}", settings.RELEASE_ID):
         return settings.RELEASE_ID
+    git_bin = shutil.which("git") or "git"
     try:
-        dirty = subprocess.check_output(
-            ["git", "status", "--porcelain"], cwd=settings.BASE_DIR, text=True
+        dirty = subprocess.check_output(  # noqa: S603  # resolved git binary, fixed args
+            [git_bin, "status", "--porcelain"], cwd=settings.BASE_DIR, text=True
         )
-        revision = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=settings.BASE_DIR, text=True
+        revision = subprocess.check_output(  # noqa: S603  # resolved git binary, fixed args
+            [git_bin, "rev-parse", "HEAD"], cwd=settings.BASE_DIR, text=True
         ).strip()
     except (OSError, subprocess.SubprocessError):
         raise CommandError(

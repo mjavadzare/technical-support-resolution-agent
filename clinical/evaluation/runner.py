@@ -3,6 +3,7 @@
 import copy
 import json
 import re
+import shutil
 import subprocess
 from contextlib import ExitStack
 from pathlib import Path
@@ -16,9 +17,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def source_identity(allow_dirty=False):
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    git_bin = shutil.which("git") or "git"
+    revision = subprocess.check_output(  # noqa: S603  # resolved git binary, fixed args
+        [git_bin, "rev-parse", "HEAD"], cwd=ROOT, text=True
+    ).strip()
     dirty = bool(
-        subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()
+        subprocess.check_output(  # noqa: S603  # resolved git binary, fixed args
+            [git_bin, "status", "--porcelain"], cwd=ROOT, text=True
+        ).strip()
     )
     require(
         bool(re.fullmatch("[a-f0-9]{40}", revision)) and (not dirty or allow_dirty),

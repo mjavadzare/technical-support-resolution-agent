@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import re
+import secrets
 import uuid
 from functools import lru_cache
 from pathlib import Path
@@ -176,7 +177,10 @@ def map_export_to_fhir_r4(export_body, *, recorded):
         doc_sha256 = input_digest(doc)
         doc_full_url = _deterministic_urn(f"{export_sha256}:doc:{index}:{doc['document_id']}")
         raw_text = doc["text"].encode("utf-8")
-        sha1_b64 = base64.b64encode(hashlib.sha1(raw_text).digest()).decode("ascii")
+        # HL7 FHIR R4 Attachment.hash mandates SHA-1; bundle integrity uses SHA-256.
+        sha1_b64 = base64.b64encode(hashlib.sha1(raw_text, usedforsecurity=False).digest()).decode(
+            "ascii"
+        )
         data_b64 = base64.b64encode(raw_text).decode("ascii")
         resource = {
             "resourceType": "DocumentReference",
@@ -433,7 +437,9 @@ def validate_fhir_r4_bundle(bundle, *, expected_export_body=None):
             decoded_text = decoded_bytes.decode("utf-8")
         except (ValueError, UnicodeDecodeError) as exc:
             raise FhirContractError("Invalid base64 UTF-8 attachment payload.") from exc
-        expected_hash = base64.b64encode(hashlib.sha1(decoded_bytes).digest()).decode("ascii")
+        expected_hash = base64.b64encode(
+            hashlib.sha1(decoded_bytes, usedforsecurity=False).digest()
+        ).decode("ascii")
         _require(
             len(decoded_bytes) == attachment["size"] and attachment["hash"] == expected_hash,
             "Attachment size or SHA-1 digest mismatch.",
@@ -749,19 +755,29 @@ def run_offline_contract_check():
             )
         return httpx.Response(404)
 
+    ephemeral_token = secrets.token_urlsafe(24)
     with httpx.Client(transport=httpx.MockTransport(handler)) as http_client:
         sandbox = FhirSandboxClient(
-            "http://127.0.0.1:8080/fhir", client=http_client, auth_token="mock-secret-never-logged"
+            "http://127.0.0.1:8080/fhir", client=http_client, auth_token=ephemeral_token
         )
         first = sandbox.deliver(sample, request_id=req_id)
         reconciled = sandbox.reconcile(sample, request_id=req_id)
 
-    assert first["status"] == "unknown_outcome"
-    assert first["retry_requires_reconciliation"] is True
-    assert reconciled["status"] == "reconciled_existing"
-    assert reconciled["duplicate_prevented"] is True
-    assert post_count == 1 and get_count == 1
-    assert "mock-secret-never-logged" not in json.dumps({"first": first, "reconciled": reconciled})
+    _require(first["status"] == "unknown_outcome", "Expected unknown_outcome on timeout.")
+    _require(
+        first["retry_requires_reconciliation"] is True,
+        "Expected retry_requires_reconciliation after timeout.",
+    )
+    _require(
+        reconciled["status"] == "reconciled_existing",
+        "Expected reconciled_existing on reconciliation.",
+    )
+    _require(reconciled["duplicate_prevented"] is True, "Expected duplicate_prevented.")
+    _require(post_count == 1 and get_count == 1, "Expected exactly 1 POST and 1 GET.")
+    _require(
+        ephemeral_token not in json.dumps({"first": first, "reconciled": reconciled}),
+        "Ephemeral auth token leaked into reconciliation output.",
+    )
     return {
         "fhir_version": FHIR_VERSION,
         "profile_version": PROFILE_VERSION,

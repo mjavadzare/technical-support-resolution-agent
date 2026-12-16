@@ -2,6 +2,7 @@ import hashlib
 import json
 import math
 import platform
+import shutil
 import statistics
 import subprocess
 import time
@@ -33,10 +34,16 @@ def implementation_digest():
 
 
 def source_metadata():
+    git_bin = shutil.which("git") or "git"
+
     def git(*args):
         try:
-            result = subprocess.run(
-                ["git", *args], cwd=settings.BASE_DIR, capture_output=True, text=True, check=False
+            result = subprocess.run(  # noqa: S603  # resolved git binary, fixed repo queries
+                [git_bin, *args],
+                cwd=settings.BASE_DIR,
+                capture_output=True,
+                text=True,
+                check=False,
             )
         except OSError:
             return None

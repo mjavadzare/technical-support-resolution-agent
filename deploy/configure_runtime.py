@@ -2,16 +2,22 @@
 
 import re
 import secrets
+import shutil
 import subprocess
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-status = subprocess.check_output(["git", "status", "--porcelain"], cwd=root, text=True)
+git_bin = shutil.which("git") or "git"
+status = subprocess.check_output(  # noqa: S603  # resolved git binary, fixed args
+    [git_bin, "status", "--porcelain"], cwd=root, text=True
+)
 if status.strip():
     raise SystemExit(
         "Commit or set aside checkout changes before creating a release configuration."
     )
-revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+revision = subprocess.check_output(  # noqa: S603  # resolved git binary, fixed args
+    [git_bin, "rev-parse", "HEAD"], cwd=root, text=True
+).strip()
 if not re.fullmatch(r"[a-f0-9]{40}", revision):
     raise SystemExit("A full Git revision is required.")
 values = {

@@ -16,6 +16,7 @@ import copy
 import hmac
 import json
 import os
+import secrets
 import socket
 import threading
 import time
@@ -628,7 +629,7 @@ def run_live_loopback_drill():
         lang: map_export_to_fhir_r4(exports[lang], recorded="2026-12-15T00:00:00Z")
         for lang in languages
     }
-    ephemeral_secret = "loopback-sandbox-bearer-never-logged"
+    ephemeral_secret = secrets.token_urlsafe(24)
     checks = []
 
     def require_check(name, condition):

@@ -5,6 +5,7 @@ import io
 import json
 import platform
 import re
+import shutil
 import subprocess
 import uuid
 from pathlib import Path
@@ -24,13 +25,14 @@ from support.pilot import shareable_report
 
 
 def source_identity(allow_dirty):
+    git_bin = shutil.which("git") or "git"
     try:
-        revision = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=settings.BASE_DIR, text=True
+        revision = subprocess.check_output(  # noqa: S603  # resolved git binary, fixed args
+            [git_bin, "rev-parse", "HEAD"], cwd=settings.BASE_DIR, text=True
         ).strip()
         dirty = bool(
-            subprocess.check_output(
-                ["git", "status", "--porcelain"], cwd=settings.BASE_DIR, text=True
+            subprocess.check_output(  # noqa: S603  # resolved git binary, fixed args
+                [git_bin, "status", "--porcelain"], cwd=settings.BASE_DIR, text=True
             ).strip()
         )
     except (OSError, subprocess.SubprocessError):

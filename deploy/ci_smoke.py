@@ -24,7 +24,9 @@ report = {"release": values["RELEASE_ID"], "model_requests": 0, "checks": []}
 
 
 def compose(*arguments):
-    result = subprocess.run([*COMPOSE, *arguments], capture_output=True, text=True, check=False)
+    result = subprocess.run(  # noqa: S603  # fixed docker compose CLI invocation
+        [*COMPOSE, *arguments], capture_output=True, text=True, check=False
+    )
     if result.returncode:
         # Do not echo command/output: provisioning and database commands can contain secrets.
         raise RuntimeError("Container command failed; inspect private service state.")
@@ -69,11 +71,15 @@ opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(c
 
 
 def request(path, *, token=None, data=None, headers=None, method=None, http=False):
+    if not path.startswith("/"):
+        raise ValueError("Request path must start with '/'.")
     request_headers = dict(headers or {})
     if token:
         request_headers["Authorization"] = "Token " + token
     base = "http://localhost:8080" if http else "https://localhost:8443"
-    req = urllib.request.Request(base + path, data=data, headers=request_headers, method=method)
+    req = urllib.request.Request(  # noqa: S310  # fixed localhost http/https base
+        base + path, data=data, headers=request_headers, method=method
+    )
     try:
         response = opener.open(req, timeout=10)
     except urllib.error.HTTPError as error:
@@ -215,7 +221,15 @@ def provision(username, organization):
 
 token = provision("ci-operator", "ci-primary")
 other_token = provision("ci-other", "ci-other")
-check(request("/api/operator/me/", token=token)[0] == 200, "provisioned operator authenticated")
+op_status, op_headers, _ = request("/api/operator/me/", token=token)
+check(
+    op_status == 200
+    and bool(op_headers.get("X-Request-ID"))
+    and op_headers.get("X-Content-Type-Options") == "nosniff"
+    and op_headers.get("Referrer-Policy") == "no-referrer"
+    and "no-store" in op_headers.get("Cache-Control", ""),
+    "provisioned operator authenticated with security and correlation headers",
+)
 boundary = "resolve-ci-upload"
 csv = "record_id,category,amount\nr-001,books,20.00\nr-002,tools,10.00\n"
 body = (
@@ -443,7 +457,7 @@ proof = compose(
 check(proof == "verified", "restored report verified without stale health rows")
 check(before["counts"]["support.ModelCall"] == 0, "zero persisted model calls")
 # The guarded restore refuses an active database name before making any change.
-refused = subprocess.run(
+refused = subprocess.run(  # noqa: S603  # fixed docker compose restore check
     [
         *COMPOSE,
         "run",
@@ -469,7 +483,7 @@ compose(
     "sh",
     directory,
 )
-corrupt = subprocess.run(
+corrupt = subprocess.run(  # noqa: S603  # fixed docker compose corruption check
     [
         *COMPOSE,
         "run",

@@ -51,6 +51,7 @@ jobs:
         with:
           node-version: "24"
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --audit-level=high
       - run: npm run check:build
       - run: npm test
       - run: python manage.py check
@@ -181,6 +182,27 @@ jobs:
           path: artifacts/ci-context
           if-no-files-found: ignore
           retention-days: 14
+
+  security-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -r requirements.txt pip-audit
+      - name: Run Ruff Bandit SAST across all Python sources
+        run: ruff check --select S .
+      - name: Audit pinned Python dependencies for known advisories
+        run: pip-audit -r requirements.txt --progress-spinner off
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Audit frontend dependencies for high/critical advisories
+        run: npm audit --audit-level=high
 
   compose-smoke:
     runs-on: ubuntu-latest

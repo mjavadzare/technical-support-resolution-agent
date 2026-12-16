@@ -1254,7 +1254,7 @@ def bootstrap_template_deltas(baseline_records, model_records, *, iterations=100
     templates = sorted(by_template)
     if len(templates) < 2:
         return None
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311  # deterministic statistical bootstrap PRNG
     recall_deltas = []
     critical_deltas = []
     for _ in range(iterations):
@@ -1614,9 +1614,13 @@ def run_mocked_verification(
             return {field: {"value": None, "chunk_id": None, "confidence": 0.0} for field in FIELDS}
         return {field: None for field in FIELDS}
 
+    def _check(condition, message):
+        if not condition:
+            raise AssertionError(message)
+
     def mock_handler(request):
         req = strict_json(request.content)
-        assert req.get("logprobs") is True
+        _check(req.get("logprobs") is True, "Mock request must enable logprobs.")
         user_payload = strict_json(req["messages"][1]["content"])
         if "unlabelled_lines" in user_payload:
             lines = user_payload["unlabelled_lines"]
@@ -1650,7 +1654,10 @@ def run_mocked_verification(
                         "top_logprobs": [{"token": ch, "logprob": lp_val}],
                     }
                 )
-            assert sum(len(e["bytes"]) for e in entries) == len(encoded)
+            _check(
+                sum(len(e["bytes"]) for e in entries) == len(encoded),
+                "Synthetic byte alignment mismatch.",
+            )
             return httpx.Response(
                 200,
                 json={
@@ -1664,7 +1671,10 @@ def run_mocked_verification(
 
         chunks = user_payload["untrusted_chunks"]
         if schema_mode == "flat_v2":
-            assert all(set(ch) == {"chunk_id", "text"} for ch in chunks)
+            _check(
+                all(set(ch) == {"chunk_id", "text"} for ch in chunks),
+                "flat_v2 chunks must contain only chunk_id and text.",
+            )
         case = case_by_chunk[chunks[0]["chunk_id"]]
         proposal = empty_proposal()
         field_lps = {}
@@ -1739,35 +1749,78 @@ def run_mocked_verification(
             evaluation_mode="mocked_verification",
         )
 
-    assert suite_result["baseline"]["critical_cases"] == 6
-    assert suite_result["paired_comparison"]["gained_supported_fields"] == 23
-    assert suite_result["paired_comparison"]["lost_supported_fields"] == 0
-    assert suite_result["verifier_telemetry"].get("hallucination_rejections") == 1
-    assert suite_result["cluster_bootstrap"] is not None
-    assert suite_result["exact_cluster_permutation"]["template_clusters"] == 6
-    assert suite_result["exact_cluster_permutation"]["recall_delta_test"]["exact"] is True
-    assert suite_result["calibration"]["neural_only_token_logprob"]["evaluated_proposals"] > 0
-    assert (
-        suite_result["calibration"]["neural_only_token_logprob"]["degenerate_constant_confidence"]
-        is False
+    _check(suite_result["baseline"]["critical_cases"] == 6, "Expected 6 baseline critical cases.")
+    _check(
+        suite_result["paired_comparison"]["gained_supported_fields"] == 23,
+        "Expected 23 gained supported fields.",
     )
-    assert suite_result["conformal_risk_control"]["token_logprob"] is not None
+    _check(
+        suite_result["paired_comparison"]["lost_supported_fields"] == 0,
+        "Expected 0 lost supported fields.",
+    )
+    _check(
+        suite_result["verifier_telemetry"].get("hallucination_rejections") == 1,
+        "Expected 1 blocked hallucination.",
+    )
+    _check(suite_result["cluster_bootstrap"] is not None, "Expected cluster bootstrap output.")
+    _check(
+        suite_result["exact_cluster_permutation"]["template_clusters"] == 6,
+        "Expected 6 template clusters.",
+    )
+    _check(
+        suite_result["exact_cluster_permutation"]["recall_delta_test"]["exact"] is True,
+        "Expected exact 2^G cluster randomization.",
+    )
+    _check(
+        suite_result["calibration"]["neural_only_token_logprob"]["evaluated_proposals"] > 0,
+        "Expected evaluated neural logprob proposals.",
+    )
+    _check(
+        suite_result["calibration"]["neural_only_token_logprob"]["degenerate_constant_confidence"]
+        is False,
+        "Neural token_logprob must not be degenerate constant.",
+    )
+    _check(
+        suite_result["conformal_risk_control"]["token_logprob"] is not None,
+        "Expected Split CRC token_logprob output.",
+    )
     if architecture == "llm_only":
-        assert suite_result["local_model"]["critical_cases"] == 0
-        assert suite_result["paired_comparison"]["resolved_critical_cases"] == 6
-        assert suite_result["cascade_stats"]["model_calls_total"] == 30
+        _check(suite_result["local_model"]["critical_cases"] == 0, "Expected 0 critical cases.")
+        _check(
+            suite_result["paired_comparison"]["resolved_critical_cases"] == 6,
+            "Expected 6 resolved critical cases.",
+        )
+        _check(suite_result["cascade_stats"]["model_calls_total"] == 30, "Expected 30 model calls.")
     elif semantic_obsolescence_gate:
-        assert suite_result["local_model"]["critical_cases"] == 0
-        assert suite_result["paired_comparison"]["resolved_critical_cases"] == 6
-        assert suite_result["verifier_telemetry"].get("stage15_obsolescence_gate_invoked") == 12
-        assert suite_result["verifier_telemetry"].get("stage15_documents_withheld") == 6
-        assert suite_result["cascade_stats"]["model_calls_total"] == 18
-        assert suite_result["cascade_stats"]["symbolic_short_circuits"] == 12
+        _check(suite_result["local_model"]["critical_cases"] == 0, "Expected 0 critical cases.")
+        _check(
+            suite_result["paired_comparison"]["resolved_critical_cases"] == 6,
+            "Expected 6 resolved critical cases.",
+        )
+        _check(
+            suite_result["verifier_telemetry"].get("stage15_obsolescence_gate_invoked") == 12,
+            "Expected 12 Stage-1.5 gate invocations.",
+        )
+        _check(
+            suite_result["verifier_telemetry"].get("stage15_documents_withheld") == 6,
+            "Expected 6 Stage-1.5 withheld documents.",
+        )
+        _check(suite_result["cascade_stats"]["model_calls_total"] == 18, "Expected 18 model calls.")
+        _check(
+            suite_result["cascade_stats"]["symbolic_short_circuits"] == 12,
+            "Expected 12 symbolic short-circuits.",
+        )
     else:
-        assert suite_result["local_model"]["critical_cases"] == 6
-        assert suite_result["paired_comparison"]["new_critical_cases"] == 0
-        assert suite_result["cascade_stats"]["model_calls_total"] == 6
-        assert suite_result["cascade_stats"]["symbolic_short_circuits"] == 24
+        _check(suite_result["local_model"]["critical_cases"] == 6, "Expected 6 critical cases.")
+        _check(
+            suite_result["paired_comparison"]["new_critical_cases"] == 0,
+            "Expected 0 new critical cases.",
+        )
+        _check(suite_result["cascade_stats"]["model_calls_total"] == 6, "Expected 6 model calls.")
+        _check(
+            suite_result["cascade_stats"]["symbolic_short_circuits"] == 24,
+            "Expected 24 symbolic short-circuits.",
+        )
     return {
         "report_version": REPORT_VERSION,
         "evaluation_mode": "mocked_verification",

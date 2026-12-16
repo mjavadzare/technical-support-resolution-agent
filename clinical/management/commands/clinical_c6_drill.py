@@ -2,6 +2,7 @@
 
 import io
 import json
+import secrets
 import tempfile
 from contextlib import ExitStack
 from pathlib import Path
@@ -158,7 +159,7 @@ def run_c6_operational_drill():
         stored = {}
         post_calls = 0
         get_calls = 0
-        sandbox_secret = "drill-sandbox-bearer-never-logged"
+        sandbox_secret = secrets.token_urlsafe(24)
 
         def handler(request):
             nonlocal post_calls, get_calls

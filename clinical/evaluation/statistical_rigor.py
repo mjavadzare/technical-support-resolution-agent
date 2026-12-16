@@ -27,7 +27,7 @@ def _exact_sign_flip_pvalue(deltas):
     observed = abs(sum(deltas))
     if g_count > 16:
         # Deterministic Monte Carlo fallback only if G > 16 (2^16 = 65,536 is exact & fast).
-        rng = random.Random(20261215)
+        rng = random.Random(20261215)  # noqa: S311  # deterministic statistical randomization
         iters = 20_000
         extreme = 0
         for _ in range(iters):
@@ -249,7 +249,7 @@ def conformal_risk_control(
         return None
 
     shuffled = list(templates)
-    random.Random(seed).shuffle(shuffled)
+    random.Random(seed).shuffle(shuffled)  # noqa: S311  # deterministic split randomization
     split_idx = len(shuffled) // 2
     cal_templates = sorted(shuffled[:split_idx])
     eval_templates = sorted(shuffled[split_idx:])
