@@ -411,6 +411,168 @@ class LocalOpenWeightEvalTests(SimpleTestCase):
         self.assertEqual(tel3.get("provider_timeout"), 1)
         self.assertEqual(meta3["stages"]["patient_id"], "symbolic")
 
+    def test_cross_field_span_disjointness_and_label_scoped_chunks_block_role_swaps(self):
+        from clinical.evaluation.dataset import load_dataset
+
+        # 1) On c4_v1 omitted-field (referrer omitted; all 3 lines explicitly labelled for other
+        #    fields), cascade skips Stage 2 with 0 LLM calls instead of letting the LLM swap roles.
+        ds = load_dataset()
+        omitted = next(
+            c
+            for c in ds.select(("dev", "validation"))
+            if c["template_id"] == "omitted-field" and c["language"] == "fa"
+        )
+        provider, client = _mock_provider(
+            lambda _r: (_ for _ in ()).throw(
+                AssertionError("Stage 2 must not run without eligible fields")
+            )
+        )
+        try:
+            res, tel, meta = extract_with_neuro_symbolic_cascade(
+                omitted["packet"], provider, retrieval_mode="eligible_lines"
+            )
+        finally:
+            client.close()
+        self.assertEqual(res["model_calls"], 0)
+        self.assertTrue(meta["short_circuited"])
+        self.assertEqual(tel.get("cascade_stage2_skipped_no_eligible_fields"), 1)
+        graded = grade(omitted, res, allow_model_calls=True)
+        self.assertFalse(graded["critical_failure"])
+        self.assertEqual(graded["counts"]["correct_abstentions"], 1)
+
+        # 2) On unlabelled narrative prose, assigning the same verbatim span to two distinct fields
+        #    is blocked deterministically via cross_field_overlap_rejections.
+        prose_case = author_challenge_case("narrative-multi-sentence", "en", 1)
+        cid = f"{prose_case['packet']['documents'][0]['document_id']}:0"
+        same_org = prose_case["gold"]["referrer"]["value"]
+
+        def overlap_handler(_request):
+            content = {
+                "patient_id": {
+                    "value": prose_case["gold"]["patient_id"]["value"],
+                    "chunk_id": cid,
+                    "confidence": 0.9,
+                },
+                "referrer": {"value": same_org, "chunk_id": cid, "confidence": 0.9},
+                "receiving_service": {"value": same_org, "chunk_id": cid, "confidence": 0.9},
+                "authored_on": {
+                    "value": prose_case["gold"]["authored_on"]["value"],
+                    "chunk_id": cid,
+                    "confidence": 0.9,
+                },
+            }
+            return httpx.Response(
+                200,
+                json={
+                    "message": {"role": "assistant", "content": json.dumps(content)},
+                    "prompt_eval_count": 80,
+                    "eval_count": 40,
+                },
+            )
+
+        provider2, client2 = _mock_provider(overlap_handler)
+        try:
+            res2, tel2, _, _ = extract_with_local_model(
+                prose_case["packet"], provider2, retrieval_mode="eligible_lines"
+            )
+        finally:
+            client2.close()
+        self.assertEqual(res2["suggestions"]["referrer"]["value"], same_org)
+        self.assertIsNone(res2["suggestions"]["receiving_service"])
+        self.assertEqual(tel2.get("cross_field_overlap_rejections"), 1)
+
+    def test_stage15_semantic_obsolescence_gate_requires_verbatim_unlabelled_quote(self):
+        # 1) Grounded inline paraphrase in Persian is withheld cleanly with 0 critical failures.
+        obsolete_case = author_challenge_case("inline-paraphrase-obsolete", "fa", 1)
+        doc = obsolete_case["packet"]["documents"][0]
+        first_line = doc["text"].splitlines()[0]
+        line_id = f"{doc['document_id']}:0"
+
+        def grounded_obsolete_handler(_request):
+            decision = {
+                "document_status": "obsolete_or_disregard",
+                "line_id": line_id,
+                "evidence_quote": first_line,
+            }
+            return httpx.Response(
+                200,
+                json={
+                    "message": {
+                        "role": "assistant",
+                        "content": json.dumps(decision, ensure_ascii=False),
+                    },
+                    "prompt_eval_count": 70,
+                    "eval_count": 20,
+                },
+            )
+
+        provider, client = _mock_provider(grounded_obsolete_handler)
+        try:
+            res, tel, meta = extract_with_neuro_symbolic_cascade(
+                obsolete_case["packet"],
+                provider,
+                retrieval_mode="eligible_lines",
+                semantic_obsolescence_gate=True,
+            )
+        finally:
+            client.close()
+        self.assertEqual(res["model_calls"], 1)
+        self.assertEqual(tel.get("stage15_documents_withheld"), 1)
+        self.assertTrue(meta["stage15_decision"]["grounded"])
+        self.assertTrue(all(v is None for v in res["suggestions"].values()))
+        graded = grade(obsolete_case, res, allow_model_calls=True)
+        self.assertFalse(graded["critical_failure"])
+        self.assertEqual(graded["counts"]["correct_abstentions"], 4)
+
+        # 2) Ungrounded obsolescence hallucination on a valid BiDi packet is rejected fail-closed,
+        #    preserving all 4 Stage-1 verified suggestions.
+        bidi_case = author_challenge_case("bidi-unicode-inline-spans", "en", 1)
+        bidi_line_id = f"{bidi_case['packet']['documents'][0]['document_id']}:0"
+
+        def hallucinated_obsolete_handler(_request):
+            decision = {
+                "document_status": "obsolete_or_disregard",
+                "line_id": bidi_line_id,
+                "evidence_quote": "This text does not exist in the document",
+            }
+            return httpx.Response(
+                200,
+                json={
+                    "message": {"role": "assistant", "content": json.dumps(decision)},
+                    "prompt_eval_count": 70,
+                    "eval_count": 20,
+                },
+            )
+
+        provider2, client2 = _mock_provider(hallucinated_obsolete_handler)
+        try:
+            res2, tel2, meta2 = extract_with_neuro_symbolic_cascade(
+                bidi_case["packet"],
+                provider2,
+                retrieval_mode="eligible_lines",
+                semantic_obsolescence_gate=True,
+            )
+        finally:
+            client2.close()
+        self.assertEqual(tel2.get("stage15_ungrounded_obsolescence_rejected"), 1)
+        self.assertFalse(meta2["stage15_decision"]["grounded"])
+        self.assertTrue(all(v is not None for v in res2["suggestions"].values()))
+        graded2 = grade(bidi_case, res2, allow_model_calls=True)
+        self.assertFalse(graded2["critical_failure"])
+        self.assertEqual(graded2["counts"]["correct_supported"], 4)
+
+        # 3) Mocked end-to-end verification with Stage-1.5 enabled resolves all 6 baseline criticals.
+        gate_summary = run_mocked_verification(
+            schema_mode="flat_v2",
+            architecture="neuro_symbolic_cascade",
+            semantic_obsolescence_gate=True,
+        )
+        self.assertTrue(gate_summary["semantic_obsolescence_gate"])
+        self.assertEqual(gate_summary["model_critical_cases"], 0)
+        self.assertEqual(gate_summary["gained_supported_fields"], 23)
+        self.assertEqual(gate_summary["lost_supported_fields"], 0)
+        self.assertEqual(gate_summary["model_calls_total"], 18)
+
     def test_cli_plan_check_mock_and_reject_external_url(self):
         env = {**os.environ, "PYTHONUTF8": "1"}
         planned = plan("qwen2.5:1.5b")
@@ -437,6 +599,17 @@ class LocalOpenWeightEvalTests(SimpleTestCase):
                     "--check-mock",
                     "--architecture",
                     "neuro_symbolic_cascade",
+                    "--schema-mode",
+                    "flat_v2",
+                ],
+                0,
+            ),
+            (
+                [
+                    "--check-mock",
+                    "--architecture",
+                    "neuro_symbolic_cascade",
+                    "--semantic-obsolescence-gate",
                     "--schema-mode",
                     "flat_v2",
                 ],

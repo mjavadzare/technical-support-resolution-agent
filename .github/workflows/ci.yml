@@ -94,6 +94,7 @@ jobs:
         run: |
           python -m clinical.evaluation.local_model_eval --plan --model qwen2.5:1.5b
           python -m clinical.evaluation.local_model_eval --check-mock --architecture neuro_symbolic_cascade --schema-mode flat_v2
+          python -m clinical.evaluation.local_model_eval --check-mock --architecture neuro_symbolic_cascade --semantic-obsolescence-gate --schema-mode flat_v2
           python -m clinical.evaluation.local_model_eval --check-mock --architecture llm_only --schema-mode flat_v2
           python -m clinical.evaluation.local_model_eval --check-mock --architecture llm_only --schema-mode legacy_anyof_v1
       - name: Evaluate the rules baseline without consuming holdout
