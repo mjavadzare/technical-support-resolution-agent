@@ -181,7 +181,8 @@ class LocalOpenWeightEvalTests(SimpleTestCase):
         self.assertAlmostEqual(curve[1]["selective_risk"], 0.0)
         self.assertIsNone(curve[2]["selective_precision"])
 
-        summary = run_mocked_verification()
+        summary = run_mocked_verification(schema_mode="flat_v2")
+        self.assertEqual(summary["schema_mode"], "flat_v2")
         self.assertEqual(summary["cases"], 36)
         self.assertEqual(summary["baseline_critical_cases"], 6)
         self.assertEqual(summary["model_critical_cases"], 0)
@@ -191,15 +192,73 @@ class LocalOpenWeightEvalTests(SimpleTestCase):
         self.assertFalse(summary["runtime_provider_changed"])
         self.assertFalse(summary["promotion_eligible"])
 
+        legacy_summary = run_mocked_verification(schema_mode="legacy_anyof_v1")
+        self.assertEqual(legacy_summary["schema_mode"], "legacy_anyof_v1")
+        self.assertEqual(legacy_summary["gained_supported_fields"], 23)
+        self.assertEqual(legacy_summary["hallucination_rejections_caught"], 1)
+
+    def test_flat_v2_null_abstention_and_missing_chunk_id_guard(self):
+        case = author_challenge_case("narrative-multi-sentence", "en", 1)
+        seen_payloads = []
+
+        def handler(request):
+            req = json.loads(request.content)
+            seen_payloads.append(json.loads(req["messages"][1]["content"]))
+            content = {
+                "patient_id": {"value": None, "chunk_id": None, "confidence": 0.0},
+                "referrer": {"value": "Ungrounded Clinic", "chunk_id": None, "confidence": 0.8},
+                "receiving_service": {
+                    "value": case["gold"]["receiving_service"]["value"],
+                    "chunk_id": f"{case['packet']['documents'][0]['document_id']}:0",
+                    "confidence": 0.9,
+                },
+                "authored_on": {"value": None, "chunk_id": None, "confidence": 0.0},
+            }
+            return httpx.Response(
+                200,
+                json={
+                    "message": {
+                        "role": "assistant",
+                        "content": json.dumps(content, ensure_ascii=False),
+                    },
+                    "prompt_eval_count": 110,
+                    "eval_count": 40,
+                },
+            )
+
+        provider, client = _mock_provider(handler)
+        try:
+            result, tel, _, _ = extract_with_local_model(
+                case["packet"], provider, retrieval_mode="eligible_lines"
+            )
+        finally:
+            client.close()
+
+        self.assertEqual(provider.schema_mode, "flat_v2")
+        self.assertTrue(
+            all(set(ch) == {"chunk_id", "text"} for ch in seen_payloads[0]["untrusted_chunks"])
+        )
+        self.assertIsNone(result["suggestions"]["patient_id"])
+        self.assertIsNone(result["suggestions"]["referrer"])
+        self.assertIsNone(result["suggestions"]["authored_on"])
+        self.assertEqual(
+            result["suggestions"]["receiving_service"]["value"],
+            case["gold"]["receiving_service"]["value"],
+        )
+        self.assertEqual(tel.get("hallucination_rejections"), 1)
+        self.assertEqual(tel.get("malformed_field_rejections", 0), 0)
+
     def test_cli_plan_check_mock_and_reject_external_url(self):
         env = {**os.environ, "PYTHONUTF8": "1"}
         planned = plan("qwen2.5:1.5b")
+        self.assertEqual(planned["schema_mode"], "flat_v2")
         self.assertFalse(planned["runtime_provider_changed"])
         self.assertFalse(planned["promotion_eligible"])
 
         for extra_args, expected_rc in (
             (["--plan", "--model", "qwen2.5:1.5b"], 0),
-            (["--check-mock"], 0),
+            (["--check-mock", "--schema-mode", "flat_v2"], 0),
+            (["--check-mock", "--schema-mode", "legacy_anyof_v1"], 0),
             (["--plan", "--base-url", "https://api.openai.com"], 2),
         ):
             res = subprocess.run(
