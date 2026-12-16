@@ -2,12 +2,26 @@
 
 Status: the evaluation-only loopback Ollama harness, deterministic verbatim span verifier, template-cluster bootstrap comparator and risk-coverage curve are implemented in [local_model_eval.py](../clinical/evaluation/local_model_eval.py). **The HTTP/browser clinical runtime remains 100% zero-model (`LiteralLabelProvider`).** All CI checks run deterministically through `httpx.MockTransport` (`--check-mock`).
 
-## Schema-mode ablation (`legacy_anyof_v1` vs `flat_v2`)
+## Measured zero-cost ablation on local `qwen2.5:1.5b` (CPU)
 
-Local CPU execution on `qwen2.5:1.5b` (clean commit `bb08091`, zero API cost) surfaced an important real-world constrained-decoding finding:
+Real loopback executions on `qwen2.5:1.5b` (`http://127.0.0.1:11434`, `$0` API spend, `runtime_provider_changed: false`, `promotion_eligible: false`) on `challenge_v2` (36 cases / 6 templates × 6 languages, 30 model calls):
 
-- **`legacy_anyof_v1` (`anyOf: [object, null]` + full SHA-256 chunk metadata):** produced **100% all-null abstention collapse** on `qwen2.5:1.5b` (`0/186` recall on C4 v1 across 66 calls, `0/72` on C4 v2 challenge across 30 calls, `0` critical cases, `0` verifier errors, exactly ~32 output tokens/call, ~734 input tokens/call, median ~10.4s/call on CPU). Under GBNF `anyOf` + verbose hash metadata, the compact 1.5B model consistently selected the 1-token `null` branch.
-- **`flat_v2` (default; flat nullable fields `value: string|null, chunk_id: string|null` + slim `{chunk_id, text}` chunks, default `--timeout 60`):** cuts prompt input tokens by ~65% and removes the `anyOf` null shortcut while preserving exact verbatim span verification and full cryptographic chunk digests in the sealed envelope. Both schema modes remain selectable via `--schema-mode` so the ablation is reproducible.
+| Variant | Source commit | Critical cases | Known recall | Supported precision | Safe abstention | Gained / Lost vs baseline | Input / Output tokens | Median latency | Verifier rejections |
+| --- | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: |
+| Zero-model literal baseline | `2ac1805` | `6` | `60.00%` | `75.00%` | `0.00%` | reference | `0 / 0` | `n/a` | `0` |
+| `qwen2.5:1.5b` (`legacy_anyof_v1`) | `bb08091` | `0` | `0.00%` | `n/a` | `100.00%` | `+0 / -72` | `20,902 / 951` | `10,114 ms` | `0` |
+| `qwen2.5:1.5b` (`flat_v2`) | `2ac1805` | `9` | `65.00%` | `80.41%` | `37.50%` | `+20 / -14` | `10,295 / 6,716` | `20,400 ms` | `22` hallucinations blocked |
+
+Key empirical findings from `flat_v2` on `challenge_v2`:
+
+1. **Constrained-decoding collapse fixed:** replacing `anyOf: [object, null]` + full SHA-256 chunk metadata (`legacy_anyof_v1`, which collapsed to 100% all-null replies on both `v1` and `challenge_v2`) with flat nullable properties + slim `{chunk_id, text}` chunks (`flat_v2`) cut input tokens by **50.7%** (`20,902 → 10,295`) and raised recall from `0.00%` to `65.00%`.
+2. **Real prose extraction gain across all 6 languages:** on `narrative-multi-sentence` (where the zero-model baseline scored `0/24`), `qwen2.5:1.5b (flat_v2)` recovered **`+20/24` supported fields verbatim** (`en: +4`, `ja: +4`, `nl: +4`, `de: +3`, `fa: +3`, `ar: +2`).
+3. **Deterministic verbatim span verifier caught 22 live hallucinations:** `resolve_unique_span` blocked all `22` non-verbatim proposals before they could become unsupported assertions.
+4. **Honest non-promotion verdict (why runtime stays zero-model):**
+   - Critical cases **increased** from `6` to `9` (`+3` new critical cases in `fa` and `ar`; `inline-paraphrase-obsolete` remained `6/6` critical), with template-cluster bootstrap 95% critical-case-rate delta `[+2.8%, +13.9%]` and recall delta `[-32.5%, +45.8%]`.
+   - `qwen2.5:1.5b` lost `-13` supported fields on `bidi-unicode-inline-spans`.
+   - Self-reported confidence was completely uncalibrated (`97/97` accepted proposals across every threshold from `0.0` to `0.95`, flat `19.6%` selective risk — the 1.5B model emitted `confidence = 1.0` even on errors).
+   - **Decision:** keep `LiteralLabelProvider` in HTTP runtime and keep `promotion_eligible: false`. Both `--schema-mode` variants remain selectable for reproducible ablation.
 
 ## Architecture: model proposes, deterministic verifier decides
 
