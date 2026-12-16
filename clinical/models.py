@@ -243,6 +243,8 @@ class FhirExportDispatch(models.Model):
     idempotency_key = models.CharField(max_length=64, unique=True)
     state = models.CharField(max_length=24, choices=State.choices, default=State.PENDING)
     attempts = models.PositiveIntegerField(default=0)
+    lease_owner = models.CharField(max_length=64, blank=True, default="")
+    lease_expires_at = models.DateTimeField(null=True, blank=True)
     last_http_status = models.PositiveSmallIntegerField(null=True, blank=True)
     server_bundle_id = models.CharField(max_length=120, blank=True)
     last_error_code = models.CharField(max_length=64, blank=True)
@@ -250,7 +252,10 @@ class FhirExportDispatch(models.Model):
     updated_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        indexes = [models.Index(fields=["organization", "state", "created_at"])]
+        indexes = [
+            models.Index(fields=["organization", "state", "created_at"]),
+            models.Index(fields=["state", "lease_expires_at"]),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(
@@ -264,6 +269,11 @@ class FhirExportDispatch(models.Model):
                     ]
                 ),
                 name="clinical_fhir_dispatch_valid_state",
+            ),
+            models.CheckConstraint(
+                condition=~Q(state__in=["delivered", "reconciled_existing"])
+                | (Q(lease_expires_at__isnull=True) & Q(lease_owner="")),
+                name="clinical_fhir_dispatch_terminal_no_lease",
             ),
         ]
 
@@ -280,10 +290,16 @@ class FhirExportDispatch(models.Model):
             )
             if any(getattr(original, field) != getattr(self, field) for field in frozen):
                 raise ValidationError("A FHIR export dispatch identity is immutable.")
+            if self.attempts < original.attempts:
+                raise ValidationError(
+                    "A FHIR export dispatch attempt fencing token cannot decrease."
+                )
             if original.state in self.TERMINAL_STATES and (
                 self.state != original.state
                 or self.server_bundle_id != original.server_bundle_id
                 or self.attempts != original.attempts
+                or self.lease_owner != original.lease_owner
+                or self.lease_expires_at != original.lease_expires_at
             ):
                 raise ValidationError("A completed FHIR export dispatch is immutable.")
         return super().save(*args, **kwargs)

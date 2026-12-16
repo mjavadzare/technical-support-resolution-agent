@@ -204,7 +204,9 @@
       "verification_tests": [
         "clinical.tests.test_fhir_r4.FhirR4MappingAndSandboxTests.test_sandbox_url_policy_reconciliation_without_duplicates_and_token_redaction",
         "clinical.tests.test_c6_operations.C6OperationsTests.test_durable_fhir_dispatch_reconciles_unknown_outcome_and_enforces_immutability",
-        "clinical.tests.test_c6_operations.C6CrashRecoveryTransactionTests.test_hard_crash_after_remote_post_commits_dispatching_and_recovers_without_duplicate"
+        "clinical.tests.test_c6_operations.C6CrashRecoveryTransactionTests.test_hard_crash_after_remote_post_commits_dispatching_and_recovers_without_duplicate",
+        "clinical.tests.test_c6_operations.C6CrashRecoveryTransactionTests.test_concurrent_worker_blocked_by_active_lease_and_stale_zombie_fenced_out",
+        "clinical.tests.test_c6_operations.C6CrashRecoveryTransactionTests.test_stateful_random_worker_interleavings_preserve_outbox_invariants"
       ],
       "software_control_status": "verified_in_code",
       "residual_risk": "Reconciliation relies on deterministic Bundle.identifier search support on the target FHIR server; mocked transport is not a live server test.",

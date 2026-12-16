@@ -139,3 +139,74 @@ class ClinicalConcurrencyTests(TransactionTestCase):
 
         self.assertCountEqual(self.parallel(attempt), ["created", "CLINICAL_PACKET_SUPERSEDED"])
         self.assertEqual(ReferralPacket.objects.filter(parent=packet).count(), 1)
+
+    def test_concurrent_fhir_dispatch_claims_serialize_single_active_lease(self):
+        import json
+
+        import httpx
+
+        from clinical.fhir_r4 import FhirSandboxClient
+        from clinical.models import FhirExportDispatch
+        from clinical.operations import create_fhir_dispatch, execute_fhir_dispatch
+        from clinical.services import ClinicalPolicyError
+
+        packet = self.traceable()
+        review_sources(
+            self.coordinator,
+            packet.pk,
+            **(self.context(packet) | {"comment": "Synthetic concurrent source review."}),
+        )
+        complete_packet(
+            self.clinician,
+            packet.pk,
+            **(self.context(packet) | {"comment": "Synthetic clinician administrative review."}),
+        )
+        target = "http://127.0.0.1:8080/fhir"
+        dispatch, created = create_fhir_dispatch(
+            self.clinician,
+            packet.pk,
+            **self.context(packet),
+            target_base_url=target,
+        )
+        self.assertTrue(created)
+
+        post_count = 0
+
+        def handler(request):
+            nonlocal post_count
+            if request.method == "POST":
+                post_count += 1
+                body = json.loads(request.content)
+                return httpx.Response(
+                    201,
+                    json={
+                        "resourceType": "Bundle",
+                        "id": "pg-concurrent-bundle-1",
+                        "identifier": body["identifier"],
+                    },
+                )
+            return httpx.Response(404)
+
+        def run_worker():
+            with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+                sandbox = FhirSandboxClient(target, client=client, auth_token="pg-test-secret")
+                try:
+                    res = execute_fhir_dispatch(dispatch.pk, sandbox_client=sandbox)
+                    return res.state
+                except ClinicalPolicyError as err:
+                    return err.policy_code
+
+        outcomes = self.parallel(run_worker)
+        self.assertEqual(post_count, 1)
+        self.assertIn(FhirExportDispatch.State.DELIVERED, outcomes)
+        self.assertTrue(
+            all(
+                o in (FhirExportDispatch.State.DELIVERED, "CLINICAL_DISPATCH_LEASE_ACTIVE")
+                for o in outcomes
+            )
+        )
+        dispatch.refresh_from_db()
+        self.assertEqual(dispatch.state, FhirExportDispatch.State.DELIVERED)
+        self.assertEqual(dispatch.attempts, 1)
+        self.assertEqual(dispatch.lease_owner, "")
+        self.assertIsNone(dispatch.lease_expires_at)

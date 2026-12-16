@@ -2,8 +2,11 @@
 
 import hashlib
 import json
+import math
 import os
+from datetime import datetime, timedelta
 from pathlib import Path
+from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -40,15 +43,19 @@ AUDIT_EVENT_TYPES = frozenset(
         "fhir_dispatch_unknown_outcome",
         "fhir_dispatch_reconciled",
         "fhir_dispatch_failed",
+        "fhir_dispatch_stale_attempt_ignored",
     }
 )
 ALLOWED_AUDIT_METADATA_KEYS = frozenset(
     {
+        "attempt",
         "bundle_sha256",
+        "current_attempt",
         "duplicate_prevented",
         "error_code",
         "http_status",
         "idempotency_key",
+        "lease_reclaimed",
         "operation",
         "role",
         "server_bundle_id",
@@ -57,6 +64,8 @@ ALLOWED_AUDIT_METADATA_KEYS = frozenset(
     }
 )
 FORBIDDEN_AUDIT_SUBSTRINGS = ("token ", "bearer ", "authorization")
+DEFAULT_DISPATCH_LEASE_SECONDS = 30.0
+MAX_DISPATCH_LEASE_SECONDS = 3600.0
 
 
 def _token_prefix(token_key):
@@ -304,7 +313,35 @@ def create_fhir_dispatch(
     return dispatch, True
 
 
-def _apply_sandbox_outcome(dispatch, outcome):
+def _validate_lease_args(*, lease_seconds, worker_id, now):
+    if (
+        type(lease_seconds) not in (int, float)
+        or not math.isfinite(lease_seconds)
+        or not 0.0 < float(lease_seconds) <= MAX_DISPATCH_LEASE_SECONDS
+    ):
+        raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
+    if worker_id is None:
+        owner = f"worker-{uuid4().hex[:16]}"
+    else:
+        if (
+            not isinstance(worker_id, str)
+            or not worker_id.strip()
+            or worker_id != worker_id.strip()
+            or len(worker_id) > 64
+            or any(marker in worker_id.lower() for marker in FORBIDDEN_AUDIT_SUBSTRINGS)
+        ):
+            raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
+        owner = worker_id
+    if now is None:
+        current_time = timezone.now()
+    else:
+        if not isinstance(now, datetime) or not timezone.is_aware(now):
+            raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
+        current_time = now
+    return float(lease_seconds), owner, current_time
+
+
+def _apply_sandbox_outcome(dispatch, outcome, *, now=None):
     status = outcome["status"]
     state_map = {
         "delivered": (FhirExportDispatch.State.DELIVERED, "fhir_dispatch_delivered"),
@@ -319,13 +356,17 @@ def _apply_sandbox_outcome(dispatch, outcome):
     }
     new_state, event_type = state_map[status]
     dispatch.state = new_state
+    dispatch.lease_owner = ""
+    dispatch.lease_expires_at = None
     dispatch.last_http_status = outcome.get("http_status")
     dispatch.server_bundle_id = outcome.get("server_bundle_id") or ""
     dispatch.last_error_code = ""
-    dispatch.updated_at = timezone.now()
+    dispatch.updated_at = now if now is not None else timezone.now()
     dispatch.save(
         update_fields=[
             "state",
+            "lease_owner",
+            "lease_expires_at",
             "last_http_status",
             "server_bundle_id",
             "last_error_code",
@@ -340,6 +381,7 @@ def _apply_sandbox_outcome(dispatch, outcome):
         packet=dispatch.export.packet,
         export=dispatch.export,
         metadata={
+            "attempt": dispatch.attempts,
             "bundle_sha256": dispatch.bundle_sha256,
             "idempotency_key": dispatch.idempotency_key,
             "state": dispatch.state,
@@ -351,11 +393,21 @@ def _apply_sandbox_outcome(dispatch, outcome):
     return dispatch
 
 
-def _record_sandbox_failure(dispatch, error_code):
+def _record_sandbox_failure(dispatch, error_code, *, now=None):
     dispatch.state = FhirExportDispatch.State.FAILED
+    dispatch.lease_owner = ""
+    dispatch.lease_expires_at = None
     dispatch.last_error_code = error_code
-    dispatch.updated_at = timezone.now()
-    dispatch.save(update_fields=["state", "last_error_code", "updated_at"])
+    dispatch.updated_at = now if now is not None else timezone.now()
+    dispatch.save(
+        update_fields=[
+            "state",
+            "lease_owner",
+            "lease_expires_at",
+            "last_error_code",
+            "updated_at",
+        ]
+    )
     record_audit_event(
         organization=dispatch.organization,
         actor=dispatch.requested_by,
@@ -364,6 +416,7 @@ def _record_sandbox_failure(dispatch, error_code):
         packet=dispatch.export.packet,
         export=dispatch.export,
         metadata={
+            "attempt": dispatch.attempts,
             "bundle_sha256": dispatch.bundle_sha256,
             "idempotency_key": dispatch.idempotency_key,
             "state": dispatch.state,
@@ -383,8 +436,19 @@ def _verified_envelope(dispatch):
     return envelope
 
 
-def _claim_dispatch_attempt(dispatch_id, target_base_url, *, force_reconcile=False):
-    """Phase 1: durably commit DISPATCHING before any network I/O so crashes reconcile safely."""
+def _claim_dispatch_attempt(
+    dispatch_id,
+    target_base_url,
+    *,
+    force_reconcile=False,
+    lease_seconds=DEFAULT_DISPATCH_LEASE_SECONDS,
+    worker_id=None,
+    now=None,
+):
+    """Phase 1: durably commit DISPATCHING with a bounded lease and monotone fencing token."""
+    lease_secs, owner, current_time = _validate_lease_args(
+        lease_seconds=lease_seconds, worker_id=worker_id, now=now
+    )
     with transaction.atomic():
         dispatch = (
             FhirExportDispatch.objects.select_for_update()
@@ -392,19 +456,36 @@ def _claim_dispatch_attempt(dispatch_id, target_base_url, *, force_reconcile=Fal
             .get(pk=dispatch_id)
         )
         if dispatch.state in FhirExportDispatch.TERMINAL_STATES:
-            return dispatch, None, None, None
+            return dispatch, None, None, None, None, None
         if target_base_url != dispatch.target_base_url:
             raise ClinicalPolicyError("CLINICAL_INVALID_ARGUMENT", 400)
+        if (
+            dispatch.state == FhirExportDispatch.State.DISPATCHING
+            and dispatch.lease_expires_at is not None
+            and dispatch.lease_expires_at > current_time
+        ):
+            raise ClinicalPolicyError("CLINICAL_DISPATCH_LEASE_ACTIVE", 409)
         envelope = _verified_envelope(dispatch)
-        # Any previous in-flight crash (DISPATCHING) or UNKNOWN_OUTCOME must reconcile first.
+        lease_reclaimed = dispatch.state == FhirExportDispatch.State.DISPATCHING
+        # Any previous in-flight crash (expired DISPATCHING lease) or UNKNOWN_OUTCOME must reconcile first.
         reconcile_required = force_reconcile or dispatch.state in (
             FhirExportDispatch.State.UNKNOWN_OUTCOME,
             FhirExportDispatch.State.DISPATCHING,
         )
         dispatch.state = FhirExportDispatch.State.DISPATCHING
         dispatch.attempts += 1
-        dispatch.updated_at = timezone.now()
-        dispatch.save(update_fields=["state", "attempts", "updated_at"])
+        dispatch.lease_owner = owner
+        dispatch.lease_expires_at = current_time + timedelta(seconds=lease_secs)
+        dispatch.updated_at = current_time
+        dispatch.save(
+            update_fields=[
+                "state",
+                "attempts",
+                "lease_owner",
+                "lease_expires_at",
+                "updated_at",
+            ]
+        )
         record_audit_event(
             organization=dispatch.organization,
             actor=dispatch.requested_by,
@@ -413,8 +494,10 @@ def _claim_dispatch_attempt(dispatch_id, target_base_url, *, force_reconcile=Fal
             packet=dispatch.export.packet,
             export=dispatch.export,
             metadata={
+                "attempt": dispatch.attempts,
                 "bundle_sha256": dispatch.bundle_sha256,
                 "idempotency_key": dispatch.idempotency_key,
+                "lease_reclaimed": lease_reclaimed,
                 "state": dispatch.state,
             },
         )
@@ -423,27 +506,68 @@ def _claim_dispatch_attempt(dispatch_id, target_base_url, *, force_reconcile=Fal
             envelope,
             str(dispatch.export.request_id),
             "reconcile" if reconcile_required else "deliver",
+            dispatch.attempts,
+            owner,
         )
 
 
-def _finalize_dispatch_attempt(dispatch_id, *, outcome=None, error_code=None):
-    """Phase 2: persist final outcome in a separate transaction after network I/O completes."""
+def _finalize_dispatch_attempt(
+    dispatch_id,
+    *,
+    expected_attempt,
+    lease_owner,
+    outcome=None,
+    error_code=None,
+    now=None,
+):
+    """Phase 2: persist final outcome only if the monotone fencing token and lease owner match."""
     with transaction.atomic():
         dispatch = (
             FhirExportDispatch.objects.select_for_update()
             .select_related("export", "export__packet", "organization", "requested_by")
             .get(pk=dispatch_id)
         )
-        if dispatch.state in FhirExportDispatch.TERMINAL_STATES:
+        if (
+            dispatch.state != FhirExportDispatch.State.DISPATCHING
+            or dispatch.attempts != expected_attempt
+            or dispatch.lease_owner != lease_owner
+        ):
+            record_audit_event(
+                organization=dispatch.organization,
+                actor=dispatch.requested_by,
+                actor_role=ClinicalMembership.Role.CLINICIAN,
+                event_type="fhir_dispatch_stale_attempt_ignored",
+                packet=dispatch.export.packet,
+                export=dispatch.export,
+                metadata={
+                    "attempt": expected_attempt,
+                    "bundle_sha256": dispatch.bundle_sha256,
+                    "current_attempt": dispatch.attempts,
+                    "idempotency_key": dispatch.idempotency_key,
+                    "state": dispatch.state,
+                },
+            )
             return dispatch
         if error_code is not None:
-            return _record_sandbox_failure(dispatch, error_code)
-        return _apply_sandbox_outcome(dispatch, outcome)
+            return _record_sandbox_failure(dispatch, error_code, now=now)
+        return _apply_sandbox_outcome(dispatch, outcome, now=now)
 
 
-def execute_fhir_dispatch(dispatch_id, *, sandbox_client):
-    dispatch, envelope, request_id, mode = _claim_dispatch_attempt(
-        dispatch_id, sandbox_client.base_url, force_reconcile=False
+def execute_fhir_dispatch(
+    dispatch_id,
+    *,
+    sandbox_client,
+    lease_seconds=DEFAULT_DISPATCH_LEASE_SECONDS,
+    worker_id=None,
+    now=None,
+):
+    dispatch, envelope, request_id, mode, attempt, owner = _claim_dispatch_attempt(
+        dispatch_id,
+        sandbox_client.base_url,
+        force_reconcile=False,
+        lease_seconds=lease_seconds,
+        worker_id=worker_id,
+        now=now,
     )
     if mode is None:
         return dispatch
@@ -455,24 +579,49 @@ def execute_fhir_dispatch(dispatch_id, *, sandbox_client):
     except FhirSandboxError:
         return _finalize_dispatch_attempt(
             dispatch_id,
+            expected_attempt=attempt,
+            lease_owner=owner,
             error_code="FHIR_RECONCILIATION_FAILED"
             if mode == "reconcile"
             else "FHIR_SANDBOX_REJECTED",
+            now=now,
         )
-    return _finalize_dispatch_attempt(dispatch_id, outcome=outcome)
+    return _finalize_dispatch_attempt(
+        dispatch_id, expected_attempt=attempt, lease_owner=owner, outcome=outcome, now=now
+    )
 
 
-def reconcile_fhir_dispatch(dispatch_id, *, sandbox_client):
-    dispatch, envelope, request_id, mode = _claim_dispatch_attempt(
-        dispatch_id, sandbox_client.base_url, force_reconcile=True
+def reconcile_fhir_dispatch(
+    dispatch_id,
+    *,
+    sandbox_client,
+    lease_seconds=DEFAULT_DISPATCH_LEASE_SECONDS,
+    worker_id=None,
+    now=None,
+):
+    dispatch, envelope, request_id, mode, attempt, owner = _claim_dispatch_attempt(
+        dispatch_id,
+        sandbox_client.base_url,
+        force_reconcile=True,
+        lease_seconds=lease_seconds,
+        worker_id=worker_id,
+        now=now,
     )
     if mode is None:
         return dispatch
     try:
         outcome = sandbox_client.reconcile(envelope, request_id=request_id)
     except FhirSandboxError:
-        return _finalize_dispatch_attempt(dispatch_id, error_code="FHIR_RECONCILIATION_FAILED")
-    return _finalize_dispatch_attempt(dispatch_id, outcome=outcome)
+        return _finalize_dispatch_attempt(
+            dispatch_id,
+            expected_attempt=attempt,
+            lease_owner=owner,
+            error_code="FHIR_RECONCILIATION_FAILED",
+            now=now,
+        )
+    return _finalize_dispatch_attempt(
+        dispatch_id, expected_attempt=attempt, lease_owner=owner, outcome=outcome, now=now
+    )
 
 
 def dispatch_data(dispatch):
@@ -485,6 +634,10 @@ def dispatch_data(dispatch):
         "idempotency_key": dispatch.idempotency_key,
         "state": dispatch.state,
         "attempts": dispatch.attempts,
+        "lease_owner": dispatch.lease_owner or None,
+        "lease_expires_at": dispatch.lease_expires_at.isoformat()
+        if dispatch.lease_expires_at
+        else None,
         "last_http_status": dispatch.last_http_status,
         "server_bundle_id": dispatch.server_bundle_id or None,
         "last_error_code": dispatch.last_error_code or None,

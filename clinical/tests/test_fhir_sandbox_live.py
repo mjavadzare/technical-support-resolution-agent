@@ -3,12 +3,14 @@ import os
 import subprocess
 import sys
 import time
+from datetime import timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
 import httpx
 from django.conf import settings
 from django.test import TransactionTestCase, override_settings
+from django.utils import timezone
 
 from clinical.fhir_r4 import FhirSandboxClient
 from clinical.fhir_sandbox_server import LocalFhirSandboxServer
@@ -19,6 +21,7 @@ from clinical.operations import (
     execute_fhir_dispatch,
     reconcile_fhir_dispatch,
 )
+from clinical.services import ClinicalPolicyError
 from clinical.tests import test_api as helpers
 from clinical.tests.test_api import ROOT
 
@@ -137,22 +140,48 @@ class LiveLoopbackFhirSandboxTests(TransactionTestCase):
                     server.base_url, client=http_client, auth_token=secret, timeout=3.0
                 )
                 # Crash after real TCP POST committed on the remote FHIR server, before Phase 2 DB write.
+                t0 = timezone.now()
                 with patch(
                     "clinical.operations._finalize_dispatch_attempt",
                     side_effect=RuntimeError("simulated process crash after remote TCP commit"),
                 ):
                     with self.assertRaises(RuntimeError):
-                        execute_fhir_dispatch(dispatch.pk, sandbox_client=sandbox)
+                        execute_fhir_dispatch(
+                            dispatch.pk,
+                            sandbox_client=sandbox,
+                            lease_seconds=30,
+                            worker_id="live-worker-1",
+                            now=t0,
+                        )
 
                 dispatch.refresh_from_db()
                 self.assertEqual(dispatch.state, FhirExportDispatch.State.DISPATCHING)
                 self.assertEqual(dispatch.attempts, 1)
+                self.assertEqual(dispatch.lease_owner, "live-worker-1")
                 self.assertEqual(server.store.snapshot_stats()["stored_bundle_count"], 1)
 
-                # Restarting execute_fhir_dispatch sees persisted DISPATCHING and reconciles via GET.
-                recovered = execute_fhir_dispatch(dispatch.pk, sandbox_client=sandbox)
+                # Before lease expiry, another worker is blocked fail-closed with 0 extra TCP calls.
+                with self.assertRaises(ClinicalPolicyError) as lease_err:
+                    execute_fhir_dispatch(
+                        dispatch.pk,
+                        sandbox_client=sandbox,
+                        worker_id="live-worker-2",
+                        now=t0 + timedelta(seconds=10),
+                    )
+                self.assertEqual(lease_err.exception.policy_code, "CLINICAL_DISPATCH_LEASE_ACTIVE")
+                self.assertEqual(len(server.store.snapshot_stats()["request_log"]), 1)
+
+                # After lease expiry, recovery worker sees persisted DISPATCHING and reconciles via GET.
+                recovered = execute_fhir_dispatch(
+                    dispatch.pk,
+                    sandbox_client=sandbox,
+                    worker_id="live-worker-recovery",
+                    now=t0 + timedelta(seconds=31),
+                )
                 self.assertEqual(recovered.state, FhirExportDispatch.State.RECONCILED_EXISTING)
                 self.assertEqual(recovered.attempts, 2)
+                self.assertEqual(recovered.lease_owner, "")
+                self.assertIsNone(recovered.lease_expires_at)
                 self.assertEqual(recovered.server_bundle_id, "fhir-srv-bundle-1")
 
                 stats = server.store.snapshot_stats()

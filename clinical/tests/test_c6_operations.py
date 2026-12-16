@@ -1,10 +1,12 @@
 import io
 import json
 import os
+import random
 import subprocess
 import sys
 import tempfile
 import uuid
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -13,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, TransactionTestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from clinical.fhir_r4 import FhirSandboxClient
@@ -25,6 +28,8 @@ from clinical.models import (
     PacketExport,
 )
 from clinical.operations import (
+    _claim_dispatch_attempt,
+    _finalize_dispatch_attempt,
     create_fhir_dispatch,
     dispatch_data,
     execute_fhir_dispatch,
@@ -496,17 +501,281 @@ class C6CrashRecoveryTransactionTests(TransactionTestCase):
 
         with httpx.Client(transport=httpx.MockTransport(crash_after_server_commit)) as client:
             sandbox = FhirSandboxClient(target, client=client, auth_token="crash-canary-token")
+            t0 = timezone.now()
             with self.assertRaises(SimulatedProcessCrash):
-                execute_fhir_dispatch(dispatch.pk, sandbox_client=sandbox)
+                execute_fhir_dispatch(
+                    dispatch.pk,
+                    sandbox_client=sandbox,
+                    lease_seconds=30,
+                    worker_id="worker-crash-1",
+                    now=t0,
+                )
 
-            # Phase 1 committed DISPATCHING outside the HTTP call, so the crash did NOT roll it back.
+            # Phase 1 committed DISPATCHING with an active lease outside HTTP, so crash kept it.
             dispatch.refresh_from_db()
             self.assertEqual(dispatch.state, FhirExportDispatch.State.DISPATCHING)
             self.assertEqual(dispatch.attempts, 1)
+            self.assertEqual(dispatch.lease_owner, "worker-crash-1")
+            self.assertEqual(dispatch.lease_expires_at, t0 + timedelta(seconds=30))
 
-            # Recovery run sees DISPATCHING and reconciles via GET without issuing a second POST.
-            recovered = execute_fhir_dispatch(dispatch.pk, sandbox_client=sandbox)
+            # While the lease is still active, a concurrent worker is blocked fail-closed (0 HTTP).
+            with self.assertRaises(ClinicalPolicyError) as ctx_err:
+                execute_fhir_dispatch(
+                    dispatch.pk,
+                    sandbox_client=sandbox,
+                    worker_id="worker-concurrent-2",
+                    now=t0 + timedelta(seconds=10),
+                )
+            self.assertEqual(ctx_err.exception.policy_code, "CLINICAL_DISPATCH_LEASE_ACTIVE")
+            self.assertEqual(ctx_err.exception.status_code, 409)
+            self.assertEqual(methods, ["POST"])
+
+            # After lease expiry, recovery run reclaims the lease and reconciles via GET only.
+            recovered = execute_fhir_dispatch(
+                dispatch.pk,
+                sandbox_client=sandbox,
+                worker_id="worker-recovery-2",
+                now=t0 + timedelta(seconds=31),
+            )
             self.assertEqual(recovered.state, FhirExportDispatch.State.RECONCILED_EXISTING)
             self.assertEqual(recovered.server_bundle_id, "srv-crash-1")
             self.assertEqual(recovered.attempts, 2)
+            self.assertEqual(recovered.lease_owner, "")
+            self.assertIsNone(recovered.lease_expires_at)
             self.assertEqual(methods, ["POST", "GET"])
+
+    def _create_dispatch_for_interleaving(self, language="en"):
+        self.login(self.coordinator)
+        packet, evidence = traceable_example(language)
+        created = self.client.post(
+            ROOT + "workflows/",
+            {"request_id": str(uuid.uuid4()), "packet": packet, "evidence": evidence},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        reviewed = self.client.post(
+            ROOT + f"packets/{created.data['packet_id']}/source-review/",
+            self.review_body(created.data),
+            format="json",
+        )
+        self.assertEqual(reviewed.status_code, 201)
+        self.login(self.clinician)
+        completed = self.client.post(
+            ROOT + f"packets/{created.data['packet_id']}/complete/",
+            self.review_body(reviewed.data),
+            format="json",
+        )
+        self.assertEqual(completed.status_code, 201)
+        approved = completed.data
+        target = "http://127.0.0.1:8080/fhir"
+        dispatch, _ = create_fhir_dispatch(
+            self.clinician,
+            approved["packet_id"],
+            request_id=str(uuid.uuid4()),
+            expected_version=approved["version"],
+            input_sha256=approved["input_sha256"],
+            assessment_sha256=approved["assessment"]["assessment_sha256"],
+            target_base_url=target,
+        )
+        return dispatch, target
+
+    def test_concurrent_worker_blocked_by_active_lease_and_stale_zombie_fenced_out(self):
+        dispatch, target = self._create_dispatch_for_interleaving("fa")
+        t0 = datetime(2026, 12, 16, 10, 0, 0, tzinfo=UTC)
+
+        # Invalid lease arguments fail closed before any DB mutation.
+        for bad_kwargs in (
+            {"lease_seconds": 0},
+            {"lease_seconds": -5},
+            {"lease_seconds": 9999},
+            {"lease_seconds": float("nan")},
+            {"worker_id": ""},
+            {"worker_id": "Bearer leaked"},
+            {"now": datetime(2026, 12, 16, 10, 0, 0)},
+        ):
+            with self.assertRaises(ClinicalPolicyError) as bad_err:
+                _claim_dispatch_attempt(dispatch.pk, target, **bad_kwargs)
+            self.assertEqual(bad_err.exception.policy_code, "CLINICAL_INVALID_ARGUMENT")
+
+        # 1) Worker A claims attempt=1 with a 30s lease.
+        d1, _, _, mode1, attempt1, owner1 = _claim_dispatch_attempt(
+            dispatch.pk, target, lease_seconds=30, worker_id="worker-slow", now=t0
+        )
+        self.assertEqual((mode1, attempt1, owner1), ("deliver", 1, "worker-slow"))
+        self.assertEqual(d1.state, FhirExportDispatch.State.DISPATCHING)
+
+        # 2) While Worker A's lease is active, Worker B is rejected on both execute & reconcile.
+        for force_rec in (False, True):
+            with self.assertRaises(ClinicalPolicyError) as active_err:
+                _claim_dispatch_attempt(
+                    dispatch.pk,
+                    target,
+                    force_reconcile=force_rec,
+                    worker_id="worker-fast",
+                    now=t0 + timedelta(seconds=15),
+                )
+            self.assertEqual(active_err.exception.policy_code, "CLINICAL_DISPATCH_LEASE_ACTIVE")
+            self.assertEqual(active_err.exception.status_code, 409)
+
+        # 3) Worker A stalls past t0+30s; Worker B reclaims the expired lease with attempt=2.
+        d2, _, _, mode2, attempt2, owner2 = _claim_dispatch_attempt(
+            dispatch.pk,
+            target,
+            lease_seconds=30,
+            worker_id="worker-fast",
+            now=t0 + timedelta(seconds=35),
+        )
+        self.assertEqual((mode2, attempt2, owner2), ("reconcile", 2, "worker-fast"))
+        self.assertEqual(d2.lease_owner, "worker-fast")
+
+        # 4) Stale zombie Worker A wakes up while Worker B is mid-flight and tries to write FAILED.
+        #    Phase-2 fencing-token CAS MUST reject attempt=1 without disturbing Worker B's lease.
+        after_zombie = _finalize_dispatch_attempt(
+            dispatch.pk,
+            expected_attempt=attempt1,
+            lease_owner=owner1,
+            error_code="FHIR_SANDBOX_REJECTED",
+            now=t0 + timedelta(seconds=36),
+        )
+        self.assertEqual(after_zombie.state, FhirExportDispatch.State.DISPATCHING)
+        self.assertEqual(after_zombie.attempts, 2)
+        self.assertEqual(after_zombie.lease_owner, "worker-fast")
+        self.assertEqual(after_zombie.last_error_code, "")
+
+        # 5) Worker B finishes cleanly with attempt=2 -> RECONCILED_EXISTING and cleared lease.
+        finalized = _finalize_dispatch_attempt(
+            dispatch.pk,
+            expected_attempt=attempt2,
+            lease_owner=owner2,
+            outcome={
+                "status": "reconciled_existing",
+                "http_status": 200,
+                "server_bundle_id": "srv-fenced-2",
+                "duplicate_prevented": True,
+            },
+            now=t0 + timedelta(seconds=37),
+        )
+        self.assertEqual(finalized.state, FhirExportDispatch.State.RECONCILED_EXISTING)
+        self.assertEqual(finalized.server_bundle_id, "srv-fenced-2")
+        self.assertEqual(finalized.lease_owner, "")
+        self.assertIsNone(finalized.lease_expires_at)
+
+        # 6) Another late stale zombie callback from Worker A (attempt=1) is ignored & audited.
+        after_late_zombie = _finalize_dispatch_attempt(
+            dispatch.pk,
+            expected_attempt=attempt1,
+            lease_owner=owner1,
+            outcome={"status": "unknown_outcome", "http_status": 503},
+            now=t0 + timedelta(seconds=38),
+        )
+        self.assertEqual(after_late_zombie.state, FhirExportDispatch.State.RECONCILED_EXISTING)
+        self.assertEqual(after_late_zombie.server_bundle_id, "srv-fenced-2")
+
+        stale_events = list(
+            ClinicalAuditEvent.objects.filter(
+                organization=dispatch.organization,
+                event_type="fhir_dispatch_stale_attempt_ignored",
+            ).values_list("metadata", flat=True)
+        )
+        self.assertEqual(len(stale_events), 2)
+        self.assertEqual(stale_events[0]["attempt"], 1)
+        self.assertEqual(stale_events[0]["current_attempt"], 2)
+
+        # 7) Attempting to decrement fencing token on model save fails closed.
+        finalized.attempts = 1
+        with self.assertRaises(ValidationError):
+            finalized.save()
+
+    def test_stateful_random_worker_interleavings_preserve_outbox_invariants(self):
+        """Seeded property test across 30 random multi-worker interleavings of leases & CAS."""
+        rng = random.Random(20261216)
+        workers = ("w-alpha", "w-beta", "w-gamma")
+
+        for trial in range(5):
+            dispatch, target = self._create_dispatch_for_interleaving(
+                ("en", "fa", "nl", "de", "ja")[trial]
+            )
+            clock = datetime(2026, 12, 16, 12, 0, 0, tzinfo=UTC)
+            in_flight = []  # list of (attempt, owner) tokens held by simulated workers
+            prev_attempts = 0
+            terminal_snapshot = None
+
+            for _step in range(25):
+                clock += timedelta(seconds=rng.choice((1, 5, 12, 35)))
+                action = rng.choice(
+                    ("claim", "claim", "finalize_unknown", "finalize_fail", "finalize_terminal")
+                )
+                if action == "claim":
+                    worker = rng.choice(workers)
+                    try:
+                        d, _, _, mode, attempt, owner = _claim_dispatch_attempt(
+                            dispatch.pk,
+                            target,
+                            force_reconcile=rng.choice((False, True)),
+                            lease_seconds=20,
+                            worker_id=worker,
+                            now=clock,
+                        )
+                    except ClinicalPolicyError as err:
+                        self.assertEqual(err.policy_code, "CLINICAL_DISPATCH_LEASE_ACTIVE")
+                        dispatch.refresh_from_db()
+                        self.assertEqual(dispatch.state, FhirExportDispatch.State.DISPATCHING)
+                        self.assertGreater(dispatch.lease_expires_at, clock)
+                    else:
+                        if mode is not None:
+                            self.assertGreater(attempt, prev_attempts)
+                            in_flight.append((attempt, owner))
+                elif in_flight:
+                    attempt, owner = rng.choice(in_flight)
+                    before = FhirExportDispatch.objects.get(pk=dispatch.pk)
+                    is_stale = (
+                        before.state != FhirExportDispatch.State.DISPATCHING
+                        or before.attempts != attempt
+                        or before.lease_owner != owner
+                    )
+                    if action == "finalize_fail":
+                        after = _finalize_dispatch_attempt(
+                            dispatch.pk,
+                            expected_attempt=attempt,
+                            lease_owner=owner,
+                            error_code="FHIR_SANDBOX_REJECTED",
+                            now=clock,
+                        )
+                    elif action == "finalize_unknown":
+                        after = _finalize_dispatch_attempt(
+                            dispatch.pk,
+                            expected_attempt=attempt,
+                            lease_owner=owner,
+                            outcome={"status": "unknown_outcome", "http_status": 503},
+                            now=clock,
+                        )
+                    else:
+                        after = _finalize_dispatch_attempt(
+                            dispatch.pk,
+                            expected_attempt=attempt,
+                            lease_owner=owner,
+                            outcome={
+                                "status": "reconciled_existing",
+                                "http_status": 200,
+                                "server_bundle_id": f"srv-prop-{trial}-{attempt}",
+                                "duplicate_prevented": True,
+                            },
+                            now=clock,
+                        )
+                    if is_stale:
+                        self.assertEqual(after.state, before.state)
+                        self.assertEqual(after.attempts, before.attempts)
+                        self.assertEqual(after.lease_owner, before.lease_owner)
+                        self.assertEqual(after.server_bundle_id, before.server_bundle_id)
+
+                current = FhirExportDispatch.objects.get(pk=dispatch.pk)
+                self.assertGreaterEqual(current.attempts, prev_attempts)
+                prev_attempts = current.attempts
+                if current.state in FhirExportDispatch.TERMINAL_STATES:
+                    self.assertEqual(current.lease_owner, "")
+                    self.assertIsNone(current.lease_expires_at)
+                    snap = (current.state, current.attempts, current.server_bundle_id)
+                    if terminal_snapshot is None:
+                        terminal_snapshot = snap
+                    else:
+                        self.assertEqual(snap, terminal_snapshot)
