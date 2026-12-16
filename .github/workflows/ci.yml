@@ -93,7 +93,8 @@ jobs:
       - name: Verify evaluation-only local open-weight model harness and span verifier with mocked transport
         run: |
           python -m clinical.evaluation.local_model_eval --plan --model qwen2.5:1.5b
-          python -m clinical.evaluation.local_model_eval --check-mock
+          python -m clinical.evaluation.local_model_eval --check-mock --schema-mode flat_v2
+          python -m clinical.evaluation.local_model_eval --check-mock --schema-mode legacy_anyof_v1
       - name: Evaluate the rules baseline without consuming holdout
         run: |
           python manage.py migrate --noinput --settings=support_agent.evaluation_settings
